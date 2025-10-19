@@ -2158,7 +2158,7 @@ def get_products():
             error_out=False
         )
         
-        return jsonify({
+        response = jsonify({
             'products': [product.to_dict() for product in products.items],
             'pagination': {
                 'page': products.page,
@@ -2169,6 +2169,11 @@ def get_products():
                 'has_prev': products.has_prev
             }
         })
+        # Prevent caching to ensure sync
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
+        return response
         
     except Exception as e:
         logger.error(f"Error fetching products: {str(e)}")
@@ -3332,7 +3337,7 @@ def get_admin_products():
             error_out=False
         )
         
-        return jsonify({
+        response = jsonify({
             'products': [product.to_dict() for product in products.items],
             'pagination': {
                 'page': products.page,
@@ -3343,6 +3348,11 @@ def get_admin_products():
                 'has_prev': products.has_prev
             }
         })
+        # Prevent caching to ensure sync
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
+        return response
         
     except Exception as e:
         logger.error(f"Admin products error: {str(e)}")
