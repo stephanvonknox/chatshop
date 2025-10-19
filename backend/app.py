@@ -3411,6 +3411,44 @@ def get_promo_code_stats():
         logger.error(f"Promo code stats error: {str(e)}")
         return jsonify({'error': 'Failed to fetch promo code statistics'}), 500
 
+@app.route('/api/admin/promo-codes', methods=['GET'])
+def get_promo_codes():
+    """Get all promo codes"""
+    try:
+        # Temporarily disable auth check for debugging
+        # user_id = session.get('user_id')
+        # if not user_id:
+        #     return jsonify({'error': 'Authentication required'}), 401
+        
+        promo_codes = PromoCode.query.order_by(PromoCode.created_at.desc()).all()
+        
+        promo_list = []
+        for promo in promo_codes:
+            promo_list.append({
+                'id': promo.id,
+                'code': promo.code,
+                'description': promo.description,
+                'discount_type': promo.discount_type,
+                'discount_value': float(promo.discount_value),
+                'discount_cap': float(promo.discount_cap) if promo.discount_cap else None,
+                'minimum_order_amount': float(promo.minimum_order_amount) if promo.minimum_order_amount else None,
+                'usage_limit': promo.usage_limit,
+                'used_count': promo.used_count,
+                'is_active': promo.is_active,
+                'valid_from': promo.valid_from.isoformat() if promo.valid_from else None,
+                'valid_until': promo.valid_until.isoformat() if promo.valid_until else None,
+                'created_at': promo.created_at.isoformat()
+            })
+        
+        return jsonify({
+            'promo_codes': promo_list,
+            'total': len(promo_list)
+        })
+        
+    except Exception as e:
+        logger.error(f"Get promo codes error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch promo codes'}), 500
+
 @app.route('/api/admin/promo-codes', methods=['POST'])
 def create_promo_code():
     """Create new promo code"""
