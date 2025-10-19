@@ -1,0 +1,251 @@
+
+#make this animation be used for when a page is loading for more than 1 second
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honeycomb Grid</title>
+    <style>
+        :root {
+            --color-surface-container: rgba(255, 255, 255, 0.35);
+            --color-on-surface: white;
+            --hexagon-size: 8vmin;
+            --gap: 0.1vmin;
+        }
+
+        @media (any-pointer: fine) {
+            :root {
+                --icon-filter: saturate(0.4);
+                --ripple-filter: filter(0.2rem);
+            }
+        }
+
+        :root {
+            --hover-filter: brightness(1.5);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            display: grid;
+            place-items: center;
+            background: black;
+            color: var(--color-on-surface);
+            overflow: hidden;
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .container {
+            display: flex;
+            position: relative;
+            align-items: center;
+        }
+
+        .column {
+            margin: 0 -0.2vmin;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hexagon {
+            --mix-percentage: calc(var(--column) * var(--index) * 3%);
+            width: var(--hexagon-size);
+            aspect-ratio: 1;
+            position: relative;
+            background: var(--color-surface-container, color-mix(in srgb, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1) var(--mix-percentage)));
+            backdrop-filter: blur(1rem);
+            clip-path: polygon(
+                98.66024% 45%,
+                99.39693% 46.5798%,
+                99.84808% 48.26352%,
+                100% 50%,
+                99.84808% 51.73648%,
+                99.39693% 53.4202%,
+                98.66025% 55%,
+                78.66025% 89.64102%,
+                77.66044% 91.06889%,
+                76.42788% 92.30146%,
+                75% 93.30127%,
+                73.4202% 94.03794%,
+                71.73648% 94.48909%,
+                70% 94.64102%,
+                30% 94.64102%,
+                28.26352% 94.48909%,
+                26.5798% 94.03794%,
+                25% 93.30127%,
+                23.57212% 92.30146%,
+                22.33956% 91.06889%,
+                21.33975% 89.64102%,
+                1.33975% 55%,
+                0.60307% 53.4202%,
+                0.15192% 51.73648%,
+                0% 50%,
+                0.15192% 48.26352%,
+                0.60307% 46.5798%,
+                1.33975% 45%,
+                21.33975% 10.35898%,
+                22.33956% 8.93111%,
+                23.57212% 7.69854%,
+                25% 6.69873%,
+                26.5798% 5.96206%,
+                28.26352% 5.51091%,
+                30% 5.35898%,
+                70% 5.35898%,
+                71.73648% 5.51091%,
+                73.4202% 5.96206%,
+                75% 6.69873%,
+                76.42788% 7.69854%,
+                77.66044% 8.93111%,
+                78.66025% 10.35898%
+            );
+            cursor: pointer;
+        }
+
+        .hexagon::after {
+            content: var(--icon);
+            display: grid;
+            place-items: center;
+            position: absolute;
+            filter: var(--icon-filter, saturate(0.4));
+            font-size: 2.5vmin;
+            inset: 0;
+        }
+
+        @media (hover) {
+            .hexagon:hover {
+                filter: var(--hover-filter);
+            }
+        }
+
+        @keyframes ripple {
+            from {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(max(0.8, calc(var(--ripple-factor) / 100)));
+                opacity: 0.42;
+            }
+            65% {
+                opacity: 1;
+            }
+            70% {
+                transform: scale(1.5);
+                filter: var(--ripple-filter, filter(0.2rem));
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .container.show-ripple {
+            pointer-events: none;
+        }
+
+        .container.show-ripple .hexagon {
+            cursor: default;
+            --duration: 0.45s;
+            animation: ripple var(--duration) ease-in-out;
+            animation-duration: max(var(--duration), calc(var(--duration) * var(--ripple-factor) / 100));
+            animation-delay: calc(var(--ripple-factor) * 8ms);
+        }
+    </style>
+</head>
+<body>
+    <div id="container" class="container">
+        <!-- Hexagons will be generated here -->
+    </div>
+
+    <script>
+        const honeycomb = [5, 6, 7, 8, 9, 8, 7, 6, 5];
+        const icons = ['🍯', '🐝', '🌼', '🌻', '🍂', '🌾', '🥀', '🌹', '🌸', '🌺', '🏵️', '💛', '🟡', '🟨', '✨', '⭐', '🌟', '💫', '🌙', '☀️', '🔆', '🔅', '🌤️', '⛅', '🌥️', '☁️', '🪐', '🧇', '⛈', '🥯', '🪴', '🌽', '🥕', '🍊', '🍋', '🍌', '🍯', '🥜', '🫘', '🌰', '🥥', '🍃', '🌿', '🫀', '🧡', '💛', '🟠', '🟡', '🟨', '⭐', '🌟', '✨', '💫', '🌠', '🎆', '🎇', '🎉', '🎊', '🎈', '🎀', '🌕'];
+ 
+        const container = document.getElementById('container');
+        let iconIndex = -1;
+
+        // Generate hexagons from honeycomb pattern
+        honeycomb.forEach((columnSize, columnIndex) => {
+            const column = document.createElement('div');
+            column.className = 'column';
+            column.style.setProperty('--column', columnIndex);
+
+            for (let cellIndex = 0; cellIndex < columnSize; cellIndex++) {
+                iconIndex++;
+                const hexagon = document.createElement('div');
+                hexagon.className = 'hexagon';
+                hexagon.style.setProperty('--index', cellIndex);
+                hexagon.style.setProperty('--icon', `'${icons[iconIndex]}'`);
+                column.appendChild(hexagon);
+            }
+
+            container.appendChild(column);
+        });
+
+        // Ripple effect logic
+        const hexagons = container.querySelectorAll('.hexagon');
+        const hexagonElements = Array.from(hexagons);
+
+        const ripple = (target) => {
+            if (container.classList.contains('show-ripple')) {
+                return;
+            }
+
+            const targetRect = target.getBoundingClientRect();
+            const data = hexagonElements
+                .map((element) => {
+                    const rect = element.getBoundingClientRect();
+                    const distance = Math.round(
+                        Math.sqrt(
+                            Math.pow(rect.x - targetRect.x, 2) +
+                            Math.pow(rect.y - targetRect.y, 2)
+                        )
+                    );
+                    return { element, rect, distance };
+                })
+                .sort((a, b) => a.distance - b.distance);
+
+            const [max] = data.slice(-1);
+            data.forEach((item) => {
+                item.element.style.setProperty(
+                    '--ripple-factor',
+                    `${(item.distance * 100) / max.distance}`
+                );
+            });
+
+            container.classList.add('show-ripple');
+
+            const cleanUp = () => {
+                requestAnimationFrame(() => {
+                    container.classList.remove('show-ripple');
+                    data.forEach((item) => {
+                        item.element.style.removeProperty('--ripple-factor');
+                    });
+                    max.element.removeEventListener('animationend', cleanUp);
+                });
+            };
+
+            max.element.addEventListener('animationend', cleanUp);
+        };
+
+        hexagons.forEach((hexagon) => {
+            hexagon.addEventListener('click', () => {
+                ripple(hexagon);
+            });
+        });
+
+        // Trigger ripple effect on page load
+        window.addEventListener('load', () => {
+            const centerHexagon = hexagonElements[Math.floor(hexagonElements.length / 2)];
+            ripple(centerHexagon);
+        });
+    </script>
+</body>
+</html>

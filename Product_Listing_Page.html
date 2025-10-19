@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Alpine Gold — Shop Honey (PLP)</title>
+  <meta name="description" content="Browse Alpine Gold’s golden collection of pure mountain honey. Filter by floral notes, harvest altitude, price and more.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ===============================
+       DESIGN TOKENS — SAME LANGUAGE
+    ================================*/
+    :root{
+      --honey-gold:#d4a574;
+      --honey-amber:#b8860b;
+      --honey-dark:#8b6914;
+      --forest-green:#2d5016;
+      --forest-light:#4a7c59;
+      --mountain-blue:#87ceeb;
+      --cream:#fef9e7;
+      --white:#fff;
+      --shadow:rgba(0,0,0,.1);
+      --ink:#333;
+      --ink-2:#4a7c59;
+      --ring: 0 0 0 3px rgba(212,165,116,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--ink);
+      background:var(--cream);
+      line-height:1.6;
+      overflow-x:hidden;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar{width:12px}
+    ::-webkit-scrollbar-track{background:var(--cream)}
+    ::-webkit-scrollbar-thumb{
+      background:linear-gradient(to bottom,var(--honey-gold),var(--honey-amber));
+      border-radius:6px;
+    }
+
+    /* ===============================
+       HEADER — borrowed stylistics
+    ================================*/
+    header{
+      position:sticky; top:0; z-index:50;
+      background:rgba(254,249,231,.92);
+      backdrop-filter:saturate(120%) blur(14px);
+      border-bottom:1px solid rgba(212,165,116,.20);
+    }
+    .nav{
+      max-width:1400px;margin:0 auto;padding:1rem 2rem;
+      display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    }
+    .logo{
+      display:flex;align-items:center;gap:.5rem;
+      font:700 1.6rem/1 "Playfair Display",serif;
+      color:var(--honey-dark); text-decoration:none;
+    }
+    .logo::before{content:"🍯";font-size:1.8rem;animation:honeyDrip 4s ease-in-out infinite}
+    .nav-cta{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+    .btn{
+      border:0;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;
+      padding:.7rem 1.2rem;border-radius:999px;font-weight:700;
+      transition:transform .25s ease, box-shadow .25s ease, background .25s ease, color .25s ease;
+      white-space:nowrap;
+    }
+    .btn-primary{
+      color:#fff;background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber));
+      box-shadow:0 4px 15px rgba(212,165,116,.28);
+    }
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(212,165,116,.38)}
+    .btn-ghost{
+      border:2px solid var(--honey-gold); color:var(--forest-green); background:transparent;
+    }
+    .btn-ghost:hover{background:var(--honey-gold);color:#fff}
+
+    /* ===============================
+       SUB-HERO / BREADCRUMB / PARALLAX
+    ================================*/
+    .subhero{position:relative; overflow:hidden; isolation:isolate;
+      background:linear-gradient(135deg,var(--cream) 0%, #f5f0e1 100%);}
+    .subhero-wrap{
+      max-width:1400px;margin:0 auto;padding:5.5rem 2rem 2.5rem; position:relative; z-index:2;
+      display:grid;grid-template-columns:1.4fr .6fr;gap:2rem;align-items:end;
+    }
+    .crumbs{font-size:.9rem;color:var(--forest-light);display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+    .crumbs a{color:var(--forest-light);text-decoration:none}
+    .crumbs a:hover{color:var(--honey-amber)}
+    .subhero h1{margin-top:.75rem;font:800 clamp(2rem,4vw,3.25rem)/1.1 "Playfair Display",serif;color:var(--forest-green)}
+    .subhero p{color:var(--forest-light);max-width:60ch;margin-top:.75rem;font-size:1.05rem}
+    .stats{display:flex;gap:1rem;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+    .stat{
+      background:rgba(255,255,255,.85);
+      border-radius:14px;padding:.9rem 1rem; text-align:center; min-width:120px;
+      box-shadow:0 10px 20px rgba(212,165,116,.18); backdrop-filter: blur(10px);
+      transition:transform .25s ease;
+    }
+    .stat:hover{transform:translateY(-4px)}
+    .stat .num{font:800 1.3rem/1 "Playfair Display",serif; color:var(--honey-amber)}
+    .stat .lbl{font-size:.8rem;color:var(--forest-green);margin-top:.25rem;font-weight:600}
+    .mountain-bg{position:absolute; inset:auto 0 0 0; height:45%;
+      background:linear-gradient(to top, var(--forest-green) 0%, var(--forest-light) 40%, var(--mountain-blue) 100%);
+      clip-path:polygon(0 100%,15% 70%,35% 85%,50% 60%,70% 75%,85% 50%,100% 80%,100% 100%);
+      opacity:.08; z-index:1;}
+    .bee{ position:absolute; font-size:1.6rem; animation:flyAround 14s linear infinite; opacity:.85 }
+    .bee:nth-child(1){ top:12%; left:10% }
+    .bee:nth-child(2){ top:22%; right:12%; animation-delay:5s }
+    .honeycomb{position:absolute; width:220px;height:220px; opacity:.14; top:-40px; right:8%;
+      background:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="p" width="16" height="16" patternUnits="userSpaceOnUse"><polygon points="8,0 16,4.62 16,11.38 8,16 0,11.38 0,4.62" fill="none" stroke="rgba(212,165,116,0.5)" stroke-width="1.4"/></pattern></defs><rect width="100" height="100" fill="url(%23p)"/></svg>') center/contain no-repeat;
+      animation:rotate 28s linear infinite;}
+
+    /* ===============================
+       LAYOUT — FILTERS + GRID
+    ================================*/
+    .page{max-width:1400px;margin:0 auto;padding:2rem;display:grid;grid-template-columns:300px 1fr; gap:2rem; align-items:start}
+    .panel{
+      position:sticky; top:88px; align-self:start;background:#fff; border-radius:var(--radius); padding:1.25rem;
+      box-shadow:0 12px 28px rgba(212,165,116,.18);border:1px solid rgba(212,165,116,.22);
+    }
+    .panel h3{font:700 1.25rem/1 "Playfair Display",serif; color:var(--forest-green); margin-bottom:.75rem}
+    .filter-block{ border-top:1px dashed rgba(212,165,116,.35); padding:1rem 0 }
+    .filter-block:first-of-type{border-top:0;padding-top:0}
+    .filter-label{ font-weight:700; color:var(--honey-dark); margin-bottom:.5rem; display:block }
+    .chips{ display:flex; flex-wrap:wrap; gap:.5rem }
+    .chip{
+      --b:rgba(212,165,116,.45);
+      display:inline-flex; align-items:center; gap:.35rem;
+      padding:.45rem .7rem; border-radius:999px; border:1.5px solid var(--b);
+      background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.7));
+      font-size:.9rem; cursor:pointer; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .chip:hover{ transform:translateY(-2px) }
+    .chip[aria-pressed="true"]{
+      border-color:transparent; color:#fff; background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber));
+      box-shadow:0 8px 20px rgba(212,165,116,.35);
+    }
+    .range{display:grid; gap:.5rem; margin-top:.25rem}
+    .range input[type="range"]{ width:100% }
+    .range .out{ display:flex; justify-content:space-between; font-weight:600; color:var(--forest-green) }
+
+    .controls{
+      background:#fff; border-radius:var(--radius); padding:1rem;
+      display:flex; align-items:center; gap:1rem; justify-content:space-between; flex-wrap:wrap;
+      border:1px solid rgba(212,165,116,.22);
+      box-shadow:0 10px 22px rgba(212,165,116,.15);
+    }
+    .searchbar{position:relative; flex:1 1 340px}
+    .searchbar input{
+      width:100%; padding:0.85rem 1rem 0.85rem 2.6rem; border-radius:999px; border:2px solid rgba(212,165,116,.35);
+      outline:none; transition:border .2s ease, box-shadow .2s ease; background:#fff;
+    }
+    .searchbar input:focus{ border-color:var(--honey-gold); box-shadow:var(--ring) }
+    .searchbar .icon{ position:absolute; left:.9rem; top:50%; transform:translateY(-50%) }
+    .select{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+    .select label{font-weight:700;color:var(--forest-green)}
+    .select select, .view-toggle button{
+      border:2px solid rgba(212,165,116,.35); border-radius:999px; padding:.55rem .9rem; background:#fff; cursor:pointer;
+    }
+    .view-toggle{display:flex;gap:.5rem}
+    .view-toggle button[aria-pressed="true"]{
+      background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber)); color:#fff; border-color:transparent
+    }
+
+    .grid{--gap:1.5rem; display:grid; gap:var(--gap); grid-template-columns:repeat(3,1fr)}
+    .prod{
+      position:relative; overflow:hidden; background:#fff; border-radius:var(--radius);
+      border:1px solid rgba(212,165,116,.22);
+      box-shadow:0 14px 28px rgba(212,165,116,.16);
+      transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    }
+    .prod:hover{ transform:translateY(-8px) rotate(.25deg); border-color:var(--honey-gold); box-shadow:0 24px 44px rgba(212,165,116,.28) }
+    .prod::before{
+      content:""; position:absolute; inset:0; left:-100%;
+      background:linear-gradient(90deg,transparent,rgba(212,165,116,.18),transparent);
+      transition:left .55s ease; pointer-events:none;
+    }
+    .prod:hover::before{ left:100% }
+
+    .badge{
+      position:absolute; top:.9rem; left:.9rem; z-index:2;
+      background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber)); color:#fff; font-weight:800;
+      padding:.35rem .6rem; border-radius:999px; font-size:.78rem; box-shadow:0 6px 16px rgba(212,165,116,.4);
+    }
+    .wish{
+      position:absolute; top:.9rem; right:.9rem; z-index:2; background:#fff; border-radius:999px; border:2px solid rgba(212,165,116,.4);
+      width:40px;height:40px; display:grid; place-items:center; cursor:pointer;
+      transition:transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .wish:hover{ transform:translateY(-2px) }
+    .wish[aria-pressed="true"]{ background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber)); color:#fff; border-color:transparent }
+
+    .media{
+      height:240px; display:grid; place-items:center; position:relative; overflow:hidden;
+      background:linear-gradient(135deg,rgba(212,165,116,.08),rgba(184,134,11,.08));
+    }
+    .jar{ width:160px;height:210px; position:relative; filter:drop-shadow(0 10px 20px rgba(212,165,116,.35))}
+    .jar .lid{ width:120px; height:22px; background:linear-gradient(135deg,#8b4513,#6a3a10); border-radius:12px; margin:0 auto; position:relative; top:6px}
+    .jar .body{
+      width:140px; height:160px; margin:10px auto 0; border-radius:16px 16px 28px 28px; overflow:hidden;
+      background:linear-gradient(135deg,rgba(212,165,116,.92),rgba(184,134,11,.92));
+      box-shadow:inset 0 0 40px rgba(255,255,255,.35);
+      animation:honeyGlow 3s ease-in-out infinite;
+    }
+    .jar .label{
+      position:absolute; inset:auto 0 18px 0; width:120px; margin:0 auto; background:rgba(255,255,255,.92);
+      border-radius:12px; padding:.4rem .6rem; text-align:center; font:700 .85rem/1.2 "Playfair Display",serif; color:var(--forest-green);
+      box-shadow:0 6px 16px rgba(0,0,0,.08);
+    }
+
+    .content{
+      padding:1rem 1rem 3.6rem; /* increased bottom padding so hoverbar never overlaps */
+      position:relative;
+    }
+    .title{font:700 1.15rem/1.25 "Playfair Display",serif; color:var(--forest-green)}
+    .note{ color:var(--forest-light); font-size:.93rem; margin-top:.25rem; min-height:2.6em }
+    .stars{ color:var(--honey-amber); margin:.5rem 0 .25rem; font-size:.95rem }
+    .price{ display:flex; align-items:baseline; gap:.5rem; margin:.25rem 0 1rem }
+    .price .now{ font:800 1.25rem/1 "Playfair Display",serif; color:var(--honey-amber) }
+    .price .mrp{ color:#777; text-decoration:line-through; font-size:.95rem }
+    .cta{ display:flex; gap:.6rem; align-items:center; flex-wrap:wrap } /* allow wrap to avoid overlap */
+    .btn-block{ flex:1 1 auto; width:100% }
+    .micro{ font-size:.8rem; color:var(--forest-green); display:flex; align-items:center; gap:.35rem }
+
+    /* Quick actions — now hidden by default and fade in on hover */
+    .hoverbar{
+      position:absolute; left:.75rem; right:.75rem; bottom:.75rem;
+      display:flex; justify-content:space-between; align-items:center;
+      opacity:0; pointer-events:none; transform:translateY(8px);
+      transition:opacity .25s ease, transform .25s ease;
+      background:rgba(255,255,255,.9); backdrop-filter:blur(6px);
+      border:1px solid rgba(212,165,116,.25); border-radius:12px; padding:.4rem .5rem;
+      box-shadow:0 10px 24px rgba(212,165,116,.22);
+    }
+    .prod:hover .hoverbar{ opacity:1; pointer-events:auto; transform:translateY(0) }
+    .btn-outline{
+      background:#fff; border:2px solid rgba(212,165,116,.5); color:var(--forest-green);
+    }
+    .btn-outline:hover{ background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber)); color:#fff; border-color:transparent }
+
+    /* ===============================
+       PAGINATION
+    ================================*/
+    .pager{
+      display:flex; gap:.5rem; align-items:center; justify-content:center;
+      margin:2rem 0 0; flex-wrap:wrap;
+    }
+    .pg{
+      min-width:42px; height:42px; display:grid; place-items:center; border-radius:999px; cursor:pointer;
+      border:2px solid rgba(212,165,116,.35); background:#fff; user-select:none;
+      transition:transform .2s ease, background .2s ease, color .2s ease, opacity .2s ease;
+    }
+    .pg:hover{ transform:translateY(-2px) }
+    .pg[aria-current="page"]{ background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber)); color:#fff; border-color:transparent }
+    .pg[disabled]{ opacity:.5; pointer-events:none }
+
+    /* ===============================
+       MODAL — QUICK VIEW
+    ================================*/
+    .modal{position:fixed; inset:0; display:none; place-items:center; background:rgba(0,0,0,.35);
+      backdrop-filter: blur(6px); z-index:80; padding:1.5rem}
+    .modal[open]{ display:grid }
+    .sheet{
+      max-width:980px; width:100%; background:#fff; border-radius:22px; overflow:hidden;
+      box-shadow:0 30px 60px rgba(10,10,10,.25);
+      display:grid; grid-template-columns:1fr 1fr;
+      border:1px solid rgba(212,165,116,.26);
+      animation:pop .25s ease both;
+    }
+    .sheet .left{ background:linear-gradient(135deg,rgba(212,165,116,.08),rgba(184,134,11,.08)); display:grid; place-items:center; padding:2rem }
+    .sheet .right{ padding:2rem }
+    .sheet h4{ font:800 1.6rem/1.1 "Playfair Display",serif; color:var(--forest-green) }
+    .sheet p{ color:var(--forest-light); margin-top:.5rem }
+    .x{position:absolute; top:18px; right:18px; width:42px; height:42px; display:grid; place-items:center; border-radius:999px;
+      border:2px solid rgba(212,165,116,.5); background:#fff; cursor:pointer}
+    .x:hover{ background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber)); color:#fff; border-color:transparent }
+
+    /* ===============================
+       RESPONSIVE
+    ================================*/
+    @media (max-width:1100px){ .grid{ grid-template-columns:repeat(2,1fr) } }
+    @media (max-width:900px){
+      .subhero-wrap{ grid-template-columns:1fr; align-items:start }
+      .stats{ justify-content:flex-start }
+      .page{ grid-template-columns:1fr }
+      .panel{ position:relative; top:auto }
+    }
+    @media (max-width:600px){ .grid{ grid-template-columns:1fr } }
+
+    /* ===============================
+       ANIMATIONS (same language)
+    ================================*/
+    @keyframes honeyDrip{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+    @keyframes rotate{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+    @keyframes flyAround{0%{ transform:translate(0,0) rotate(0) }25%{ transform:translate(160px,-80px) rotate(90deg) }50%{ transform:translate(320px,40px) rotate(180deg) }75%{ transform:translate(160px,120px) rotate(270deg) }100%{ transform:translate(0,0) rotate(360deg) }}
+    @keyframes honeyGlow{0%,100%{box-shadow:inset 0 0 22px rgba(255,255,255,.35)}50%{box-shadow:inset 0 0 34px rgba(255,255,255,.55)}}
+    @keyframes pop{from{transform:translateY(10px) scale(.98); opacity:0}to{transform:translateY(0) scale(1); opacity:1}}
+    .sr-only{position:absolute!important;height:1px;width:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}
+  </style>
+    <!-- Alpine Gold Honey API Integration Styles -->
+    <link rel="stylesheet" href="/static/css/integration-styles.css">
+</head>
+<body>
+  <!-- ===============================
+       HEADER
+  ================================== -->
+  <header>
+    <div class="nav">
+      <a class="logo" href="#">Alpine Gold</a>
+      <div class="nav-cta">
+        <a class="btn btn-ghost" href="#filters" role="button">Filters</a>
+        <a class="btn btn-primary" href="#cart" role="button">🛒 View Cart</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===============================
+       SUB-HERO / BREADCRUMBS
+  ================================== -->
+  <section class="subhero" aria-label="Shop Alpine Gold">
+    <div class="mountain-bg" aria-hidden="true"></div>
+    <div class="honeycomb" aria-hidden="true"></div>
+    <div class="bee" aria-hidden="true">🐝</div>
+    <div class="bee" aria-hidden="true">🐝</div>
+
+    <div class="subhero-wrap">
+      <div>
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="#">Home</a> <span>›</span>
+          <a href="#">Shop</a> <span>›</span>
+          <span aria-current="page">Honey Collection</span>
+        </nav>
+        <h1>Our Golden Collection</h1>
+        <p>Every jar tells a story of mountain meadows, wildflower blooms, and the dedicated bees who craft liquid gold. Explore by floral notes, texture, and harvest altitude.</p>
+      </div>
+
+      <div class="stats" role="list" aria-label="Shop stats">
+        <div class="stat" role="listitem"><div class="num">50+</div><div class="lbl">Wildflower Types</div></div>
+        <div class="stat" role="listitem"><div class="num">3,000ft</div><div class="lbl">Avg. Altitude</div></div>
+        <div class="stat" role="listitem"><div class="num">4.9★</div><div class="lbl">Avg. Rating</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===============================
+       PAGE LAYOUT
+  ================================== -->
+  <main class="page" id="filters">
+    <!-- FILTERS PANEL -->
+    <aside class="panel" aria-label="Filters">
+      <h3>Refine Results</h3>
+
+      <div class="filter-block">
+        <span class="filter-label">Floral Notes</span>
+        <div class="chips" id="chip-notes" role="group" aria-label="Floral notes">
+          <button class="chip" aria-pressed="false" data-filter="Floral">🌸 Floral</button>
+          <button class="chip" aria-pressed="false" data-filter="Citrus">🍋 Citrus</button>
+          <button class="chip" aria-pressed="false" data-filter="Earthy">🌿 Earthy</button>
+          <button class="chip" aria-pressed="false" data-filter="Nutty">🥜 Nutty</button>
+          <button class="chip" aria-pressed="false" data-filter="Herbal">🌱 Herbal</button>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <span class="filter-label">Texture</span>
+        <div class="chips" id="chip-texture" role="group" aria-label="Texture">
+          <button class="chip" aria-pressed="false" data-filter="Smooth">Smooth</button>
+          <button class="chip" aria-pressed="false" data-filter="Thick">Thick</button>
+          <button class="chip" aria-pressed="false" data-filter="Crystallized">Crystallized</button>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <label class="filter-label" for="altitude">Harvest Altitude</label>
+        <div class="chips" id="chip-alt" role="group" aria-label="Altitude">
+          <button class="chip" aria-pressed="false" data-filter="2000ft">2000ft+</button>
+          <button class="chip" aria-pressed="false" data-filter="3000ft">3000ft+</button>
+          <button class="chip" aria-pressed="false" data-filter="4000ft">4000ft+</button>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <label class="filter-label" for="price-range">Price</label>
+        <div class="range">
+          <input id="price-range" type="range" min="10" max="80" step="1" value="60" aria-valuemin="10" aria-valuemax="80" aria-valuenow="60">
+          <div class="out"><span>$10</span><span id="price-max">$60</span></div>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <label class="filter-label">Availability</label>
+        <div class="chips" role="group" aria-label="Availability">
+          <button class="chip" aria-pressed="false" data-filter="InStock">In Stock</button>
+          <button class="chip" aria-pressed="false" data-filter="Limited">Limited</button>
+        </div>
+      </div>
+
+      <div class="filter-block" style="display:grid; gap:.6rem">
+        <button class="btn btn-primary" id="apply">Apply Filters</button>
+        <button class="btn btn-ghost" id="clear">Clear All</button>
+      </div>
+    </aside>
+
+    <!-- RESULTS COLUMN -->
+    <section aria-label="Results">
+      <!-- TOP CONTROLS -->
+      <div class="controls" role="region" aria-label="Sorting and search">
+        <div class="searchbar">
+          <span class="icon">🔎</span>
+          <label class="sr-only" for="q">Search products</label>
+          <input id="q" placeholder="Search wildflower, clover, sunflower…" />
+        </div>
+
+        <div class="select">
+          <label for="sort">Sort by</label>
+          <select id="sort" aria-label="Sort products">
+            <option value="popular">Most popular</option>
+            <option value="rating">Highest rated</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="new">Newest</option>
+          </select>
+        </div>
+
+        <div class="view-toggle" role="group" aria-label="Change view">
+          <button id="gridBtn" aria-pressed="true" class="btn">▦ Grid</button>
+          <button id="listBtn" aria-pressed="false" class="btn">☰ List</button>
+        </div>
+      </div>
+
+      <!-- GRID -->
+      <div class="grid" id="grid" aria-live="polite">
+        <!-- Product Card Template Instances -->
+        <article class="prod" data-notes="Floral" data-texture="Smooth" data-alt="3000ft" data-price="24.99">
+          <span class="badge">Bestseller</span>
+          <button class="wish" aria-pressed="false" aria-label="Add to wishlist">♡</button>
+          <figure class="media" aria-label="Wildflower Honey 500g jar">
+            <div class="jar" aria-hidden="true">
+              <div class="lid"></div>
+              <div class="body"></div>
+              <div class="label">Wildflower</div>
+            </div>
+          </figure>
+          <div class="content">
+            <h3 class="title">Wildflower Honey • 500g</h3>
+            <p class="note">Floral & smooth with a golden finish from high-meadow blooms.</p>
+            <div class="stars">★★★★★ <span class="micro">(127)</span></div>
+            <div class="price"><span class="now">$24.99</span><span class="mrp">$29.99</span></div>
+            <div class="cta">
+              <button class="btn btn-primary btn-block" data-add="Wildflower 500g">Add to Cart</button>
+              <button class="btn btn-outline" data-quick="Wildflower 500g">Quick view</button>
+            </div>
+          </div>
+          <div class="hoverbar">
+            <span class="micro">🌿 100% Organic</span>
+            <button class="btn btn-outline" data-compare="Wildflower 500g">Compare</button>
+          </div>
+        </article>
+
+        <article class="prod" data-notes="Floral" data-texture="Smooth" data-alt="2000ft" data-price="22.99">
+          <button class="wish" aria-pressed="false" aria-label="Add to wishlist">♡</button>
+          <figure class="media" aria-label="Clover Blossom Honey 500g jar">
+            <div class="jar">
+              <div class="lid"></div>
+              <div class="body"></div>
+              <div class="label">Clover</div>
+            </div>
+          </figure>
+          <div class="content">
+            <h3 class="title">Clover Blossom • 500g</h3>
+            <p class="note">Light, delicate sweetness — perfect for tea & morning toast.</p>
+            <div class="stars">★★★★★ <span class="micro">(89)</span></div>
+            <div class="price"><span class="now">$22.99</span><span class="mrp">$26.99</span></div>
+            <div class="cta">
+              <button class="btn btn-primary btn-block" data-add="Clover 500g">Add to Cart</button>
+              <button class="btn btn-outline" data-quick="Clover 500g">Quick view</button>
+            </div>
+          </div>
+          <div class="hoverbar">
+            <span class="micro">🚚 Free Shipping</span>
+            <button class="btn btn-outline" data-compare="Clover 500g">Compare</button>
+          </div>
+        </article>
+
+        <article class="prod" data-notes="Earthy" data-texture="Thick" data-alt="4000ft" data-price="28.99">
+          <span class="badge">High Altitude</span>
+          <button class="wish" aria-pressed="false" aria-label="Add to wishlist">♡</button>
+          <figure class="media" aria-label="Pine Forest Honey 500g jar">
+            <div class="jar">
+              <div class="lid"></div>
+              <div class="body"></div>
+              <div class="label">Pine</div>
+            </div>
+          </figure>
+          <div class="content">
+            <h3 class="title">Pine Forest • 500g</h3>
+            <p class="note">Dark & robust with subtle pine and mountain herb notes.</p>
+            <div class="stars">★★★★★ <span class="micro">(156)</span></div>
+            <div class="price"><span class="now">$28.99</span><span class="mrp">$33.99</span></div>
+            <div class="cta">
+              <button class="btn btn-primary btn-block" data-add="Pine 500g">Add to Cart</button>
+              <button class="btn btn-outline" data-quick="Pine 500g">Quick view</button>
+            </div>
+          </div>
+          <div class="hoverbar">
+            <span class="micro">🏆 Award Winning</span>
+            <button class="btn btn-outline" data-compare="Pine 500g">Compare</button>
+          </div>
+        </article>
+
+        <article class="prod" data-notes="Citrus" data-texture="Smooth" data-alt="3000ft" data-price="21.99">
+          <button class="wish" aria-pressed="false" aria-label="Add to wishlist">♡</button>
+          <figure class="media" aria-label="Sunflower Gold Honey 500g jar">
+            <div class="jar">
+              <div class="lid"></div>
+              <div class="body"></div>
+              <div class="label">Sunflower</div>
+            </div>
+          </figure>
+          <div class="content">
+            <h3 class="title">Sunflower Gold • 500g</h3>
+            <p class="note">Bright, sunny flavour; a cheerful pick for breakfasts.</p>
+            <div class="stars">★★★★★ <span class="micro">(93)</span></div>
+            <div class="price"><span class="now">$21.99</span><span class="mrp">$25.99</span></div>
+            <div class="cta">
+              <button class="btn btn-primary btn-block" data-add="Sunflower 500g">Add to Cart</button>
+              <button class="btn btn-outline" data-quick="Sunflower 500g">Quick view</button>
+            </div>
+          </div>
+          <div class="hoverbar">
+            <span class="micro">🌿 100% Organic</span>
+            <button class="btn btn-outline" data-compare="Sunflower 500g">Compare</button>
+          </div>
+        </article>
+
+        <article class="prod" data-notes="Nutty" data-texture="Crystallized" data-alt="2000ft" data-price="32.99">
+          <span class="badge">Limited</span>
+          <button class="wish" aria-pressed="false" aria-label="Add to wishlist">♡</button>
+          <figure class="media" aria-label="Raw Honeycomb 350g">
+            <div class="jar">
+              <div class="lid"></div>
+              <div class="body"></div>
+              <div class="label">Comb</div>
+            </div>
+          </figure>
+          <div class="content">
+            <h3 class="title">Raw Honeycomb • 350g</h3>
+            <p class="note">Pure comb straight from the hive — nature’s original bar.</p>
+            <div class="stars">★★★★★ <span class="micro">(74)</span></div>
+            <div class="price"><span class="now">$32.99</span><span class="mrp">$36.99</span></div>
+            <div class="cta">
+              <button class="btn btn-primary btn-block" data-add="Comb 350g">Add to Cart</button>
+              <button class="btn btn-outline" data-quick="Comb 350g">Quick view</button>
+            </div>
+          </div>
+          <div class="hoverbar">
+            <span class="micro">🍯 Cold Extracted</span>
+            <button class="btn btn-outline" data-compare="Comb 350g">Compare</button>
+          </div>
+        </article>
+
+        <article class="prod" data-notes="Herbal" data-texture="Thick" data-alt="3000ft" data-price="64.99">
+          <span class="badge">Gift Set</span>
+          <button class="wish" aria-pressed="false" aria-label="Add to wishlist">♡</button>
+          <figure class="media" aria-label="Gift Set — Trio 3x250g">
+            <div class="jar">
+              <div class="lid"></div>
+              <div class="body"></div>
+              <div class="label">Trio</div>
+            </div>
+          </figure>
+          <div class="content">
+            <h3 class="title">Gift Set — Trio • 3×250g</h3>
+            <p class="note">Three curated varieties in a wooden box — the perfect gift.</p>
+            <div class="stars">★★★★★ <span class="micro">(201)</span></div>
+            <div class="price"><span class="now">$64.99</span><span class="mrp">$72.99</span></div>
+            <div class="cta">
+              <button class="btn btn-primary btn-block" data-add="Gift Trio">Add to Cart</button>
+              <button class="btn btn-outline" data-quick="Gift Trio">Quick view</button>
+            </div>
+          </div>
+          <div class="hoverbar">
+            <span class="micro">🎁 Handcrafted Box</span>
+            <button class="btn btn-outline" data-compare="Gift Trio">Compare</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- PAGINATION -->
+      <nav class="pager" aria-label="Pagination">
+        <button class="pg" id="prevPg" aria-label="Previous page">«</button>
+        <button class="pg" id="pg1" aria-current="page">1</button>
+        <button class="pg" id="pg2">2</button>
+        <button class="pg" id="pg3">3</button>
+        <button class="pg" id="nextPg" aria-label="Next page">»</button>
+      </nav>
+    </section>
+  </main>
+
+  <!-- ===============================
+       QUICK VIEW MODAL
+  ================================== -->
+  <dialog class="modal" id="modal">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mv-title">
+      <button class="x" id="close" aria-label="Close">✕</button>
+      <div class="left">
+        <div class="jar" aria-hidden="true" style="transform:scale(1.1)">
+          <div class="lid"></div>
+          <div class="body"></div>
+          <div class="label" id="mv-jar">Wildflower</div>
+        </div>
+      </div>
+      <div class="right">
+        <h4 id="mv-title">Wildflower Honey • 500g</h4>
+        <div class="stars" aria-label="Rating">★★★★★ <span class="micro">(127 reviews)</span></div>
+        <div class="price" style="margin:.5rem 0 1rem"><span class="now" id="mv-price">$24.99</span><span class="mrp">$29.99</span></div>
+        <p id="mv-desc">Floral & smooth with a golden finish from high-meadow blooms. Cold extracted, never heated.</p>
+        <ul style="margin:1rem 0 1.25rem; padding-left:1.1rem; color:var(--forest-green)">
+          <li>🌿 100% Organic • Raw & Unfiltered</li>
+          <li>⛰️ Harvested at ~3,000 ft</li>
+          <li>🚚 Ships free above $25</li>
+        </ul>
+        <div class="cta" style="margin-top:.25rem">
+          <button class="btn btn-primary" id="mv-add">Add to Cart</button>
+          <button class="btn btn-outline" id="mv-wish">♡ Wishlist</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // ===============================
+    // MICRO-INTERACTIONS & FILTER LOGIC
+    // ===============================
+
+    // Toggle chips pressed state
+    document.querySelectorAll('.chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{
+        chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed')==='true'?'false':'true');
+      });
+      chip.setAttribute('role','button');
+      chip.addEventListener('keydown',e=>{
+        if(e.key==='Enter'||e.key===' '){ e.preventDefault(); chip.click(); }
+      });
+    });
+
+    // Price slider output
+    const pr = document.getElementById('price-range');
+    const out = document.getElementById('price-max');
+    const fmt = v => '$' + Number(v).toFixed(0);
+    pr.addEventListener('input', ()=> out.textContent = fmt(pr.value));
+    out.textContent = fmt(pr.value);
+
+    // Search, sort, view toggle
+    const q = document.getElementById('q');
+    const sortSel = document.getElementById('sort');
+    const grid = document.getElementById('grid');
+    const gridBtn = document.getElementById('gridBtn');
+    const listBtn = document.getElementById('listBtn');
+
+    gridBtn.addEventListener('click', ()=>{
+      gridBtn.setAttribute('aria-pressed','true');
+      listBtn.setAttribute('aria-pressed','false');
+      grid.style.gridTemplateColumns = '';
+    });
+    listBtn.addEventListener('click', ()=>{
+      listBtn.setAttribute('aria-pressed','true');
+      gridBtn.setAttribute('aria-pressed','false');
+      grid.style.gridTemplateColumns = '1fr';
+    });
+
+    // Products collection (we'll clone to create multiple pages for demo)
+    const products = [...document.querySelectorAll('.prod')];
+
+    // Duplicate current 6 to 18 (3 pages) for real pagination demo
+    (function duplicateForDemo(){
+      const clonesNeeded = 12; // make total 18
+      for(let i=0;i<clonesNeeded;i++){
+        const src = products[i % products.length];
+        const clone = src.cloneNode(true);
+        // Tweak labels/prices a bit for variety
+        const price = parseFloat(clone.dataset.price) + (i%3===0?1.0:(i%3===1?2.0:-1.0));
+        clone.dataset.price = price.toFixed(2);
+        clone.querySelector('.now').textContent = '$' + price.toFixed(2);
+        grid.appendChild(clone);
+      }
+    })();
+
+    const allProducts = [...document.querySelectorAll('.prod')];
+
+    function getActive(filtersId){
+      return [...document.querySelectorAll('#'+filtersId+' .chip[aria-pressed="true"]')].map(x=>x.dataset.filter);
+    }
+
+    function applyFilters(){
+      const notes = getActive('chip-notes');
+      const texture = getActive('chip-texture');
+      const alt = getActive('chip-alt');
+      const maxPrice = parseFloat(pr.value);
+      const term = q.value.trim().toLowerCase();
+
+      allProducts.forEach(p=>{
+        const okNotes = notes.length ? notes.some(n=>p.dataset.notes.includes(n)) : true;
+        const okTex = texture.length ? texture.some(t=>p.dataset.texture.includes(t)) : true;
+        const okAlt = alt.length ? alt.some(a=>p.dataset.alt.includes(a)) : true;
+        const okPrice = parseFloat(p.dataset.price) <= maxPrice;
+        const okSearch = term ? p.querySelector('.title').textContent.toLowerCase().includes(term) : true;
+        p.dataset.visible = (okNotes && okTex && okAlt && okPrice && okSearch) ? '1' : '0';
+      });
+
+      sortApply();
+      paginate(currentPage); // keep current page but reflow
+      flashRing();
+    }
+
+    function sortApply(){
+      const val = sortSel.value;
+      const visible = allProducts.filter(p=>p.dataset.visible!=='0');
+      visible.sort((a,b)=>{
+        const pa = parseFloat(a.dataset.price), pb = parseFloat(b.dataset.price);
+        const ra = a.querySelector('.stars').textContent.match(/\((\d+)\)/)?.[1] ?? 0;
+        const rb = b.querySelector('.stars').textContent.match(/\((\d+)\)/)?.[1] ?? 0;
+        if(val==='price-asc') return pa - pb;
+        if(val==='price-desc') return pb - pa;
+        if(val==='rating') return rb - ra;
+        if(val==='new') return Math.random()>.5?1:-1; // playful
+        return rb - ra; // popular ~ reviews count
+      });
+      visible.forEach(el=>grid.appendChild(el));
+    }
+
+    // Apply/Clear buttons
+    document.getElementById('apply').addEventListener('click', applyFilters);
+    document.getElementById('clear').addEventListener('click', ()=>{
+      document.querySelectorAll('.chip[aria-pressed="true"]').forEach(c=>c.setAttribute('aria-pressed','false'));
+      q.value=''; pr.value=60; out.textContent = fmt(60);
+      allProducts.forEach(p=>p.dataset.visible='1');
+      sortSel.value='popular'; sortApply();
+      paginate(1);
+      flashRing();
+    });
+    q.addEventListener('input', ()=>{ applyFilters() });
+    sortSel.addEventListener('change', ()=>{ sortApply(); flashRing(); paginate(1); });
+
+    // Wishlist toggles
+    function bindDynamicCardEvents(scope=document){
+      scope.querySelectorAll('.wish').forEach(w=>{
+        w.onclick = ()=>{
+          const now = w.getAttribute('aria-pressed')==='true' ? 'false' : 'true';
+          w.setAttribute('aria-pressed', now);
+          burst(w);
+        };
+      });
+      scope.querySelectorAll('[data-add]').forEach(btn=>{
+        btn.onclick = ()=>{
+          btn.animate([{transform:'translateY(0)'},{transform:'translateY(-3px)'},{transform:'translateY(0)'}],{duration:260});
+          toast('Added: ' + btn.dataset.add);
+        };
+      });
+      scope.querySelectorAll('[data-compare]').forEach(btn=>{
+        btn.onclick = ()=> toast('Queued for compare: ' + btn.dataset.compare);
+      });
+      scope.querySelectorAll('[data-quick]').forEach(btn=>{
+        btn.onclick = ()=>{
+          const name = btn.dataset.quick;
+          const card = btn.closest('.prod');
+          document.getElementById('mv-title').textContent = name;
+          document.getElementById('mv-jar').textContent = name.split(' ')[0];
+          document.getElementById('mv-price').textContent = '$' + (card.dataset.price);
+          document.getElementById('mv-desc').textContent = card.querySelector('.note').textContent;
+          document.getElementById('mv-add').onclick = ()=> toast('Added: ' + name);
+          document.getElementById('mv-wish').onclick = ()=> toast('Wishlisted: ' + name);
+          openModal();
+        };
+      });
+    }
+    bindDynamicCardEvents(document);
+
+    // Quick view modal
+    const modal = document.getElementById('modal');
+    function openModal(){
+      modal.setAttribute('open','');
+      modal.addEventListener('click', onBackdrop);
+      document.getElementById('close').addEventListener('click', closeModal, {once:true});
+      document.addEventListener('keydown', onEsc);
+    }
+    function closeModal(){
+      modal.removeAttribute('open');
+      modal.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onEsc);
+    }
+    function onBackdrop(e){ if(e.target === modal) closeModal() }
+    function onEsc(e){ if(e.key==='Escape') closeModal() }
+
+    // Toast (lightweight)
+    function toast(msg){
+      const t = document.createElement('div');
+      t.textContent = msg;
+      Object.assign(t.style,{
+        position:'fixed', left:'50%', bottom:'28px', transform:'translateX(-50%)',
+        background:'linear-gradient(135deg,var(--honey-gold),var(--honey-amber))', color:'#fff',
+        padding:'10px 14px', borderRadius:'999px', boxShadow:'0 14px 30px rgba(212,165,116,.45)',
+        zIndex:120, fontWeight:'700'
+      });
+      document.body.appendChild(t);
+      setTimeout(()=>{ t.style.transition='all .35s ease'; t.style.opacity='0'; t.style.transform='translateX(-50%) translateY(6px)'; },1200);
+      setTimeout(()=> t.remove(), 1700);
+    }
+
+    // Tiny flourish on filter apply
+    function flashRing(){
+      const ctrl = document.querySelector('.controls');
+      ctrl.animate([{boxShadow:'var(--ring)'},{boxShadow:'none'}],{duration:450});
+    }
+
+    // Particle burst on wishlist
+    function burst(el){
+      const rect = el.getBoundingClientRect();
+      for(let i=0;i<10;i++){
+        const p = document.createElement('span');
+        p.textContent = '✨';
+        p.style.position='fixed';
+        p.style.left = (rect.left + rect.width/2)+'px';
+        p.style.top = (rect.top + rect.height/2)+'px';
+        p.style.pointerEvents='none';
+        p.style.zIndex=200;
+        document.body.appendChild(p);
+        const dx = (Math.random()-.5)*140;
+        const dy = (Math.random()-.9)*140;
+        p.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${dx}px, ${dy}px)`,opacity:0}],{duration:600+Math.random()*300,easing:'ease-out'}).onfinish=()=>p.remove();
+      }
+    }
+
+    // ===============================
+    // ACCESSIBLE PAGINATION (FIXED)
+    // ===============================
+    const pageSize = 6;
+    let currentPage = 1;
+
+    const prevPg = document.getElementById('prevPg');
+    const nextPg = document.getElementById('nextPg');
+    const pg1 = document.getElementById('pg1');
+    const pg2 = document.getElementById('pg2');
+    const pg3 = document.getElementById('pg3');
+
+    function getVisiblePool(){ return allProducts.filter(p=>p.dataset.visible!=='0'); }
+    function totalPages(){ return Math.max(1, Math.ceil(getVisiblePool().length / pageSize)); }
+
+    function paginate(page){
+      const tp = totalPages();
+      currentPage = Math.min(Math.max(1,page), tp);
+      const pool = getVisiblePool();
+      pool.forEach((el,i)=>{
+        const start = (currentPage-1)*pageSize;
+        const end = start + pageSize;
+        el.style.display = (i>=start && i<end) ? '' : 'none';
+      });
+
+      // Update pager numbers (up to 3)
+      const btns = [pg1, pg2, pg3];
+      btns.forEach(b=>b.style.display='none');
+      for(let i=0;i<Math.min(3,tp);i++){
+        const btn = btns[i];
+        btn.style.display='';
+        btn.textContent = (i+1).toString();
+        btn.setAttribute('aria-current', (i+1)===currentPage ? 'page' : 'false');
+      }
+      prevPg.disabled = currentPage===1;
+      nextPg.disabled = currentPage===tp;
+    }
+
+    // Bind pagination clicks
+    prevPg.addEventListener('click', ()=> paginate(currentPage-1));
+    nextPg.addEventListener('click', ()=> paginate(currentPage+1));
+    [pg1,pg2,pg3].forEach((b,idx)=> b.addEventListener('click', ()=> paginate(idx+1)));
+
+    // Initial state
+    allProducts.forEach(p=>p.dataset.visible='1');
+    sortSel.value='popular'; 
+    paginate(1);
+
+    // Re-bind dynamic (after duplication)
+    bindDynamicCardEvents(document);
+    
+    // Load products from backend and replace static ones
+    loadProductsFromAPI();
+
+    async function loadProductsFromAPI(){
+      try{
+        const response = await fetch('/honey/api/products');
+        const data = await response.json();
+        const products = Array.isArray(data) ? data : (data.products || []);
+        
+        if (products.length > 0) {
+          // Clear existing static products
+          grid.innerHTML = '';
+          
+          products.forEach((product, index) => {
+            const article = createProductCard(product, index);
+            grid.appendChild(article);
+          });
+          
+          // Update allProducts array for filtering
+          window.allProducts = [...document.querySelectorAll('.prod')];
+          window.allProducts.forEach(p=>p.dataset.visible='1');
+          
+          // Re-bind events for new products
+          bindDynamicCardEvents(grid);
+          
+          // Update pagination
+          paginate(1);
+        }
+      } catch(error) {
+        console.error('Failed to load products from API:', error);
+      }
+    }
+    
+    function createProductCard(product, index) {
+      const article = document.createElement('article');
+      article.className = 'prod';
+      article.dataset.notes = (product.floral_notes || []).join(' ') || 'Floral';
+      article.dataset.texture = 'Smooth'; // Default
+      article.dataset.alt = `${product.harvest_altitude || 3000}ft`;
+      article.dataset.price = product.price || 0;
+      article.dataset.productId = product.id;
+      
+      const badges = [];
+      if (product.is_featured) badges.push('<span class="badge">Featured</span>');
+      if (product.stock_quantity < 10) badges.push('<span class="badge">Limited</span>');
+      
+      const emoji = '🍯'; // Default honey emoji
+      const rating = '★★★★★';
+      const reviewCount = Math.floor(Math.random() * 200) + 50; // Random for demo
+      
+      article.innerHTML = `
+        ${badges.join('')}
+        <button class="wish" aria-pressed="false" aria-label="Add to wishlist">♡</button>
+        <figure class="media" aria-label="${product.name}">
+          <div class="jar" aria-hidden="true">
+            <div class="lid"></div>
+            <div class="body"></div>
+            <div class="label">${product.name.split(' ')[0] || 'Honey'}</div>
+          </div>
+        </figure>
+        <div class="content">
+          <h3 class="title">${product.name}</h3>
+          <p class="note">${product.short_description || product.description || 'Premium honey with unique flavor profile.'}</p>
+          <div class="stars">${rating} <span class="micro">(${reviewCount})</span></div>
+          <div class="price">
+            <span class="now">$${Number(product.price).toFixed(2)}</span>
+            ${product.compare_at_price ? `<span class="mrp">$${Number(product.compare_at_price).toFixed(2)}</span>` : ''}
+          </div>
+          <div class="cta">
+            <button class="btn btn-primary btn-block" data-add="${product.name}" data-product-id="${product.id}">Add to Cart</button>
+            <button class="btn btn-outline" data-quick="${product.name}">Quick view</button>
+          </div>
+        </div>
+        <div class="hoverbar">
+          <span class="micro">🌿 ${(product.certifications || ['Organic']).join(', ')}</span>
+          <button class="btn btn-outline" data-compare="${product.name}">Compare</button>
+        </div>
+      `;
+      
+      return article;
+    }
+  </script>
+    <!-- Alpine Gold Honey API Integration -->
+    <script src="/static/js/alpine-api.js"></script>
+    <script src="/static/js/page-integrations.js"></script>
+    
+    <!-- Enhanced Integration Script -->
+    <script>
+        // Cart display updates
+        window.addEventListener('alpine:cartUpdated', function(event) {
+            var cart = event.detail;
+            
+            // Update cart count elements
+            var countElements = document.querySelectorAll('.cart-count, [data-cart-count], .cart-badge');
+            for (var i = 0; i < countElements.length; i++) {
+                var el = countElements[i];
+                el.textContent = cart.item_count || 0;
+                el.style.display = cart.item_count > 0 ? 'inline' : 'none';
+            }
+            
+            // Update cart totals
+            var totalElements = document.querySelectorAll('.cart-total, [data-cart-total]');
+            for (var i = 0; i < totalElements.length; i++) {
+                totalElements[i].textContent = window.alpineAPI.formatCurrency(cart.subtotal || 0);
+            }
+        });
+        
+        // Authentication display updates
+        window.addEventListener('alpine:authenticated', function(event) {
+            var user = event.detail;
+            
+            // Show auth-required elements
+            var authElements = document.querySelectorAll('[data-auth-required]');
+            for (var i = 0; i < authElements.length; i++) {
+                authElements[i].style.display = 'block';
+            }
+            
+            // Hide guest-only elements
+            var guestElements = document.querySelectorAll('[data-guest-only]');
+            for (var i = 0; i < guestElements.length; i++) {
+                guestElements[i].style.display = 'none';
+            }
+            
+            // Update user name displays
+            var nameElements = document.querySelectorAll('[data-user-name], .user-name');
+            for (var i = 0; i < nameElements.length; i++) {
+                nameElements[i].textContent = user.first_name + ' ' + user.last_name;
+            }
+        });
+        
+        // Handle logout events
+        window.addEventListener('alpine:logout', function() {
+            // Show guest-only elements
+            var guestElements = document.querySelectorAll('[data-guest-only]');
+            for (var i = 0; i < guestElements.length; i++) {
+                guestElements[i].style.display = 'block';
+            }
+            
+            // Hide auth-required elements
+            var authElements = document.querySelectorAll('[data-auth-required]');
+            for (var i = 0; i < authElements.length; i++) {
+                authElements[i].style.display = 'none';
+            }
+        });
+        
+        // Enhanced add-to-cart functionality
+        document.addEventListener('click', function(event) {
+            var addToCartBtn = event.target.closest('.add-to-cart-btn, [data-add-to-cart]');
+            if (!addToCartBtn) return;
+            
+            event.preventDefault();
+            
+            var productId = addToCartBtn.dataset.productId || 
+                           addToCartBtn.getAttribute('data-product-id');
+            
+            if (!productId) {
+                var productCard = addToCartBtn.closest('[data-product-id]');
+                if (productCard) {
+                    productId = productCard.dataset.productId;
+                }
+            }
+            
+            if (!productId) {
+                console.warn('No product ID found for add to cart button');
+                return;
+            }
+            
+            var originalText = addToCartBtn.textContent;
+            addToCartBtn.disabled = true;
+            addToCartBtn.textContent = 'Adding...';
+            
+            window.alpineAPI.addToCart(parseInt(productId), 1).then(function() {
+                addToCartBtn.textContent = 'Added!';
+                addToCartBtn.style.background = '#10b981';
+                
+                setTimeout(function() {
+                    addToCartBtn.textContent = originalText;
+                    addToCartBtn.style.background = '';
+                    addToCartBtn.disabled = false;
+                }, 2000);
+                
+            }).catch(function(error) {
+                addToCartBtn.textContent = originalText;
+                addToCartBtn.disabled = false;
+                window.alpineAPI.showNotification(error.message, 'error');
+            });
+        });
+        
+        // Enhanced form submissions
+        document.addEventListener('submit', function(event) {
+            // Newsletter form
+            var newsletterForm = event.target.closest('.newsletter-form, #newsletter-form');
+            if (newsletterForm) {
+                event.preventDefault();
+                
+                var emailInput = newsletterForm.querySelector('input[type="email"]');
+                if (!emailInput) return;
+                
+                var submitBtn = newsletterForm.querySelector('button[type="submit"], input[type="submit"]');
+                var originalText = submitBtn ? (submitBtn.textContent || submitBtn.value) : '';
+                
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    if (submitBtn.textContent !== undefined) {
+                        submitBtn.textContent = 'Subscribing...';
+                    } else {
+                        submitBtn.value = 'Subscribing...';
+                    }
+                }
+                
+                window.alpineAPI.request('/newsletter/subscribe', {
+                    method: 'POST',
+                    body: JSON.stringify({ email: emailInput.value })
+                }).then(function() {
+                    window.alpineAPI.showNotification('Thank you for subscribing! 🍯', 'success');
+                    newsletterForm.reset();
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = 'Subscribed!';
+                        } else {
+                            submitBtn.value = 'Subscribed!';
+                        }
+                        
+                        setTimeout(function() {
+                            if (submitBtn.textContent !== undefined) {
+                                submitBtn.textContent = originalText;
+                            } else {
+                                submitBtn.value = originalText;
+                            }
+                            submitBtn.disabled = false;
+                        }, 3000);
+                    }
+                }).catch(function(error) {
+                    window.alpineAPI.showNotification(error.message || 'Newsletter signup failed', 'error');
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = originalText;
+                        } else {
+                            submitBtn.value = originalText;
+                        }
+                        submitBtn.disabled = false;
+                    }
+                });
+                return;
+            }
+            
+            // Contact form
+            var contactForm = event.target.closest('.contact-form, #contact-form');
+            if (contactForm) {
+                event.preventDefault();
+                
+                var submitBtn = contactForm.querySelector('button[type="submit"], input[type="submit"]');
+                var originalText = submitBtn ? (submitBtn.textContent || submitBtn.value) : '';
+                
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    if (submitBtn.textContent !== undefined) {
+                        submitBtn.textContent = 'Sending...';
+                    } else {
+                        submitBtn.value = 'Sending...';
+                    }
+                }
+                
+                // Simulate contact form submission
+                setTimeout(function() {
+                    window.alpineAPI.showNotification('Thank you for your message! We will get back to you soon. 🍯', 'success');
+                    contactForm.reset();
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = 'Message Sent!';
+                        } else {
+                            submitBtn.value = 'Message Sent!';
+                        }
+                        
+                        setTimeout(function() {
+                            if (submitBtn.textContent !== undefined) {
+                                submitBtn.textContent = originalText;
+                            } else {
+                                submitBtn.value = originalText;
+                            }
+                            submitBtn.disabled = false;
+                        }, 3000);
+                    }
+                }, 1000);
+            }
+        });
+        
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add smooth transitions to all buttons
+            var buttons = document.querySelectorAll('button, input[type="submit"]');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].style.transition = 'all 0.3s ease';
+            }
+            
+            // Enhance form inputs with focus styles
+            var inputs = document.querySelectorAll('input, textarea, select');
+            for (var i = 0; i < inputs.length; i++) {
+                inputs[i].addEventListener('focus', function() {
+                    this.style.borderColor = '#d4a574';
+                    this.style.boxShadow = '0 0 0 3px rgba(212,165,116,0.1)';
+                });
+                
+                inputs[i].addEventListener('blur', function() {
+                    this.style.borderColor = '';
+                    this.style.boxShadow = '';
+                });
+            }
+        });
+    </script>
+</body>
+</html>

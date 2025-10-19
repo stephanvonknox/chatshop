@@ -1,0 +1,1464 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Shopping Cart — Ecomom Original Honey</title>
+    <link rel="icon" type="image/png" href="Logo.png" sizes="64x64">
+    <link rel="apple-touch-icon" href="Logo.png" sizes="64x64">
+
+  <!-- Cache Control - Force Fresh Load -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Cart API Integration - CACHE BUSTED -->
+  <script src="/static/js/cart-api.js?v=2.0.1"></script>
+
+  <style>
+    /* =========================
+       THEME TOKENS
+       ========================= */
+    :root{
+      --honey-gold:#d4a574;
+      --honey-amber:#b8860b;
+      --honey-dark:#8b6914;
+      --forest-green:#2d5016;
+      --forest-light:#4a7c59;
+      --cream:#fef9e7;
+      --paper:#f5f0e1;
+      --danger:#e74c3c;
+      --success:#27ae60;
+      --ink:#333;
+      --white:#fff;
+      --shadow:0 15px 35px rgba(212,165,116,.15);
+    }
+
+    /* =========================
+       GLOBAL / RESET
+       ========================= */
+    *{margin:0;padding:0;box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Arial,Helvetica,sans-serif;
+      line-height:1.6;
+      color:var(--ink);
+      background:linear-gradient(135deg,var(--cream) 0%, var(--paper) 100%);
+      overflow-x:hidden;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar{width:12px}
+    ::-webkit-scrollbar-track{background:var(--cream)}
+    ::-webkit-scrollbar-thumb{
+      background:linear-gradient(to bottom,var(--honey-gold),var(--honey-amber));
+      border-radius:6px;
+    }
+
+    /* =========================
+       BACKGROUND ORNAMENTS
+       ========================= */
+    .bg-elements{
+      position:fixed; inset:0; width:100vw; height:100vh;
+      pointer-events:none; z-index:-1; overflow:hidden;
+    }
+    .floating-honey{
+      position:absolute; width:8px;height:8px;border-radius:50%;
+      background:var(--honey-gold); opacity:.6; animation:honeyFloat 15s linear infinite;
+    }
+    .honeycomb-pattern{
+      position:absolute; width:160px;height:160px; opacity:.25; animation:rotate 40s linear infinite;
+      background:url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="h" x="0" y="0" width="15" height="15" patternUnits="userSpaceOnUse"><polygon points="7.5,0 15,4.33 15,10.83 7.5,15 0,10.83 0,4.33" fill="none" stroke="rgba(212,165,116,0.25)" stroke-width="0.8"/></pattern></defs><rect width="100" height="100" fill="url(%23h)"/></svg>') center/cover no-repeat;
+    }
+    .bee-trail{position:absolute;font-size:1.5rem; opacity:.4; animation:beeFloat 25s linear infinite}
+
+    /* =========================
+       HEADER / NAV
+       ========================= */
+    header{
+      position:sticky; top:0; z-index:1000;
+      background:rgba(254,249,231,.98); backdrop-filter:blur(20px);
+      border-bottom:1px solid rgba(212,165,116,.2);
+      box-shadow:0 4px 20px rgba(212,165,116,.12);
+    }
+    nav{
+      max-width:1200px; margin:0 auto; padding:1rem 2rem;
+      display:flex; align-items:center; justify-content:space-between; gap:1rem;
+    }
+    .logo{
+      display:flex; align-items:center; gap:.6rem;
+      font-family:'Playfair Display',serif; font-weight:800; font-size:1.6rem;
+      color:var(--honey-dark); text-decoration:none;
+    }
+    .logo::before{content:'🍯'; font-size:1.9rem; animation:honeyDrip 4s ease-in-out infinite}
+    .breadcrumb{
+      display:flex; gap:.5rem; align-items:center; color:var(--forest-light); font-size:.95rem;
+    }
+    .breadcrumb a{color:var(--honey-amber); text-decoration:none}
+    .breadcrumb a:hover{color:var(--honey-dark)}
+    .cart-icon{position:relative; font-size:1.5rem}
+    .cart-count{
+      position:absolute; top:-8px; right:-8px; width:20px; height:20px; display:grid; place-items:center;
+      color:#fff; background:var(--danger); border-radius:50%; font-weight:700; font-size:.8rem;
+      animation:pulse 2s ease-in-out infinite;
+    }
+
+    /* =========================
+       LAYOUT
+       ========================= */
+    .cart-container{
+      max-width:1200px; margin:0 auto; padding:2rem;
+      display:grid; grid-template-columns:1fr 380px; gap:2.5rem; min-height:calc(100vh - 110px);
+    }
+
+    .panel{
+      background:rgba(255,255,255,.95); border:1px solid rgba(212,165,116,.2);
+      border-radius:22px; padding:2rem; box-shadow:var(--shadow); backdrop-filter:blur(10px);
+      position:relative; overflow:hidden;
+    }
+    .panel::before{
+      content:''; position:absolute; left:0; right:0; top:0; height:4px;
+      background:linear-gradient(90deg,var(--honey-gold),var(--honey-amber),var(--honey-gold));
+      background-size:200% 100%; animation:shimmer 3s ease-in-out infinite;
+    }
+
+    /* =========================
+       CART ITEMS
+       ========================= */
+    .cart-header{
+      display:flex; align-items:center; justify-content:space-between; gap:1rem;
+      padding-bottom:1rem; border-bottom:2px solid rgba(212,165,116,.1); margin-bottom:1rem;
+    }
+    .cart-title{
+      display:flex; gap:.8rem; align-items:center; font-family:'Playfair Display',serif;
+      font-size:2.2rem; color:var(--forest-green);
+    }
+    .cart-title::before{content:'🛒'; font-size:1.8rem; animation:cartBounce 3s ease-in-out infinite}
+    .clear-cart{
+      background:transparent; color:var(--danger); border:2px solid var(--danger);
+      padding:.55rem 1rem; border-radius:999px; cursor:pointer; font-weight:600;
+      transition:.25s transform,.25s background,.25s color;
+    }
+    .clear-cart:hover{background:var(--danger); color:#fff; transform:translateY(-2px)}
+
+    .cart-item{
+      display:grid; grid-template-columns:92px 1fr auto auto auto;
+      gap:1.25rem; align-items:center; padding:1.25rem 1.25rem;
+      margin:1rem 0; border-radius:18px; border:2px solid transparent;
+      background:linear-gradient(135deg,var(--cream) 0%, rgba(255,255,255,.82) 100%);
+      position:relative; overflow:hidden; transition: border .3s, box-shadow .3s, transform .3s;
+      opacity:0; transform:translateY(12px);
+    }
+    .cart-item.appear{opacity:1; transform:translateY(0); transition:.5s ease}
+    .cart-item::after{
+      content:''; position:absolute; inset:0; left:-100%;
+      background:linear-gradient(90deg,transparent,rgba(212,165,116,.12),transparent);
+      transition:left .6s ease;
+    }
+    .cart-item:hover{border-color:var(--honey-gold); box-shadow:0 15px 30px rgba(212,165,116,.2); transform:translateY(-2px)}
+    .cart-item:hover::after{left:100%}
+
+    .item-image{font-size:3rem; text-align:center; animation:productFloat 4s ease-in-out infinite; cursor:pointer}
+    .item-details h3{font-family:'Playfair Display',serif; font-size:1.4rem; color:var(--forest-green); margin-bottom:.4rem}
+    .item-description{color:var(--forest-light); font-size:.95rem; margin-bottom:.35rem}
+    .item-features{display:flex; flex-wrap:wrap; gap:.4rem}
+    .feature-badge{background:var(--honey-gold); color:#fff; padding:.2rem .7rem; border-radius:999px; font-size:.78rem; font-weight:600}
+
+    .quantity-controls{
+      display:flex; align-items:center; gap:.75rem; background:#fff;
+      padding:.4rem; border:2px solid var(--honey-gold); border-radius:999px;
+    }
+    .qty-btn{
+      width:36px; height:36px; display:grid; place-items:center; border:none; border-radius:50%;
+      background:var(--honey-gold); color:#fff; font-weight:800; font-size:1.05rem; cursor:pointer;
+      transition:.2s transform,.2s background;
+    }
+    .qty-btn:hover{background:var(--honey-amber); transform:scale(1.08)}
+    .qty-btn:active{transform:scale(.95)}
+    .qty-input{
+      width:52px; text-align:center; border:none; background:transparent; font-weight:700; font-size:1.05rem; color:var(--forest-green);
+    }
+
+    .item-price{
+      font-family:'Playfair Display',serif; font-size:1.5rem; font-weight:800; color:var(--honey-amber); text-align:center;
+      animation:priceGlow 3s ease-in-out infinite;
+    }
+    .remove-item{
+      width:40px; height:40px; display:grid; place-items:center; border:none; border-radius:50%;
+      background:var(--danger); color:#fff; font-size:1.1rem; cursor:pointer; 
+      transition:.25s transform,.25s background;
+    }
+    .remove-item:hover{background:#c0392b; transform:scale(1.08) rotate(90deg)}
+    .remove-item:active{transform:scale(.95) rotate(90deg)}
+
+    /* =========================
+       ORDER SUMMARY
+       ========================= */
+    .order-summary{position:sticky; top:110px}
+    .summary-title{
+      text-align:center; display:flex; align-items:center; justify-content:center; gap:.6rem;
+      font-family:'Playfair Display',serif; font-size:1.8rem; color:var(--forest-green); margin-bottom:1.25rem;
+    }
+    .summary-title::before{content:'📋'; animation:float 3s ease-in-out infinite}
+
+    .savings-alert{
+      background:linear-gradient(135deg,var(--success),#2ecc71); color:#fff; padding:.85rem 1rem; border-radius:12px;
+      font-weight:700; text-align:center; margin:0 0 1rem; animation:pulse 3s ease-in-out infinite;
+    }
+
+    .trust-indicators{display:grid; grid-template-columns:repeat(2,1fr); gap:.75rem; margin:1.25rem 0}
+    .trust-item{
+      display:flex; align-items:center; gap:.5rem; padding:.5rem .6rem; border-radius:10px;
+      background:rgba(212,165,116,.06); color:var(--forest-light); transition:.25s transform,.25s background;
+    }
+    .trust-item:hover{background:rgba(212,165,116,.1); transform:translateY(-2px)}
+
+    .summary-row{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:.75rem; padding:.9rem 0; border-bottom:1px solid rgba(212,165,116,.2); transition:.25s background, .25s margin, .25s padding, .25s border-radius;
+    }
+    .summary-row:hover{background:rgba(212,165,116,.06); margin:0 -.5rem; padding:.9rem .5rem; border-radius:10px}
+    .summary-row.total{
+      border-bottom:3px solid var(--honey-gold); font-weight:800; font-size:1.05rem;
+      background:linear-gradient(135deg,rgba(212,165,116,.12), rgba(255,255,255,.12)); border-radius:14px; margin:1rem -.5rem; padding:1.1rem .8rem;
+    }
+    .total-price{font-family:'Playfair Display',serif; font-size:1.8rem; color:var(--honey-amber); animation:priceGlow 3s ease-in-out infinite}
+
+    /* Promo */
+    .promo-section{
+      margin:1.25rem 0 0; padding:1rem; border-radius:14px; border:2px dashed var(--honey-gold);
+      background:linear-gradient(135deg,var(--cream), rgba(255,255,255,.6));
+    }
+    .promo-input{display:flex; gap:.5rem; margin-top:.7rem}
+    .promo-field{
+      flex:1; padding:.75rem .95rem; border:2px solid var(--honey-gold); border-radius:999px; background:#fff; font-size:1rem; transition:.25s border,.25s box-shadow;
+    }
+    .promo-field:focus{outline:none; border-color:var(--honey-amber); box-shadow:0 0 0 6px rgba(212,165,116,.15)}
+    .apply-promo{
+      border:none; border-radius:999px; padding:.75rem 1.2rem; font-weight:800; color:#fff; cursor:pointer;
+      background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber));
+      transition:.25s transform,.25s box-shadow;
+    }
+    .apply-promo:hover{transform:translateY(-2px); box-shadow:0 10px 25px rgba(212,165,116,.4)}
+
+    /* Checkout */
+    .checkout-btn{
+      width:100%; margin-top:1.1rem; border:none; border-radius:999px; padding:1.15rem 1.4rem; font-size:1.05rem; font-weight:800; cursor:pointer;
+      color:#fff; background:linear-gradient(135deg,var(--forest-green), var(--forest-light));
+      transition:.35s transform,.35s box-shadow; position:relative; overflow:hidden;
+    }
+    .checkout-btn::before{
+      content:''; position:absolute; inset:0; left:-100%;
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);
+      transition:left .6s ease;
+    }
+    .checkout-btn:hover{transform:translateY(-3px); box-shadow:0 15px 35px rgba(45,80,22,.38)}
+    .checkout-btn:hover::before{left:100%}
+    .checkout-btn[disabled]{opacity:.7; cursor:not-allowed}
+
+    .security-badges{display:flex; justify-content:center; gap:1rem; margin-top:1rem; opacity:.9; color:var(--forest-light)}
+    .security-badge{display:flex; align-items:center; gap:.4rem; font-size:.85rem}
+
+    /* Empty Cart */
+    .empty-cart{padding:3.2rem 1.4rem; text-align:center; color:var(--forest-light)}
+    .empty-icon{font-size:5rem; opacity:.6; margin-bottom:.6rem; animation:float 4s ease-in-out infinite}
+    .empty-title{font-family:'Playfair Display',serif; color:var(--forest-green); font-size:1.8rem; margin-bottom:.6rem}
+    .continue-shopping{
+      display:inline-block; margin-top:1rem; text-decoration:none; font-weight:800; color:#fff;
+      padding:.85rem 1.2rem; border-radius:999px; background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber));
+      transition:.25s transform,.25s box-shadow;
+    }
+    .continue-shopping:hover{transform:translateY(-2px); box-shadow:0 10px 25px rgba(212,165,116,.4)}
+
+    /* Toast */
+    .toast{
+      position:fixed; top:100px; right:20px; z-index:9999; color:#fff; padding:1rem 1.2rem; border-radius:14px; font-weight:700;
+      background:var(--success); opacity:0; transform:translateX(100%); transition:.35s transform,.35s opacity;
+      box-shadow:0 10px 30px rgba(0,0,0,.15);
+    }
+    .toast.show{opacity:1; transform:translateX(0)}
+    .toast.error{background:var(--danger)}
+
+    /* Animations */
+    @keyframes honeyFloat{
+      0%{transform:translateY(100vh) translateX(0) rotate(0); opacity:0}
+      10%{opacity:.6} 90%{opacity:.6}
+      100%{transform:translateY(-100px) translateX(100px) rotate(360deg); opacity:0}
+    }
+    @keyframes rotate{to{transform:rotate(360deg)}}
+    @keyframes beeFloat{
+      0%{transform:translateX(-100px) translateY(50vh) rotate(0)}
+      25%{transform:translateX(25vw) translateY(20vh) rotate(90deg)}
+      50%{transform:translateX(75vw) translateY(70vh) rotate(180deg)}
+      75%{transform:translateX(50vw) translateY(30vh) rotate(270deg)}
+      100%{transform:translateX(calc(100vw + 100px)) translateY(50vh) rotate(360deg)}
+    }
+    @keyframes honeyDrip{50%{transform:translateY(5px)}}
+    @keyframes pulse{50%{transform:scale(1.05); opacity:.92}}
+    @keyframes cartBounce{50%{transform:translateY(-5px)}}
+    @keyframes productFloat{50%{transform:translateY(-8px) scale(1.05)}}
+    @keyframes float{50%{transform:translateY(-10px)}}
+    @keyframes priceGlow{
+      0%,100%{text-shadow:0 0 10px rgba(184,134,11,.3)}
+      50%{text-shadow:0 0 20px rgba(184,134,11,.6), 0 0 30px rgba(184,134,11,.4)}
+    }
+    @keyframes shimmer{from{background-position:-200% 0} to{background-position:200% 0}}
+    @keyframes fadeOut{from{opacity:1; transform:translateY(0) scale(1)} to{opacity:0; transform:translateY(-20px) scale(.85)}}
+
+    /* Responsive */
+    @media (max-width: 900px){
+      .cart-container{grid-template-columns:1fr; gap:2rem; padding:1.25rem}
+      .order-summary{position:static; top:auto}
+    }
+    @media (max-width:640px){
+      .cart-item{grid-template-columns:78px 1fr; gap:1rem}
+      .quantity-controls,.item-price,.remove-item{grid-column:1 / -1; justify-self:start; margin-top:.6rem}
+      .cart-title{font-size:1.8rem}
+      nav{padding:.9rem 1.2rem}
+    }
+  </style>
+    <!-- Ecomom Original Honey API Integration Styles - CACHE BUSTED -->
+    <link rel="stylesheet" href="/static/css/integration-styles.css?v=2.0.1">
+</head>
+<body>
+  <!-- Background Decorations -->
+  <div class="bg-elements" aria-hidden="true">
+    <div class="floating-honey" style="left:10%;animation-delay:0s"></div>
+    <div class="floating-honey" style="left:30%;animation-delay:3s"></div>
+    <div class="floating-honey" style="left:50%;animation-delay:6s"></div>
+    <div class="floating-honey" style="left:70%;animation-delay:9s"></div>
+    <div class="floating-honey" style="left:90%;animation-delay:12s"></div>
+
+    <div class="honeycomb-pattern" style="top:10%;left:5%;animation-delay:0s"></div>
+    <div class="honeycomb-pattern" style="top:60%;right:8%;animation-delay:10s"></div>
+    <div class="honeycomb-pattern" style="bottom:18%;left:70%;animation-delay:20s"></div>
+
+    <div class="bee-trail" style="top:20%">🐝</div>
+    <div class="bee-trail" style="top:78%;animation-delay:15s">🐝</div>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <nav aria-label="Primary">
+      <a class="logo" href="landingPage.html">Ecomom Original</a>
+      <div class="breadcrumb" aria-label="Breadcrumb">
+        <a href="#">Our Journey</a> <span>→</span> <a href="#">Shop</a> <span>→</span> <span aria-current="page">Cart</span>
+      </div>
+      <div class="cart-icon" aria-label="Cart">
+        🛒
+        <div id="cartCount" class="cart-count">0</div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main -->
+  <main class="cart-container" id="main">
+    <!-- Cart Items -->
+    <section class="panel" aria-labelledby="cart-heading">
+      <div class="cart-header">
+        <h1 id="cart-heading" class="cart-title">Your Cart</h1>
+        <button class="clear-cart" type="button" aria-label="Clear cart" id="clearCartBtn">Clear All</button>
+      </div>
+
+      <!-- Item 1 -->
+      <article class="cart-item" data-sku="wildflower">
+        <div class="item-image" role="img" aria-label="Wildflower Honey" onclick="try{animateProduct(this)}catch(e){console.error('Animation error:',e)}">🍯</div>
+        <div class="item-details">
+          <h3>Wildflower Honey</h3>
+          <p class="item-description"></p>
+          <div class="item-features">
+            <span class="feature-badge">Raw</span>
+            <span class="feature-badge">Organic</span>
+            <span class="feature-badge">16oz</span>
+          </div>
+        </div>
+        <div class="quantity-controls" aria-label="Quantity controls">
+          <button class="qty-btn" aria-label="Decrease quantity" onclick="try{decreaseQty(this)}catch(e){console.error('Decrease error:',e)}">−</button>
+          <input class="qty-input" type="number" inputmode="numeric" min="1" value="1" onchange="try{updateQuantity(this)}catch(e){console.error('Update error:',e)}"/>
+          <button class="qty-btn" aria-label="Increase quantity" onclick="try{increaseQty(this)}catch(e){console.error('Increase error:',e)}">+</button>
+        </div>
+        <div class="item-price" data-price="64.99">₹64.99</div>
+        <button class="remove-item" type="button" aria-label="Remove Wildflower Honey" onclick="try{removeItem(this)}catch(e){console.error('Remove error:',e)}">×</button>
+      </article>
+
+      <!-- Item 2 -->
+      <article class="cart-item" data-sku="alpine-squeeze" style="animation-delay:.1s">
+        <div class="item-image" role="img" aria-label="Alpine Squeeze" onclick="try{animateProduct(this)}catch(e){console.error('Animation error:',e)}">🍶</div>
+        <div class="item-details">
+          <h3>Alpine Squeeze</h3>
+          <p class="item-description"></p>
+          <div class="item-features">
+            <span class="feature-badge">Squeeze</span>
+            <span class="feature-badge">12oz</span>
+          </div>
+        </div>
+        <div class="quantity-controls" aria-label="Quantity controls">
+          <button class="qty-btn" aria-label="Decrease quantity" onclick="try{decreaseQty(this)}catch(e){console.error('Decrease error:',e)}">−</button>
+          <input class="qty-input" type="number" inputmode="numeric" min="1" value="2" onchange="try{updateQuantity(this)}catch(e){console.error('Update error:',e)}"/>
+          <button class="qty-btn" aria-label="Increase quantity" onclick="try{increaseQty(this)}catch(e){console.error('Increase error:',e)}">+</button>
+        </div>
+        <div class="item-price" data-price="24.99">₹49.98</div>
+        <button class="remove-item" type="button" aria-label="Remove Alpine Squeeze" onclick="try{removeItem(this)}catch(e){console.error('Remove error:',e)}">×</button>
+      </article>
+
+      <!-- Item 3 -->
+      <article class="cart-item" data-sku="clover" style="animation-delay:.2s">
+        <div class="item-image" role="img" aria-label="Clover Blossom Honey" onclick="try{animateProduct(this)}catch(e){console.error('Animation error:',e)}">🌸</div>
+        <div class="item-details">
+          <h3>Clover Blossom</h3>
+          <p class="item-description"></p>
+          <div class="item-features">
+            <span class="feature-badge">Raw</span>
+            <span class="feature-badge">12oz</span>
+          </div>
+        </div>
+        <div class="quantity-controls" aria-label="Quantity controls">
+          <button class="qty-btn" aria-label="Decrease quantity" onclick="try{decreaseQty(this)}catch(e){console.error('Decrease error:',e)}">−</button>
+          <input class="qty-input" type="number" inputmode="numeric" min="1" value="1" onchange="try{updateQuantity(this)}catch(e){console.error('Update error:',e)}"/>
+          <button class="qty-btn" aria-label="Increase quantity" onclick="try{increaseQty(this)}catch(e){console.error('Increase error:',e)}">+</button>
+        </div>
+        <div class="item-price" data-price="22.99">₹22.99</div>
+        <button class="remove-item" type="button" aria-label="Remove Clover Blossom" onclick="try{removeItem(this)}catch(e){console.error('Remove error:',e)}">×</button>
+      </article>
+    </section>
+
+    <!-- Order Summary -->
+    <aside class="panel order-summary" aria-labelledby="summary-heading">
+      <h2 id="summary-heading" class="summary-title">Order Summary</h2>
+
+      <div class="savings-alert" id="savingsAlert" role="status" aria-live="polite" style="display:block">
+        🎉 You're saving ₹12.50 with bulk pricing!
+      </div>
+
+      <div class="trust-indicators" aria-label="Purchase guarantees">
+        <div class="trust-item"><span>🚚</span><span>Free Shipping</span></div>
+        <div class="trust-item"><span>🔒</span><span>Secure Checkout</span></div>
+        <div class="trust-item"><span>↩️</span><span>30-Day Returns</span></div>
+        <div class="trust-item"><span>🏆</span><span>Quality Guarantee</span></div>
+      </div>
+
+      <div class="summary-row" id="rowSubtotal">
+        <span>Subtotal (0 items)</span>
+        <span id="subtotal">₹0.00</span>
+      </div>
+      <div class="summary-row">
+        <span>Shipping</span>
+        <span style="color:var(--success);font-weight:700">FREE</span>
+      </div>
+      <div class="summary-row">
+        <span>Tax (8%)</span>
+        <span id="tax">₹0.00</span>
+      </div>
+      <div class="summary-row" id="bulkDiscountRow">
+        <span>Bulk Discount</span>
+        <span id="bulkDiscount" style="color:var(--success)">-₹0.00</span>
+      </div>
+      <div class="summary-row" id="promoDiscountRow" style="display:none">
+        <span id="promoLabel">Promo Discount</span>
+        <span id="promoDiscount" style="color:var(--success)">-₹0.00</span>
+      </div>
+      <div class="summary-row total">
+        <span>Total</span>
+        <span class="total-price" id="total">₹0.00</span>
+      </div>
+
+      <div class="promo-section" aria-label="Apply promo code">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem;">
+          <span style="font-size:1.2rem">🎫</span>
+          <strong style="color:var(--forest-green)">Have a promo code?</strong>
+        </div>
+        <div class="promo-input">
+          <input id="promoCode" class="promo-field" type="text" placeholder="Enter promo code… (HONEY10 / SWEET15 / GOLD20)" aria-label="Promo code">
+          <button class="apply-promo" type="button" onclick="try{applyPromo()}catch(e){console.error('Promo error:',e)}">Apply</button>
+        </div>
+      </div>
+
+      <button class="checkout-btn" type="button" id="checkoutBtn" onclick="try{proceedToCheckout()}catch(e){console.error('Checkout error:',e)}">🔒 Secure Checkout</button>
+
+      <div class="security-badges" aria-hidden="true">
+        <div class="security-badge"><span>🔐</span><span>SSL Encrypted</span></div>
+        <div class="security-badge"><span>💳</span><span>Secure Payment</span></div>
+        <div class="security-badge"><span>🛡️</span><span>Protected</span></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================
+       GLOBAL ERROR HANDLERS
+       ========================= */
+    // Catch unhandled errors
+    window.addEventListener('error', function(event) {
+      console.error('[Cart] Unhandled error:', event.error);
+      // Don't show toast for every error to avoid spam
+      if (event.error && event.error.message && !event.error.message.includes('ResizeObserver')) {
+        // Silently log, don't show toast for every error
+      }
+    });
+
+    // Catch unhandled promise rejections
+    window.addEventListener('unhandledrejection', function(event) {
+      console.error('[Cart] Unhandled promise rejection:', event.reason);
+      // Prevent the default handling (which would log to console)
+      event.preventDefault();
+    });
+
+    /* =========================
+       CART API INTEGRATION
+       Database-backed cart system
+       ========================= */
+    const TAX_RATE = 0.08; // 8%
+    let appliedPromo = { code: null, rate: 0 };
+    let currentCart = null;
+
+    const $ = (sel) => {
+      try {
+        return document.querySelector(sel);
+      } catch (e) {
+        console.error('Selector error:', sel, e);
+        return null;
+      }
+    };
+    const $$ = (sel) => {
+      try {
+        return Array.from(document.querySelectorAll(sel));
+      } catch (e) {
+        console.error('Selector error:', sel, e);
+        return [];
+      }
+    };
+    const money = n => `₹${Number(n || 0).toFixed(2)}`;
+
+    function showToast(msg, type = 'success'){
+      const t = $('#toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.className = `toast ${type === 'error' ? 'error' : ''} show`;
+      setTimeout(()=> t.classList.remove('show'), 3000);
+    }
+
+    function updateCartCount(){
+      if (!currentCart) return;
+      const countEl = $('#cartCount');
+      if (countEl) {
+        countEl.textContent = currentCart.total_items || 0;
+      }
+    }
+
+    /* =========================
+       RENDER CART FROM DATABASE
+       ========================= */
+    async function renderCart() {
+      try {
+        // Wait for CartAPI to be ready
+        if (!window.CartAPI) {
+          console.log('[Cart] Waiting for CartAPI...');
+          await new Promise(resolve => {
+            const timeout = setTimeout(() => {
+              console.error('[Cart] CartAPI timeout');
+              resolve();
+            }, 5000);
+            
+            window.addEventListener('cart:api-ready', () => {
+              clearTimeout(timeout);
+              resolve();
+            }, { once: true });
+          });
+          
+          if (!window.CartAPI) {
+            console.error('[Cart] CartAPI not available');
+            showEmptyCart();
+            return;
+          }
+        }
+
+        // Fetch cart from database
+        currentCart = await window.CartAPI.getCart();
+        
+        if (!currentCart) {
+          console.warn('[Cart] No cart data received');
+          showEmptyCart();
+          return;
+        }
+        
+        const items = currentCart.items || [];
+        const mainEl = $('#main');
+        if (!mainEl) {
+          console.error('[Cart] Main element not found');
+          return;
+        }
+        
+        const itemsContainer = mainEl.querySelector('.panel');
+        if (!itemsContainer) {
+          console.error('[Cart] Items container not found');
+          return;
+        }
+        
+        if (items.length === 0) {
+          showEmptyCart();
+          return;
+        }
+
+        // Render cart items
+        let html = `
+          <div class="cart-header">
+            <h1 class="cart-title">Your Cart</h1>
+            <button class="clear-cart" id="clearCartBtn">Clear Cart</button>
+          </div>
+        `;
+
+        items.forEach(item => {
+          const product = item.product || {};
+          const placeholderImg = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2YzZTVhYiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iNDgiIGZpbGw9IiNjY2E3MzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPvCfjr88L3RleHQ+PC9zdmc+';
+          const imageUrl = product.image_url || placeholderImg;
+          const itemPrice = parseFloat(item.price || 0);
+          const itemQty = parseInt(item.quantity || 1);
+          const totalPrice = parseFloat(item.total_price || (itemPrice * itemQty));
+          
+          html += `
+            <div class="cart-item" data-item-id="${item.id}">
+              <div class="item-image" onclick="try{animateProduct(this)}catch(e){console.error('Animation error:',e)}">
+                <img src="${imageUrl}" alt="${product.name || 'Product'}" style="width:100%; height:100%; object-fit:cover; border-radius:8px;" onerror="this.src='${placeholderImg}'">
+              </div>
+              <div class="item-details">
+                <h3>${product.name || 'Product'}</h3>
+                <p class="item-description">${product.short_description || product.description || ''}</p>
+                <div class="item-features">
+                  ${product.certifications && product.certifications.includes('Raw') ? '<span class="feature-badge">100% Raw</span>' : ''}
+                  ${product.certifications && product.certifications.includes('Organic') ? '<span class="feature-badge">Organic</span>' : ''}
+                </div>
+              </div>
+              <div class="quantity-controls">
+                <button class="qty-btn" onclick="decreaseQty(${item.id}).catch(e=>console.error('Decrease error:',e))">−</button>
+                <input type="number" class="qty-input" value="${itemQty}" min="1" 
+                       onchange="updateQuantity(${item.id}, this.value).catch(e=>console.error('Update error:',e))" data-item-id="${item.id}">
+                <button class="qty-btn" onclick="increaseQty(${item.id}).catch(e=>console.error('Increase error:',e))">+</button>
+              </div>
+              <div style="min-width:100px; text-align:right">
+                <div class="item-price" data-price="${itemPrice}" data-item-id="${item.id}">
+                  ${money(totalPrice)}
+                </div>
+              </div>
+              <button class="remove-item" onclick="removeItem(${item.id}).catch(e=>console.error('Remove error:',e))" title="Remove">×</button>
+            </div>
+          `;
+        });
+
+        itemsContainer.innerHTML = html;
+        
+        // Re-attach clear cart handler
+        const clearBtn = $('#clearCartBtn');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', clearCart);
+        }
+        
+        // Update summary
+        updateSummary();
+        updateCartCount();
+
+      } catch (error) {
+        console.error('[Cart] Failed to render cart:', error);
+        showToast('Failed to load cart. Please refresh the page.', 'error');
+        showEmptyCart();
+      }
+    }
+
+    /* =========================
+       QUANTITY / ITEM HANDLERS - Database-backed
+       ========================= */
+    async function increaseQty(itemId){
+      try {
+        const input = $(`input[data-item-id="${itemId}"]`);
+        if (!input) {
+          console.error('[Cart] Input not found for item:', itemId);
+          return;
+        }
+        const newQty = Math.max(1, (parseInt(input.value,10) || 1) + 1);
+        await updateQuantity(itemId, newQty);
+      } catch (error) {
+        console.error('[Cart] Failed to increase quantity:', error);
+        showToast('Failed to update quantity', 'error');
+      }
+    }
+
+    async function decreaseQty(itemId){
+      try {
+        const input = $(`input[data-item-id="${itemId}"]`);
+        if (!input) {
+          console.error('[Cart] Input not found for item:', itemId);
+          return;
+        }
+        const newQty = Math.max(1, (parseInt(input.value,10) || 1) - 1);
+        await updateQuantity(itemId, newQty);
+      } catch (error) {
+        console.error('[Cart] Failed to decrease quantity:', error);
+        showToast('Failed to update quantity', 'error');
+      }
+    }
+
+    async function updateQuantity(itemId, quantity){
+      try {
+        if (!window.CartAPI) {
+          throw new Error('Cart API not available');
+        }
+        
+        const qty = Math.max(1, parseInt(quantity,10) || 1);
+        
+        // Update via CartAPI
+        currentCart = await window.CartAPI.updateItem(itemId, qty);
+        
+        // Update UI
+        const input = $(`input[data-item-id="${itemId}"]`);
+        if (input) input.value = qty;
+        
+        const priceEl = $(`.item-price[data-item-id="${itemId}"]`);
+        if (priceEl) {
+          const unit = parseFloat(priceEl.dataset.price || 0);
+          const total = unit * qty;
+          priceEl.textContent = money(total);
+          priceEl.style.animation = 'none';
+          priceEl.offsetHeight; // reflow
+          priceEl.style.animation = 'priceGlow 3s ease-in-out infinite';
+        }
+        
+        updateSummary();
+        showToast('Quantity updated!');
+      } catch (error) {
+        console.error('[Cart] Failed to update quantity:', error);
+        showToast('Failed to update quantity', 'error');
+      }
+    }
+
+    async function removeItem(itemId){
+      try {
+        if (!window.CartAPI) {
+          throw new Error('Cart API not available');
+        }
+        
+        const item = $(`.cart-item[data-item-id="${itemId}"]`);
+        if (!item) {
+          console.error('[Cart] Item element not found:', itemId);
+          return;
+        }
+        
+        item.style.animation = 'fadeOut .5s ease forwards';
+        
+        setTimeout(async ()=>{
+          try {
+            // Remove from database
+            currentCart = await window.CartAPI.removeItem(itemId);
+            
+            item.remove();
+            updateSummary();
+            showToast('Item removed from cart','error');
+            
+            // Check if cart is empty
+            if (!currentCart || !currentCart.items || currentCart.items.length === 0) {
+              showEmptyCart();
+            }
+          } catch (error) {
+            console.error('[Cart] Failed to remove item:', error);
+            showToast('Failed to remove item', 'error');
+            // Reload cart to show correct state
+            renderCart();
+          }
+        }, 480);
+      } catch (error) {
+        console.error('[Cart] Failed to remove item:', error);
+        showToast('Failed to remove item', 'error');
+      }
+    }
+
+    async function clearCart(){
+      try {
+        if(!confirm('Remove all items from your cart?')) return;
+        
+        if (!window.CartAPI) {
+          throw new Error('Cart API not available');
+        }
+        
+        const items = $$('.cart-item');
+        items.forEach((it,i)=>{
+          setTimeout(()=>{
+            it.style.animation = 'fadeOut .45s ease forwards';
+            setTimeout(()=> it.remove(), 440);
+          }, i*90);
+        });
+        
+        setTimeout(async ()=>{
+          try {
+            // Clear cart in database
+            currentCart = await window.CartAPI.clearCart();
+            showEmptyCart();
+            showToast('Cart cleared!','error');
+          } catch (error) {
+            console.error('[Cart] Failed to clear cart:', error);
+            showToast('Failed to clear cart', 'error');
+            renderCart();
+          }
+        }, items.length*90 + 500);
+      } catch (error) {
+        console.error('[Cart] Failed to clear cart:', error);
+        showToast('Failed to clear cart', 'error');
+      }
+    }
+
+    /* =========================
+       SUMMARY / PROMO - Database-backed
+       ========================= */
+    function updateSummary(){
+      try {
+        if (!currentCart) {
+          console.warn('[Cart] No cart data for summary update');
+          return;
+        }
+        
+        const items = currentCart.items || [];
+        let subtotal = 0, itemCount = 0;
+        
+        items.forEach(item=>{
+          const itemTotal = parseFloat(item.total_price || 0);
+          const qty = parseInt(item.quantity || 1);
+          subtotal += itemTotal || (parseFloat(item.price || 0) * qty);
+          itemCount += qty;
+        });
+
+        const tax = +(subtotal * TAX_RATE).toFixed(2);
+        const bulkDiscount = subtotal > 100 ? 12.50 : 0;
+
+        // Promo discount applied on subtotal (pre-tax)
+        const promoDiscount = appliedPromo.rate ? +(subtotal * appliedPromo.rate).toFixed(2) : 0;
+
+        // Update rows - with null checks
+        const rowSubtotal = $('#rowSubtotal');
+        if (rowSubtotal && rowSubtotal.firstElementChild) {
+          rowSubtotal.firstElementChild.textContent = `Subtotal (${itemCount} ${itemCount===1?'item':'items'})`;
+        }
+        
+        const subtotalEl = $('#subtotal');
+        if (subtotalEl) subtotalEl.textContent = money(subtotal);
+        
+        const taxEl = $('#tax');
+        if (taxEl) taxEl.textContent = money(tax);
+
+        // Bulk row
+        const bulkDiscountEl = $('#bulkDiscount');
+        if (bulkDiscountEl) {
+          bulkDiscountEl.textContent = bulkDiscount ? `-${money(bulkDiscount)}` : '-₹0.00';
+        }
+        
+        const bulkDiscountRow = $('#bulkDiscountRow');
+        if (bulkDiscountRow) {
+          bulkDiscountRow.style.display = bulkDiscount ? 'flex' : 'none';
+        }
+        
+        const savingsAlert = $('#savingsAlert');
+        if (savingsAlert) {
+          savingsAlert.style.display = bulkDiscount ? 'block' : 'none';
+        }
+
+        // Promo row
+        if (promoDiscount){
+          const promoDiscountEl = $('#promoDiscount');
+          if (promoDiscountEl) promoDiscountEl.textContent = `-${money(promoDiscount)}`;
+          
+          const promoLabel = $('#promoLabel');
+          if (promoLabel) promoLabel.textContent = `Promo Discount (${appliedPromo.code})`;
+          
+          const promoDiscountRow = $('#promoDiscountRow');
+          if (promoDiscountRow) promoDiscountRow.style.display = 'flex';
+        } else {
+          const promoDiscountRow = $('#promoDiscountRow');
+          if (promoDiscountRow) promoDiscountRow.style.display = 'none';
+        }
+
+        const total = subtotal + tax - bulkDiscount - promoDiscount;
+        const totalEl = $('#total');
+        if (totalEl) totalEl.textContent = money(total);
+
+        // Cart bubble count
+        updateCartCount();
+      } catch (error) {
+        console.error('[Cart] Error updating summary:', error);
+      }
+    }
+
+    async function applyPromo(){
+      const input = $('#promoCode');
+      if (!input) return;
+      
+      const code = (input.value || '').trim().toUpperCase();
+      const promoField = $('.promo-field');
+      const applyBtn = $('.apply-promo');
+      
+      if (!code){
+        showToast('Please enter a promo code','error');
+        if (promoField) {
+          promoField.style.borderColor = 'var(--danger)';
+          setTimeout(()=> promoField.style.borderColor='var(--honey-gold)', 1200);
+        }
+        return;
+      }
+
+      try {
+        // Disable button while validating
+        if (applyBtn) {
+          applyBtn.disabled = true;
+          applyBtn.textContent = 'Validating...';
+        }
+
+        // Calculate current subtotal for validation
+        const subtotal = currentCart && currentCart.items 
+          ? currentCart.items.reduce((sum, item) => sum + (parseFloat(item.price || 0) * parseInt(item.quantity || 1)), 0)
+          : 0;
+
+        // Call backend API to validate promo code
+        const response = await fetch('/api/promo/validate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            code: code,
+            order_amount: subtotal
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.valid) {
+          // Promo code is valid
+          let discountRate = 0;
+          let discountAmount = data.discount_amount;
+
+          // Calculate rate for updateSummary compatibility
+          if (data.promo.discount_type === 'percentage') {
+            discountRate = data.promo.discount_value / 100;
+          } else if (subtotal > 0) {
+            // For fixed discounts, calculate equivalent rate
+            discountRate = discountAmount / subtotal;
+          }
+
+          appliedPromo = { 
+            code: data.promo.code, 
+            rate: discountRate,
+            amount: discountAmount,
+            type: data.promo.discount_type,
+            value: data.promo.discount_value
+          };
+
+          // Clear input and show success
+          input.value = '';
+          if (promoField) {
+            promoField.style.borderColor = 'var(--success)';
+            setTimeout(()=> promoField.style.borderColor='var(--honey-gold)', 1200);
+          }
+
+          // Show success message
+          let discountText = '';
+          if (data.promo.discount_type === 'percentage') {
+            discountText = `${data.promo.discount_value}% off`;
+          } else {
+            discountText = `₹${data.promo.discount_value} off`;
+          }
+
+          showToast(`🎉 Promo "${code}" applied! You saved ₹${discountAmount.toFixed(2)} (${discountText})`);
+          updateSummary();
+
+        } else {
+          // Invalid promo code
+          appliedPromo = { code: null, rate: 0 };
+          showToast(data.error || 'Invalid or expired promo code', 'error');
+          if (promoField) {
+            promoField.style.borderColor = 'var(--danger)';
+            setTimeout(()=> promoField.style.borderColor='var(--honey-gold)', 1200);
+          }
+        }
+
+      } catch (error) {
+        console.error('[Cart] Error validating promo code:', error);
+        appliedPromo = { code: null, rate: 0 };
+        showToast('Failed to validate promo code. Please try again.', 'error');
+        if (promoField) {
+          promoField.style.borderColor = 'var(--danger)';
+          setTimeout(()=> promoField.style.borderColor='var(--honey-gold)', 1200);
+        }
+      } finally {
+        // Re-enable button
+        if (applyBtn) {
+          applyBtn.disabled = false;
+          applyBtn.textContent = 'Apply';
+        }
+      }
+    }
+
+    /* =========================
+       CHECKOUT
+       ========================= */
+    function proceedToCheckout(){
+      try {
+        const btn = $('#checkoutBtn');
+        if (!btn) {
+          console.error('[Cart] Checkout button not found');
+          return;
+        }
+        
+        btn.disabled = true;
+        const original = btn.innerHTML;
+        btn.innerHTML = '⏳ Processing…';
+
+        setTimeout(()=>{
+          showToast('Redirecting to secure checkout…');
+          setTimeout(()=>{
+            alert('Redirecting to secure checkout! 🔒\n\nThank you for choosing Ecomom Original Honey!');
+            btn.disabled = false;
+            btn.innerHTML = original;
+          }, 900);
+        }, 1200);
+      } catch (error) {
+        console.error('[Cart] Checkout error:', error);
+        showToast('Checkout failed. Please try again.', 'error');
+      }
+    }
+
+    /* =========================
+       VISUALS / PARTICLES
+       ========================= */
+    function animateProduct(el){
+      try {
+        if (!el) return;
+        el.style.animation = 'none'; 
+        el.offsetHeight; // reflow
+        el.style.animation = 'productFloat .8s ease';
+        createHoneyParticles(el);
+      } catch (error) {
+        console.error('[Cart] Animation error:', error);
+      }
+    }
+    
+    function createHoneyParticles(el){
+      try {
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const colors = ['#d4a574','#b8860b','#f39c12'];
+        for (let i=0;i<8;i++){
+          const p = document.createElement('div');
+          Object.assign(p.style,{
+            position:'fixed', 
+            left:(rect.left+rect.width/2)+'px', 
+            top:(rect.top+rect.height/2)+'px',
+            width:'6px', 
+            height:'6px', 
+            borderRadius:'50%', 
+            background:colors[i%colors.length],
+            pointerEvents:'none', 
+            zIndex:'10000'
+          });
+          document.body.appendChild(p);
+          const angle = (i/8)*2*Math.PI;
+          const d = 50 + Math.random()*28;
+          const endX = Math.cos(angle)*d, endY = Math.sin(angle)*d;
+          const animation = p.animate([
+            { transform:'translate(0,0) scale(1)', opacity:1 },
+            { transform:`translate(${endX}px,${endY}px) scale(0)`, opacity:0 }
+          ], { duration:800, easing:'ease-out' });
+          animation.onfinish = ()=> p.remove();
+        }
+      } catch (error) {
+        console.error('[Cart] Particle creation error:', error);
+      }
+    }
+
+    function showEmptyCart(){
+      try {
+        const main = $('#main');
+        if (!main) {
+          console.error('[Cart] Main element not found');
+          return;
+        }
+        
+        const itemsPanel = main.firstElementChild;
+        if (itemsPanel) {
+          itemsPanel.innerHTML = `
+            <div class="empty-cart">
+              <div class="empty-icon">🍯</div>
+              <h2 class="empty-title">Your cart is empty</h2>
+              <p>Looks like you haven't added any delicious honey yet.</p>
+              <a class="continue-shopping" href="Product_Listing_Page.html">Continue Shopping</a>
+            </div>
+          `;
+        }
+        
+        const summary = $('.order-summary');
+        if (summary) {
+          summary.innerHTML = `
+            <h2 class="summary-title">Order Summary</h2>
+            <div style="text-align:center;padding:2rem;color:var(--forest-light)">
+              <div style="font-size:3rem;margin-bottom:.6rem">📝</div>
+              <p>Add items to see your order summary</p>
+            </div>
+          `;
+        }
+        
+        const cartCountEl = $('#cartCount');
+        if (cartCountEl) cartCountEl.textContent = '0';
+      } catch (error) {
+        console.error('[Cart] Error showing empty cart:', error);
+      }
+    }
+
+    /* =========================
+       INIT - Load cart from database
+       ========================= */
+    document.addEventListener('DOMContentLoaded', async ()=>{
+      try {
+        console.log('[Cart] Initializing...');
+        
+        // Wait for CartAPI to be ready
+        if (!window.CartAPI) {
+          console.log('[Cart] Waiting for CartAPI...');
+          await new Promise(resolve => {
+            const timeout = setTimeout(() => {
+              console.error('[Cart] CartAPI timeout during init');
+              resolve();
+            }, 5000);
+            
+            window.addEventListener('cart:api-ready', () => {
+              clearTimeout(timeout);
+              console.log('[Cart] CartAPI ready');
+              resolve();
+            }, { once: true });
+          });
+        }
+
+        // Load and render cart from database
+        await renderCart();
+
+        // Fade-in items on view
+        const io = new IntersectionObserver((entries)=>{
+          entries.forEach(e=>{
+            if(e.isIntersecting){
+              e.target.classList.add('appear');
+              io.unobserve(e.target);
+            }
+          });
+        }, { threshold:.2 });
+
+        $$('.cart-item').forEach(el=> io.observe(el));
+
+        // Anchor smooth scroll
+        $$('a[href^="#"]').forEach(a=>{
+          a.addEventListener('click', e=>{
+            const href = a.getAttribute('href');
+            if (!href || href === '#') return;
+            
+            const target = $(href);
+            if (target){
+              e.preventDefault();
+              target.scrollIntoView({ behavior:'smooth' });
+            }
+          });
+        });
+
+        // Enter to apply promo
+        const promoInput = $('#promoCode');
+        if (promoInput) {
+          promoInput.addEventListener('keydown', e=>{
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              applyPromo();
+            }
+          });
+        }
+
+        // Listen for cart updates from other pages/tabs
+        window.addEventListener('cart:updated', async (event) => {
+          try {
+            if (event.detail) {
+              currentCart = event.detail;
+              await renderCart();
+            }
+          } catch (error) {
+            console.error('[Cart] Error handling cart update event:', error);
+          }
+        });
+
+        // Initial summary compute
+        updateSummary();
+        
+        console.log('[Cart] Initialization complete');
+      } catch (error) {
+        console.error('[Cart] Initialization error:', error);
+        showEmptyCart();
+        showToast('Error loading cart. Please refresh.', 'error');
+      }
+    });
+  </script>
+    <!-- Cart Error Fix - Load FIRST to prevent errors - CACHE BUSTED -->
+    <script src="/static/js/cart-error-fix.js?v=2.0.1"></script>
+    
+    <!-- Ecomom Original Honey API Integration - CACHE BUSTED -->
+    <script src="/static/js/alpine-api.js?v=2.0.1"></script>
+    <script src="/static/js/page-integrations.js?v=2.0.1"></script>
+    
+    <!-- Enhanced Integration Script -->
+    <script>
+        // Cart display updates
+        window.addEventListener('alpine:cartUpdated', function(event) {
+            var cart = event.detail;
+            
+            // Update cart count elements
+            var countElements = document.querySelectorAll('.cart-count, [data-cart-count], .cart-badge');
+            for (var i = 0; i < countElements.length; i++) {
+                var el = countElements[i];
+                el.textContent = cart.item_count || 0;
+                el.style.display = cart.item_count > 0 ? 'inline' : 'none';
+            }
+            
+            // Update cart totals
+            var totalElements = document.querySelectorAll('.cart-total, [data-cart-total]');
+            for (var i = 0; i < totalElements.length; i++) {
+                totalElements[i].textContent = window.safeFormatCurrency ? window.safeFormatCurrency(cart.subtotal || 0) : '₹' + (cart.subtotal || 0).toFixed(2);
+            }
+        });
+        
+        // Authentication display updates
+        window.addEventListener('alpine:authenticated', function(event) {
+            var user = event.detail;
+            
+            // Show auth-required elements
+            var authElements = document.querySelectorAll('[data-auth-required]');
+            for (var i = 0; i < authElements.length; i++) {
+                authElements[i].style.display = 'block';
+            }
+            
+            // Hide guest-only elements
+            var guestElements = document.querySelectorAll('[data-guest-only]');
+            for (var i = 0; i < guestElements.length; i++) {
+                guestElements[i].style.display = 'none';
+            }
+            
+            // Update user name displays
+            var nameElements = document.querySelectorAll('[data-user-name], .user-name');
+            for (var i = 0; i < nameElements.length; i++) {
+                nameElements[i].textContent = user.first_name + ' ' + user.last_name;
+            }
+        });
+        
+        // Handle logout events
+        window.addEventListener('alpine:logout', function() {
+            // Show guest-only elements
+            var guestElements = document.querySelectorAll('[data-guest-only]');
+            for (var i = 0; i < guestElements.length; i++) {
+                guestElements[i].style.display = 'block';
+            }
+            
+            // Hide auth-required elements
+            var authElements = document.querySelectorAll('[data-auth-required]');
+            for (var i = 0; i < authElements.length; i++) {
+                authElements[i].style.display = 'none';
+            }
+        });
+        
+        // Enhanced add-to-cart functionality
+        document.addEventListener('click', function(event) {
+            var addToCartBtn = event.target.closest('.add-to-cart-btn, [data-add-to-cart]');
+            if (!addToCartBtn) return;
+            
+            event.preventDefault();
+            
+            var productId = addToCartBtn.dataset.productId || 
+                           addToCartBtn.getAttribute('data-product-id');
+            
+            if (!productId) {
+                var productCard = addToCartBtn.closest('[data-product-id]');
+                if (productCard) {
+                    productId = productCard.dataset.productId;
+                }
+            }
+            
+            if (!productId) {
+                console.warn('No product ID found for add to cart button');
+                return;
+            }
+            
+            var originalText = addToCartBtn.textContent;
+            addToCartBtn.disabled = true;
+            addToCartBtn.textContent = 'Adding...';
+            
+            var addToCartPromise = window.safeAddToCart ? 
+                window.safeAddToCart(parseInt(productId), 1) : 
+                Promise.reject(new Error('Cart system not ready'));
+            
+            addToCartPromise.then(function() {
+                addToCartBtn.textContent = 'Added!';
+                addToCartBtn.style.background = '#10b981';
+                
+                setTimeout(function() {
+                    addToCartBtn.textContent = originalText;
+                    addToCartBtn.style.background = '';
+                    addToCartBtn.disabled = false;
+                }, 2000);
+                
+            }).catch(function(error) {
+                addToCartBtn.textContent = originalText;
+                addToCartBtn.disabled = false;
+                if (window.safeShowNotification) {
+                    window.safeShowNotification(error.message, 'error');
+                } else {
+                    alert('Error: ' + error.message);
+                }
+            });
+        });
+        
+        // Enhanced form submissions
+        document.addEventListener('submit', function(event) {
+            // Newsletter form
+            var newsletterForm = event.target.closest('.newsletter-form, #newsletter-form');
+            if (newsletterForm) {
+                event.preventDefault();
+                
+                var emailInput = newsletterForm.querySelector('input[type="email"]');
+                if (!emailInput) return;
+                
+                var submitBtn = newsletterForm.querySelector('button[type="submit"], input[type="submit"]');
+                var originalText = submitBtn ? (submitBtn.textContent || submitBtn.value) : '';
+                
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    if (submitBtn.textContent !== undefined) {
+                        submitBtn.textContent = 'Subscribing...';
+                    } else {
+                        submitBtn.value = 'Subscribing...';
+                    }
+                }
+                
+                var apiRequest = window.safeAPIRequest ? 
+                    window.safeAPIRequest('/newsletter/subscribe', {
+                        method: 'POST',
+                        body: JSON.stringify({ email: emailInput.value })
+                    }) :
+                    Promise.reject(new Error('API system not ready'));
+                
+                apiRequest.then(function() {
+                    if (window.safeShowNotification) {
+                        window.safeShowNotification('Thank you for subscribing! 🍯', 'success');
+                    }
+                    newsletterForm.reset();
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = 'Join Our Journeyd!';
+                        } else {
+                            submitBtn.value = 'Join Our Journeyd!';
+                        }
+                        
+                        setTimeout(function() {
+                            if (submitBtn.textContent !== undefined) {
+                                submitBtn.textContent = originalText;
+                            } else {
+                                submitBtn.value = originalText;
+                            }
+                            submitBtn.disabled = false;
+                        }, 3000);
+                    }
+                }).catch(function(error) {
+                    if (window.safeShowNotification) {
+                        window.safeShowNotification(error.message || 'Newsletter signup failed', 'error');
+                    } else {
+                        alert('Newsletter signup failed: ' + (error.message || 'Unknown error'));
+                    }
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = originalText;
+                        } else {
+                            submitBtn.value = originalText;
+                        }
+                        submitBtn.disabled = false;
+                    }
+                });
+                return;
+            }
+            
+            // Learn More form
+            var contactForm = event.target.closest('.contact-form, #contact-form');
+            if (contactForm) {
+                event.preventDefault();
+                
+                var submitBtn = contactForm.querySelector('button[type="submit"], input[type="submit"]');
+                var originalText = submitBtn ? (submitBtn.textContent || submitBtn.value) : '';
+                
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    if (submitBtn.textContent !== undefined) {
+                        submitBtn.textContent = 'Sending...';
+                    } else {
+                        submitBtn.value = 'Sending...';
+                    }
+                }
+                
+                // Simulate contact form submission
+                setTimeout(function() {
+                    if (window.safeShowNotification) {
+                        window.safeShowNotification('Thank you for your message! We will get back to you soon. 🍯', 'success');
+                    }
+                    contactForm.reset();
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = 'Message Sent!';
+                        } else {
+                            submitBtn.value = 'Message Sent!';
+                        }
+                        
+                        setTimeout(function() {
+                            if (submitBtn.textContent !== undefined) {
+                                submitBtn.textContent = originalText;
+                            } else {
+                                submitBtn.value = originalText;
+                            }
+                            submitBtn.disabled = false;
+                        }, 3000);
+                    }
+                }, 1000);
+            }
+        });
+        
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add smooth transitions to all buttons
+            var buttons = document.querySelectorAll('button, input[type="submit"]');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].style.transition = 'all 0.3s ease';
+            }
+            
+            // Enhance form inputs with focus styles
+            var inputs = document.querySelectorAll('input, textarea, select');
+            for (var i = 0; i < inputs.length; i++) {
+                inputs[i].addEventListener('focus', function() {
+                    this.style.borderColor = '#d4a574';
+                    this.style.boxShadow = '0 0 0 3px rgba(212,165,116,0.1)';
+                });
+                
+                inputs[i].addEventListener('blur', function() {
+                    this.style.borderColor = '';
+                    this.style.boxShadow = '';
+                });
+            }
+        });
+    </script>
+</body>
+</html>
+

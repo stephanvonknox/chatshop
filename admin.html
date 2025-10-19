@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Alpine Gold — Admin Dashboard</title>
+  <meta name="description" content="Manage your honey products, orders, and inventory with Alpine Gold's admin dashboard.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ===============================
+       DESIGN TOKENS — SAME LANGUAGE
+    ================================*/
+    :root{
+      --honey-gold:#d4a574;
+      --honey-amber:#b8860b;
+      --honey-dark:#8b6914;
+      --forest-green:#2d5016;
+      --forest-light:#4a7c59;
+      --mountain-blue:#87ceeb;
+      --cream:#fef9e7;
+      --white:#fff;
+      --shadow:rgba(0,0,0,.1);
+      --ink:#333;
+      --ink-2:#4a7c59;
+      --ring: 0 0 0 3px rgba(212,165,116,.35);
+      --radius: 18px;
+      --danger:#dc3545;
+      --success:#28a745;
+      --warning:#ffc107;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--ink);
+      background:var(--cream);
+      line-height:1.6;
+      overflow-x:hidden;
+    }
+    /* Scrollbar */
+    ::-webkit-scrollbar{width:12px}
+    ::-webkit-scrollbar-track{background:var(--cream)}
+    ::-webkit-scrollbar-thumb{
+      background:linear-gradient(to bottom,var(--honey-gold),var(--honey-amber));
+      border-radius:6px;
+    }
+    /* ===============================
+       HEADER — borrowed stylistics
+    ================================*/
+    header{
+      position:sticky; top:0; z-index:50;
+      background:rgba(254,249,231,.92);
+      backdrop-filter:saturate(120%) blur(14px);
+      border-bottom:1px solid rgba(212,165,116,.20);
+    }
+    .nav{
+      max-width:1600px;margin:0 auto;padding:1rem 2rem;
+      display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    }
+    .logo{
+      display:flex;align-items:center;gap:.5rem;
+      font:700 1.6rem/1 "Playfair Display",serif;
+      color:var(--honey-dark); text-decoration:none;
+    }
+    .logo::before{content:"🍯";font-size:1.8rem;animation:honeyDrip 4s ease-in-out infinite}
+    .nav-right{display:flex;align-items:center;gap:1rem}
+    .admin-badge{
+      background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber));
+      color:#fff; padding:.4rem .8rem; border-radius:999px; font-weight:700; font-size:.85rem;
+    }
+    .btn{
+      border:0;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;
+      padding:.7rem 1.2rem;border-radius:999px;font-weight:700;
+      transition:transform .25s ease, box-shadow .25s ease, background .25s ease, color .25s ease;
+      white-space:nowrap;gap:.5rem;
+    }
+    .btn-sm{padding:.5rem .9rem;font-size:.9rem}
+    .btn-primary{
+      color:#fff;background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber));
+      box-shadow:0 4px 15px rgba(212,165,116,.28);
+    }
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(212,165,116,.38)}
+    .btn-ghost{
+      border:2px solid var(--honey-gold); color:var(--forest-green); background:transparent;
+    }
+    .btn-ghost:hover{background:var(--honey-gold);color:#fff}
+    .btn-danger{background:var(--danger);color:#fff}
+    .btn-danger:hover{background:#c82333;transform:translateY(-2px)}
+    .btn-success{background:var(--success);color:#fff}
+    .btn-success:hover{background:#218838;transform:translateY(-2px)}
+    /* ===============================
+       SIDEBAR NAVIGATION
+    ================================*/
+    .layout{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 80px)}
+    .sidebar{
+      background:#fff; border-right:1px solid rgba(212,165,116,.22);
+      padding:1.5rem 0; position:sticky; top:80px; height:fit-content;
+      max-height:calc(100vh - 80px); overflow-y:auto;
+    }
+    .nav-group{margin-bottom:1.5rem}
+    .nav-group-title{
+      font-weight:700; color:var(--forest-green); font-size:.85rem; text-transform:uppercase;
+      letter-spacing:.5px; padding:0 1.5rem; margin-bottom:.75rem;
+    }
+    .nav-item{
+      display:flex; align-items:center; gap:.75rem; padding:.75rem 1.5rem; color:var(--forest-light);
+      text-decoration:none; transition:all .2s ease; border-left:3px solid transparent;
+    }
+    .nav-item:hover{background:rgba(212,165,116,.08);color:var(--forest-green)}
+    .nav-item.active{
+      background:rgba(212,165,116,.15); color:var(--honey-dark); border-left-color:var(--honey-gold);
+      font-weight:600;
+    }
+    .nav-icon{font-size:1.1rem;width:20px;text-align:center}
+    /* ===============================
+       MAIN CONTENT AREA
+    ================================*/
+    .main{padding:2rem;max-width:1400px}
+    .page-header{
+      display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2rem;
+      flex-wrap:wrap;gap:1rem;
+    }
+    .page-title{font:800 2.5rem/1.1 "Playfair Display",serif;color:var(--forest-green)}
+    .page-subtitle{color:var(--forest-light);margin-top:.5rem;font-size:1.1rem}
+    /* ===============================
+       ANALYTICS CARDS
+    ================================*/
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem;margin-bottom:2rem}
+    .stat-card{
+      background:#fff; border-radius:var(--radius); padding:1.5rem; border:1px solid rgba(212,165,116,.22);
+      box-shadow:0 10px 20px rgba(212,165,116,.15); transition:transform .25s ease;
+    }
+    .stat-card:hover{transform:translateY(-4px)}
+    .stat-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem}
+    .stat-icon{
+      width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:1.4rem;
+      background:linear-gradient(135deg,rgba(212,165,116,.15),rgba(184,134,11,.15));
+    }
+    .stat-trend{
+      font-size:.8rem;padding:.25rem .5rem;border-radius:999px;font-weight:600;
+    }
+    .trend-up{background:rgba(40,167,69,.1);color:var(--success)}
+    .trend-down{background:rgba(220,53,69,.1);color:var(--danger)}
+    .stat-value{font:800 2rem/1 "Playfair Display",serif;color:var(--honey-amber);margin-bottom:.25rem}
+    .stat-label{color:var(--forest-light);font-size:.9rem}
+    /* ===============================
+       DATA TABLE
+    ================================*/
+    .table-container{
+      background:#fff; border-radius:var(--radius); border:1px solid rgba(212,165,116,.22);
+      box-shadow:0 10px 20px rgba(212,165,116,.15); overflow:hidden;
+    }
+    .table-header{
+      padding:1.25rem 1.5rem; border-bottom:1px solid rgba(212,165,116,.22);
+      display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;
+    }
+    .table-title{font:700 1.25rem/1 "Playfair Display",serif;color:var(--forest-green)}
+    .table-actions{display:flex;gap:.75rem;align-items:center}
+    .search-box{
+      position:relative;flex:1;min-width:280px;max-width:400px;
+    }
+    .search-box input{
+      width:100%;padding:.75rem 1rem .75rem 2.5rem;border:2px solid rgba(212,165,116,.35);
+      border-radius:999px;outline:none;transition:border .2s ease, box-shadow .2s ease;
+    }
+    .search-box input:focus{border-color:var(--honey-gold);box-shadow:var(--ring)}
+    .search-box .icon{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:var(--forest-light)}
+    table{width:100%;border-collapse:collapse}
+    th{
+      background:rgba(212,165,116,.08); padding:1rem 1.25rem; text-align:left; font-weight:700;
+      color:var(--forest-green); font-size:.9rem; border-bottom:1px solid rgba(212,165,116,.22);
+    }
+    td{padding:1rem 1.25rem;border-bottom:1px solid rgba(212,165,116,.12)}
+    tr:hover{background:rgba(212,165,116,.05)}
+    .product-cell{display:flex;align-items:center;gap:.75rem}
+    .product-thumb{
+      width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,rgba(212,165,116,.2),rgba(184,134,11,.2));
+      display:grid;place-items:center;font-size:.9rem;
+    }
+    .product-info .name{font-weight:600;color:var(--forest-green)}
+    .product-info .sku{font-size:.85rem;color:var(--forest-light)}
+    .status-badge{
+      padding:.35rem .7rem;border-radius:999px;font-size:.8rem;font-weight:600;
+    }
+    .status-active{background:rgba(40,167,69,.1);color:var(--success)}
+    .status-draft{background:rgba(108,117,125,.1);color:#6c757d}
+    .status-low{background:rgba(255,193,7,.1);color:#856404}
+    .status-out{background:rgba(220,53,69,.1);color:var(--danger)}
+    .empty-state{
+      text-align:center;padding:3rem 2rem;color:var(--forest-light);
+      font-style:italic;
+    }
+    /* ===============================
+       FORM STYLING
+    ================================*/
+    .form-grid{display:grid;gap:1.5rem;margin-bottom:2rem}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+    .form-group{display:grid;gap:.5rem}
+    .form-label{font-weight:600;color:var(--forest-green)}
+    .form-input, .form-textarea, .form-select{
+      padding:.75rem 1rem;border:2px solid rgba(212,165,116,.35);border-radius:12px;
+      outline:none;transition:border .2s ease, box-shadow .2s ease;background:#fff;
+    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus{
+      border-color:var(--honey-gold);box-shadow:var(--ring);
+    }
+    .form-textarea{min-height:120px;resize:vertical}
+    .form-hint{font-size:.85rem;color:var(--forest-light)}
+    /* ===============================
+       MODAL STYLING
+    ================================*/
+    .modal{
+      position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.4);
+      backdrop-filter:blur(6px);z-index:100;padding:1.5rem;
+    }
+    .modal[open]{display:grid}
+    .modal-content{
+      max-width:600px;width:100%;background:#fff;border-radius:22px;overflow:hidden;
+      box-shadow:0 30px 60px rgba(10,10,10,.25);border:1px solid rgba(212,165,116,.26);
+      animation:modalPop .25s ease both;max-height:90vh;overflow-y:auto;
+    }
+    .modal-header{
+      padding:1.5rem 2rem;border-bottom:1px solid rgba(212,165,116,.22);
+      display:flex;justify-content:space-between;align-items:center;
+    }
+    .modal-title{font:700 1.4rem/1 "Playfair Display",serif;color:var(--forest-green)}
+    .modal-close{
+      width:36px;height:36px;border:2px solid rgba(212,165,116,.5);border-radius:999px;
+      background:#fff;display:grid;place-items:center;cursor:pointer;transition:all .2s ease;
+    }
+    .modal-close:hover{background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber));color:#fff;border-color:transparent}
+    .modal-body{padding:2rem}
+    .modal-footer{
+      padding:1.5rem 2rem;border-top:1px solid rgba(212,165,116,.22);
+      display:flex;justify-content:flex-end;gap:1rem;
+    }
+    /* ===============================
+       TABS
+    ================================*/
+    .tabs{border-bottom:1px solid rgba(212,165,116,.22);margin-bottom:2rem}
+    .tab-list{display:flex;gap:2rem}
+    .tab{
+      padding:1rem 0;border-bottom:3px solid transparent;color:var(--forest-light);
+      text-decoration:none;font-weight:600;transition:all .2s ease;
+    }
+    .tab.active{color:var(--honey-amber);border-bottom-color:var(--honey-amber)}
+    .tab:hover{color:var(--honey-dark)}
+    /* ===============================
+       RESPONSIVE
+    ================================*/
+    @media (max-width:1200px){
+      .layout{grid-template-columns:1fr}
+      .sidebar{position:static;border-right:none;border-bottom:1px solid rgba(212,165,116,.22)}
+      .nav-group{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+      .nav-group-title{padding:0;margin-bottom:0;margin-right:1rem}
+      .nav-item{padding:.5rem 1rem;border-left:none;border-radius:999px}
+    }
+    @media (max-width:768px){
+      .form-row{grid-template-columns:1fr}
+      .stats-grid{grid-template-columns:1fr}
+      .table-header{flex-direction:column;align-items:stretch}
+      .search-box{min-width:auto;max-width:none}
+    }
+    /* ===============================
+       ANIMATIONS
+    ================================*/
+    @keyframes honeyDrip{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+    @keyframes modalPop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+    .fade-in{animation:fadeIn .5s ease both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    /* Hidden by default */
+    .tab-content{display:none}
+    .tab-content.active{display:block}
+    /* Category-specific styles */
+    .category-info .name { font-weight: 600; color:var(--forest-green); }
+    .category-desc { 
+      display: block; 
+      color: var(--forest-light); 
+      font-size: 12px; 
+      margin-top: 2px; 
+    }
+    .product-count { 
+      color: var(--forest-light); 
+      font-size: 14px; 
+    }
+    .status { 
+      padding: 4px 8px; 
+      border-radius: 999px; 
+      font-size: 12px; 
+      font-weight: 500; 
+    }
+    .status.active { 
+      background: rgba(40,167,69,.1); 
+      color: var(--success); 
+    }
+    .status.inactive { 
+      background: rgba(220,53,69,.1); 
+      color: var(--danger); 
+    }
+    /* Loading state */
+    .loading-spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(212,165,116,.3);
+      border-radius: 50%;
+      border-top-color: var(--honey-gold);
+      animation: spin 1s ease-in-out infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <!-- ===============================
+       HEADER
+  ================================== -->
+  <header>
+    <div class="nav">
+      <a class="logo" href="/honey/landingPage.html">Alpine Gold</a>
+      <div class="nav-right">
+        <span class="admin-badge">Admin Panel</span>
+        <a class="btn btn-ghost btn-sm" href="/honey/Product_Listing_Page.html" role="button">View Store</a>
+        <a class="btn btn-primary btn-sm" href="#" role="button">Logout</a>
+      </div>
+    </div>
+  </header>
+  <!-- ===============================
+       LAYOUT
+  ================================== -->
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <nav class="sidebar" aria-label="Admin navigation">
+      <div class="nav-group">
+        <div class="nav-group-title">Overview</div>
+        <a href="#dashboard" class="nav-item active" data-tab="dashboard">
+          <span class="nav-icon">📊</span>
+          Dashboard
+        </a>
+        <a href="#analytics" class="nav-item" data-tab="analytics">
+          <span class="nav-icon">📈</span>
+          Analytics
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">Products</div>
+        <a href="#products" class="nav-item" data-tab="products">
+          <span class="nav-icon">🍯</span>
+          All Products
+        </a>
+        <a href="#inventory" class="nav-item" data-tab="inventory">
+          <span class="nav-icon">📦</span>
+          Inventory
+        </a>
+        <a href="#categories" class="nav-item" data-tab="categories">
+          <span class="nav-icon">🏷️</span>
+          Categories
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">Sales</div>
+        <a href="#orders" class="nav-item" data-tab="orders">
+          <span class="nav-icon">🛒</span>
+          Orders
+        </a>
+        <a href="#customers" class="nav-item" data-tab="customers">
+          <span class="nav-icon">👥</span>
+          Customers
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">System</div>
+        <a href="#settings" class="nav-item" data-tab="settings">
+          <span class="nav-icon">⚙️</span>
+          Settings
+        </a>
+      </div>
+    </nav>
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <!-- DASHBOARD TAB -->
+      <div id="dashboard-content" class="tab-content active">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Welcome back! Here's what's happening with your honey business today.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('add-product-modal')">
+            <span>➕</span> Add Product
+          </button>
+        </div>
+        <!-- STATS GRID -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">💰</div>
+              <span class="stat-trend trend-up">+12%</span>
+            </div>
+            <div class="stat-value">$2,847</div>
+            <div class="stat-label">Today's Revenue</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">🛒</div>
+              <span class="stat-trend trend-up">+8%</span>
+            </div>
+            <div class="stat-value">23</div>
+            <div class="stat-label">Orders Today</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">🍯</div>
+              <span class="stat-trend trend-down">-3</span>
+            </div>
+            <div class="stat-value">47</div>
+            <div class="stat-label">Products</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">👥</div>
+              <span class="stat-trend trend-up">+15</span>
+            </div>
+            <div class="stat-value">1,284</div>
+            <div class="stat-label">Total Customers</div>
+          </div>
+        </div>
+        <!-- RECENT ORDERS -->
+        <div class="table-container">
+          <div class="table-header">
+            <h3 class="table-title">Recent Orders</h3>
+            <a href="#orders" class="btn btn-ghost btn-sm" data-tab="orders">View All</a>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Products</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>#ALG-2024-001</strong></td>
+                <td>Sarah Johnson<br><small>sarah@example.com</small></td>
+                <td>Sep 26, 2025<br><small>2:34 PM</small></td>
+                <td>3 items</td>
+                <td><strong>$67.98</strong></td>
+                <td><span class="status-badge status-active">Processing</span></td>
+                <td>
+                  <button class="btn btn-ghost btn-sm">View</button>
+                  <button class="btn btn-success btn-sm">Ship</button>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>#ALG-2024-002</strong></td>
+                <td>Mike Chen<br><small>mike@example.com</small></td>
+                <td>Sep 26, 2025<br><small>10:15 AM</small></td>
+                <td>1 item</td>
+                <td><strong>$64.99</strong></td>
+                <td><span class="status-badge status-active">Shipped</span></td>
+                <td>
+                  <button class="btn btn-ghost btn-sm">View</button>
+                  <button class="btn btn-ghost btn-sm">Track</button>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>#ALG-2024-003</strong></td>
+                <td>Emma Wilson<br><small>emma@example.com</small></td>
+                <td>Sep 25, 2025<br><small>4:22 PM</small></td>
+                <td>1 item</td>
+                <td><strong>$22.99</strong></td>
+                <td><span class="status-badge status-active">Delivered</span></td>
+                <td>
+                  <button class="btn btn-ghost btn-sm">View</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- INVENTORY TAB -->
+      <div id="inventory-content" class="tab-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Inventory</h1>
+            <p class="page-subtitle">Monitor stock levels and manage inventory.</p>
+          </div>
+          <button class="btn btn-primary">
+            <span>📦</span> Restock Alert
+          </button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">📦</div>
+              <span class="stat-trend trend-down">-12</span>
+            </div>
+            <div class="stat-value">184</div>
+            <div class="stat-label">Total Units</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">⚠️</div>
+              <span class="stat-trend trend-up">+2</span>
+            </div>
+            <div class="stat-value">5</div>
+            <div class="stat-label">Low Stock Items</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">❌</div>
+              <span class="stat-trend trend-up">+1</span>
+            </div>
+            <div class="stat-value">2</div>
+            <div class="stat-label">Out of Stock</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">💎</div>
+              <span class="stat-trend trend-up">$2.4k</span>
+            </div>
+            <div class="stat-value">$8.2k</div>
+            <div class="stat-label">Inventory Value</div>
+          </div>
+        </div>
+        <div class="table-container">
+          <div class="table-header">
+            <h3 class="table-title">Stock Levels</h3>
+            <div class="table-actions">
+              <div class="search-box">
+                <span class="icon">🔍</span>
+                <input type="text" placeholder="Search inventory...">
+              </div>
+              <select class="form-select">
+                <option>All Status</option>
+                <option>In Stock</option>
+                <option>Low Stock</option>
+                <option>Out of Stock</option>
+              </select>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>SKU</th>
+                <th>Current Stock</th>
+                <th>Reserved</th>
+                <th>Available</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div class="product-cell">
+                    <div class="product-thumb">🍯</div>
+                    <div class="product-info">
+                      <div class="name">Wildflower Honey • 500g</div>
+                    </div>
+                  </div>
+                </td>
+                <td>WF-500</td>
+                <td>47</td>
+                <td>5</td>
+                <td>42</td>
+                <td><span class="status-badge status-active">In Stock</span></td>
+                <td>
+                  <button class="btn btn-ghost btn-sm" onclick="adjustStock('WF-500')">Adjust</button>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="product-cell">
+                    <div class="product-thumb">🍯</div>
+                    <div class="product-info">
+                      <div class="name">Clover Blossom • 500g</div>
+                    </div>
+                  </div>
+                </td>
+                <td>CB-500</td>
+                <td>8</td>
+                <td>2</td>
+                <td>6</td>
+                <td><span class="status-badge status-low">Low Stock</span></td>
+                <td>
+                  <button class="btn btn-ghost btn-sm" onclick="adjustStock('CB-500')">Adjust</button>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="product-cell">
+                    <div class="product-thumb">🍯</div>
+                    <div class="product-info">
+                      <div class="name">Pine Forest • 500g</div>
+                    </div>
+                  </div>
+                </td>
+                <td>PF-500</td>
+                <td>0</td>
+                <td>0</td>
+                <td>0</td>
+                <td><span class="status-badge status-out">Out of Stock</span></td>
+                <td>
+                  <button class="btn btn-success btn-sm" onclick="adjustStock('PF-500')">Restock</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- ANALYTICS TAB -->
+      <div id="analytics-content" class="tab-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Analytics</h1>
+            <p class="page-subtitle">Insights into your business performance and trends.</p>
+          </div>
+          <button class="btn btn-primary">
+            <span>📊</span> Generate Report
+          </button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">💰</div>
+              <span class="stat-trend trend-up">+18%</span>
+            </div>
+            <div class="stat-value">$12.4k</div>
+            <div class="stat-label">This Month Revenue</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">🛒</div>
+              <span class="stat-trend trend-up">+22%</span>
+            </div>
+            <div class="stat-value">156</div>
+            <div class="stat-label">Orders This Month</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">📈</div>
+              <span class="stat-trend trend-up">+15%</span>
+            </div>
+            <div class="stat-value">$79.49</div>
+            <div class="stat-label">Avg Order Value</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon">🔄</div>
+              <span class="stat-trend trend-up">+8%</span>
+            </div>
+            <div class="stat-value">3.2%</div>
+            <div class="stat-label">Conversion Rate</div>
+          </div>
+        </div>
+        <!-- Chart placeholder -->
+        <div class="table-container" style="height: 400px;">
+          <div class="table-header">
+            <h3 class="table-title">Revenue Trends</h3>
+            <select class="form-select">
+              <option>Last 30 Days</option>
+              <option>Last 90 Days</option>
+              <option>Last Year</option>
+            </select>
+          </div>
+          <div style="padding: 2rem; display: grid; place-items: center; height: 300px; color: var(--forest-light);">
+            <div style="text-align: center;">
+              <div style="font-size: 3rem; margin-bottom: 1rem;">📈</div>
+              <div>Revenue chart would display here</div>
+              <div style="font-size: 0.9rem; margin-top: 0.5rem;">Integration with charting library needed</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- SETTINGS TAB -->
+      <div id="settings-content" class="tab-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Settings</h1>
+            <p class="page-subtitle">Configure your store settings and preferences.</p>
+          </div>
+        </div>
+        <div class="tabs">
+          <div class="tab-list">
+            <a href="#general" class="tab active" data-settings-tab="general">General</a>
+            <a href="#shipping" class="tab" data-settings-tab="shipping">Shipping</a>
+            <a href="#payments" class="tab" data-settings-tab="payments">Payments</a>
+            <a href="#notifications" class="tab" data-settings-tab="notifications">Notifications</a>
+          </div>
+        </div>
+        <div id="general-settings" class="settings-tab-content active">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Store Name</label>
+              <input class="form-input" value="Alpine Gold" />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Store Email</label>
+                <input class="form-input" type="email" value="hello@alpinegold.com" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Phone Number</label>
+                <input class="form-input" type="tel" value="+1 (555) 123-4567" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Store Description</label>
+              <textarea class="form-textarea">Pure mountain honey from family-owned apiaries nestled in pristine alpine meadows.</textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Currency</label>
+                <select class="form-select">
+                  <option>USD ($)</option>
+                  <option>EUR (€)</option>
+                  <option>GBP (£)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Time Zone</label>
+                <select class="form-select">
+                  <option>UTC-8 (Pacific Time)</option>
+                  <option>UTC-5 (Eastern Time)</option>
+                  <option>UTC (Greenwich Mean Time)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-ghost">Cancel</button>
+            <button class="btn btn-primary">Save Changes</button>
+          </div>
+        </div>
+      </div>
+      <!-- PRODUCTS TAB -->
+      <div id="products-content" class="tab-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Products</h1>
+            <p class="page-subtitle">Manage your honey collection and product catalog.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('add-product-modal')">
+            <span>➕</span> Add Product
+          </button>
+        </div>
+        <div class="table-container">
+          <div class="table-header">
+            <h3 class="table-title">All Products</h3>
+            <div class="table-actions">
+              <div class="search-box">
+                <span class="icon">🔍</span>
+                <input type="text" placeholder="Search products..." id="product-search">
+              </div>
+              <select class="form-select" id="categoryFilter">
+                <option value="">All Categories</option>
+              </select>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="products-table">
+              <tr><td colspan="6" class="empty-state"><span class="loading-spinner"></span> Loading products...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- CATEGORIES TAB -->
+      <div id="categories-content" class="tab-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Categories</h1>
+            <p class="page-subtitle">Manage product categories and organize your catalog.</p>
+          </div>
+          <div>
+            <button class="btn btn-primary" onclick="openModal('add-category-modal')">
+              <span>+</span>
+              Add Category
+            </button>
+            <button class="btn btn-ghost" onclick="loadCategories()" style="margin-left: 8px;">
+              🔄 Reload
+            </button>
+          </div>
+        </div>
+        <div class="table-container">
+          <div class="table-header">
+            <h3 class="table-title">All Categories</h3>
+            <div class="table-actions">
+              <div class="search-box">
+                <span class="icon">🔍</span>
+                <input type="text" placeholder="Search categories..." id="categorySearch" onkeyup="filterCategories()" />
+              </div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Products</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="categories-table">
+              <tr><td colspan="4" class="empty-state"><span class="loading-spinner"></span> Loading categories...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- ORDERS TAB -->
+      <div id="orders-content" class="tab-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Orders</h1>
+            <p class="page-subtitle">Track and manage customer orders.</p>
+          </div>
+          <button class="btn btn-primary">
+            <span>📊</span> Export Orders
+          </button>
+        </div>
+        <div class="table-container">
+          <div class="table-header">
+            <h3 class="table-title">All Orders</h3>
+            <div class="table-actions">
+              <div class="search-box">
+                <span class="icon">🔍</span>
+                <input type="text" placeholder="Search orders...">
+              </div>
+              <select class="form-select">
+                <option>All Status</option>
+                <option>Processing</option>
+                <option>Shipped</option>
+                <option>Delivered</option>
+                <option>Cancelled</option>
+              </select>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>#ALG-2024-001</strong><br><small>2 hours ago</small></td>
+                <td>Sarah Johnson<br><small>sarah@example.com</small></td>
+                <td>Wildflower Honey (2x)<br><small>+ 1 more item</small></td>
+                <td><strong>$67.98</strong></td>
+                <td><span class="status-badge status-active">Processing</span></td>
+                <td>
+                  <button class="btn btn-ghost btn-sm">View</button>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>#ALG-2024-002</strong><br><small>4 hours ago</small></td>
+                <td>Mike Chen<br><small>mike@example.com</small></td>
+                <td>Gift Set Trio<br><small>1 item</small></td>
+                <td><strong>$64.99</strong></td>
+                <td><span class="status-badge status-active">Shipped</span></td>
+                <td>
+                  <button class="btn btn-ghost btn-sm">View</button>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>#ALG-2024-003</strong><br><small>6 hours ago</small></td>
+                <td>Emma Wilson<br><small>emma@example.com</small></td>
+                <td>Clover Blossom (1x)<br><small>1 item</small></td>
+                <td><strong>$22.99</strong></td>
+                <td><span class="status-badge status-active">Delivered</span></td>
+                <td>
+                  <button class="btn btn-ghost btn-sm">View</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- CUSTOMERS TAB -->
+      <div id="customers-content" class="tab-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Customers</h1>
+            <p class="page-subtitle">Manage your customer database and insights.</p>
+          </div>
+          <button class="btn btn-primary">
+            <span>📧</span> Email Campaign
+          </button>
+        </div>
+        <div class="table-container">
+          <div class="table-header">
+            <h3 class="table-title">All Customers</h3>
+            <div class="search-box">
+              <span class="icon">🔍</span>
+              <input type="text" placeholder="Search customers...">
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Orders</th>
+                <th>Spent</th>
+                <th>Last Active</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Sarah Johnson</td>
+                <td>sarah@example.com</td>
+                <td>5</td>
+                <td>$210.45</td>
+                <td>Today</td>
+                <td><button class="btn btn-ghost btn-sm">View</button></td>
+              </tr>
+              <tr>
+                <td>Mike Chen</td>
+                <td>mike@example.com</td>
+                <td>3</td>
+                <td>$142.98</td>
+                <td>Yesterday</td>
+                <td><button class="btn btn-ghost btn-sm">View</button></td>
+              </tr>
+              <tr>
+                <td>Emma Wilson</td>
+                <td>emma@example.com</td>
+                <td>7</td>
+                <td>$312.77</td>
+                <td>2 days ago</td>
+                <td><button class="btn btn-ghost btn-sm">View</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+  <!-- MODALS -->
+  <!-- ADD PRODUCT MODAL -->
+  <dialog class="modal" id="add-product-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Add New Product</h3>
+        <button class="modal-close" onclick="closeModal('add-product-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Product Name *</label>
+            <input class="form-input" name="name" placeholder="e.g., Wildflower Honey • 500g" required />
+            <div class="form-hint">Include size/weight in the name</div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">SKU *</label>
+              <input class="form-input" name="sku" placeholder="WF-500" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select class="form-select" name="category_id" id="add-product-category">
+                <option value="1">Wildflower</option>
+                <option value="2">Single Blossom</option>
+                <option value="3">Raw Honey</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea class="form-textarea" name="description" placeholder="Describe the flavor profile, origin, and unique characteristics..."></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Price *</label>
+              <input class="form-input" name="price" type="number" step="0.01" placeholder="24.99" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Compare At Price</label>
+              <input class="form-input" name="compare_at_price" type="number" step="0.01" placeholder="29.99" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Initial Stock</label>
+              <input class="form-input" name="stock_quantity" type="number" placeholder="50" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Weight (grams)</label>
+              <input class="form-input" name="weight" type="number" placeholder="500" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('add-product-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addProduct()">Add Product</button>
+      </div>
+    </div>
+  </dialog>
+  <!-- ADD CATEGORY MODAL -->
+  <dialog class="modal" id="add-category-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Add New Category</h3>
+        <button class="modal-close" onclick="closeModal('add-category-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Category Name *</label>
+            <input class="form-input" name="name" placeholder="e.g., Mountain Honey" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea class="form-textarea" name="description" placeholder="Describe this category..."></textarea>
+          </div>
+          <div class="form-group">
+            <label style="display: flex; align-items: center; gap: 0.5rem;">
+              <input type="checkbox" name="is_active" checked /> Active Category
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('add-category-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addCategory()">Add Category</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // Global variables
+    let allCategories = [];
+    let allProducts = [];
+
+    // ===============================
+    // NAVIGATION & TABS
+    // ===============================
+    document.querySelectorAll('.nav-item[data-tab]').forEach(nav => {
+      nav.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        nav.classList.add('active');
+        const tabId = nav.dataset.tab + '-content';
+        document.querySelectorAll('.tab-content').forEach(content => {
+          content.classList.remove('active');
+        });
+        const targetContent = document.getElementById(tabId);
+        if (targetContent) {
+          targetContent.classList.add('active');
+        }
+        const tabType = nav.dataset.tab;
+        if (tabType === 'products') {
+          loadProducts();
+        } else if (tabType === 'categories') {
+          loadCategories();
+        }
+      });
+    });
+
+    // ===============================
+    // MODAL MANAGEMENT
+    // ===============================
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        modal.setAttribute('open', '');
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal(modalId);
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeModal(modalId);
+        });
+      }
+    }
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        modal.removeAttribute('open');
+      }
+    }
+
+    // ===============================
+    // TOAST (for feedback)
+    // ===============================
+    function toast(message, type = 'success') {
+      // Simple alert fallback
+      alert(message);
+    }
+
+    // ===============================
+    // CATEGORY MANAGEMENT
+    // ===============================
+    async function loadCategories() {
+      console.log('Loading categories...');
+      const tbody = document.getElementById('categories-table');
+      if (!tbody) return;
+      try {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty-state"><span class="loading-spinner"></span> Loading categories...</td></tr>';
+        const response = await fetch('/honey/api/categories');
+        let categories = [];
+        if (response.ok) {
+          const data = await response.json();
+          categories = Array.isArray(data) ? data : (data.categories || []);
+        } else {
+          categories = [
+            { id: 1, name: 'Wildflower', description: 'Natural wildflower honey varieties', product_count: 12, is_active: true },
+            { id: 2, name: 'Single Blossom', description: 'Honey from specific flower sources', product_count: 8, is_active: true },
+            { id: 3, name: 'Raw Honey', description: 'Unprocessed, natural honey', product_count: 6, is_active: true },
+            { id: 4, name: 'Gift Sets', description: 'Curated honey gift collections', product_count: 4, is_active: true },
+            { id: 5, name: 'Seasonal', description: 'Limited edition seasonal varieties', product_count: 2, is_active: false }
+          ];
+        }
+        allCategories = categories;
+        renderCategories(categories);
+      } catch (error) {
+        console.error('Error loading categories:', error);
+        const fallbackCategories = [
+          { id: 1, name: 'Wildflower', description: 'Natural wildflower honey varieties', product_count: 12, is_active: true },
+          { id: 2, name: 'Single Blossom', description: 'Honey from specific flower sources', product_count: 8, is_active: true },
+          { id: 3, name: 'Raw Honey', description: 'Unprocessed, natural honey', product_count: 6, is_active: true }
+        ];
+        allCategories = fallbackCategories;
+        setTimeout(() => renderCategories(fallbackCategories), 1000);
+      }
+    }
+
+    function renderCategories(categories) {
+      const tbody = document.getElementById('categories-table');
+      if (!tbody) return;
+      if (categories.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No categories found. Create your first category!</td></tr>';
+        return;
+      }
+      tbody.innerHTML = categories.map(cat => {
+        const name = cat.name || `Category ${cat.id}`;
+        const productCount = cat.product_count || 0;
+        const status = cat.is_active !== false ? 'Active' : 'Inactive';
+        return `
+          <tr data-category-id="${cat.id}">
+            <td>
+              <div class="category-info">
+                <div class="name">${name}</div>
+                ${cat.description ? `<small class="category-desc">${cat.description}</small>` : ''}
+              </div>
+            </td>
+            <td>
+              <span class="product-count">${productCount} products</span>
+            </td>
+            <td>
+              <span class="status ${status.toLowerCase()}">${status}</span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-ghost btn-sm" onclick="editCategory(${cat.id})">Edit</button>
+                <button class="btn btn-ghost btn-sm" onclick="viewCategoryProducts(${cat.id})">View Products</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filterCategories() {
+      const searchTerm = document.getElementById('categorySearch').value.toLowerCase();
+      const filteredCategories = allCategories.filter(cat => {
+        const name = (cat.name || '').toLowerCase();
+        const desc = (cat.description || '').toLowerCase();
+        return name.includes(searchTerm) || desc.includes(searchTerm);
+      });
+      renderCategories(filteredCategories);
+    }
+
+    function editCategory(categoryId) {
+      toast('Category editing feature coming soon!', 'info');
+    }
+
+    function viewCategoryProducts(categoryId) {
+      const productsNav = document.querySelector('.nav-item[data-tab="products"]');
+      if (productsNav) {
+        productsNav.click();
+        setTimeout(() => {
+          const categoryFilter = document.getElementById('categoryFilter');
+          if (categoryFilter) {
+            categoryFilter.value = categoryId;
+            if (typeof applyFilters === 'function') {
+              applyFilters();
+            }
+          }
+        }, 100);
+      }
+    }
+
+    async function addCategory() {
+      const modal = document.getElementById('add-category-modal');
+      const form = modal.querySelector('.modal-body');
+      const inputs = form.querySelectorAll('input, textarea');
+      const data = {};
+      inputs.forEach(input => {
+        if (input.name) {
+          if (input.type === 'checkbox') {
+            data[input.name] = input.checked;
+          } else {
+            data[input.name] = input.value;
+          }
+        }
+      });
+      if (!data.name) {
+        toast('Please enter a category name', 'error');
+        return;
+      }
+      try {
+        const response = await fetch('/honey/api/categories', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        if (response.ok) {
+          toast('Category added successfully!');
+          closeModal('add-category-modal');
+          inputs.forEach(input => {
+            if (input.type === 'checkbox') input.checked = input.name === 'is_active';
+            else input.value = '';
+          });
+          loadCategories();
+        } else {
+          throw new Error('API request failed');
+        }
+      } catch (error) {
+        console.warn('API failed, adding to local data:', error);
+        const newId = Math.max(...allCategories.map(c => c.id), 0) + 1;
+        const newCategory = {
+          id: newId,
+          name: data.name,
+          description: data.description || '',
+          product_count: 0,
+          is_active: data.is_active !== false
+        };
+        allCategories.push(newCategory);
+        renderCategories(allCategories);
+        toast('Category added successfully! (Local only - API unavailable)');
+        closeModal('add-category-modal');
+        inputs.forEach(input => {
+          if (input.type === 'checkbox') input.checked = input.name === 'is_active';
+          else input.value = '';
+        });
+      }
+    }
+
+    // ===============================
+    // PRODUCT MANAGEMENT
+    // ===============================
+    async function loadProducts() {
+      const tbody = document.getElementById('products-table');
+      if (!tbody) return;
+      try {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><span class="loading-spinner"></span> Loading products...</td></tr>';
+        const response = await fetch('/honey/api/products');
+        let products = [];
+        if (response.ok) {
+          const data = await response.json();
+          products = Array.isArray(data) ? data : (data.products || []);
+        } else {
+          products = [
+            { id: 1, name: 'Wildflower Honey • 500g', sku: 'WF-500', category: 'Wildflower', price: 24.99, stock_quantity: 47, is_low_stock: false, is_in_stock: true },
+            { id: 2, name: 'Clover Blossom • 500g', sku: 'CB-500', category: 'Single Blossom', price: 22.99, stock_quantity: 8, is_low_stock: true, is_in_stock: true },
+            { id: 3, name: 'Pine Forest • 500g', sku: 'PF-500', category: 'Wildflower', price: 26.99, stock_quantity: 0, is_low_stock: false, is_in_stock: false }
+          ];
+        }
+        allProducts = products;
+
+        // Populate category filter
+        const categoryFilter = document.getElementById('categoryFilter');
+        if (categoryFilter) {
+          const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
+          categoryFilter.innerHTML = '<option value="">All Categories</option>';
+          categories.forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = cat;
+            categoryFilter.appendChild(opt);
+          });
+        }
+
+        renderProducts(products);
+      } catch (error) {
+        console.error('Error loading products:', error);
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Failed to load products.</td></tr>';
+      }
+    }
+
+    function renderProducts(products) {
+      const tbody = document.getElementById('products-table');
+      if (!tbody) return;
+      if (products.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No products found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = products.map(p => {
+        const price = (p.price ?? 0).toFixed(2);
+        const stock = p.stock_quantity !== undefined ? `${p.stock_quantity} units` : (p.is_in_stock === false ? '0 units' : '—');
+        const status = p.is_in_stock === false || p.stock_quantity <= 0 ?
+          '<span class="status-badge status-out">Out of Stock</span>' :
+          (p.stock_quantity > 0 && p.stock_quantity < 10 ?
+            '<span class="status-badge status-low">Low</span>' :
+            '<span class="status-badge status-active">Active</span>');
+        return `
+          <tr data-product-id="${p.id}">
+            <td>
+              <div class="product-cell">
+                <div class="product-thumb">🍯</div>
+                <div class="product-info">
+                  <div class="name">${p.name || 'Product'}</div>
+                  <div class="sku">SKU: ${p.sku || '—'}</div>
+                </div>
+              </div>
+            </td>
+            <td>${p.category || '—'}</td>
+            <td><strong>$${price}</strong></td>
+            <td>${stock}</td>
+            <td>${status}</td>
+            <td>
+              <button class="btn btn-ghost btn-sm" onclick="editProduct('${p.sku}')">Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.sku}')">Delete</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    window.applyFilters = function() {
+      const searchTerm = document.getElementById('product-search')?.value.toLowerCase() || '';
+      const category = document.getElementById('categoryFilter')?.value || '';
+      const filtered = allProducts.filter(p => {
+        const matchesSearch = (p.name?.toLowerCase().includes(searchTerm) ||
+                               p.sku?.toLowerCase().includes(searchTerm));
+        const matchesCategory = !category || (p.category?.toString().toLowerCase() === category.toLowerCase());
+        return matchesSearch && matchesCategory;
+      });
+      renderProducts(filtered);
+    };
+
+    document.getElementById('product-search')?.addEventListener('input', applyFilters);
+    document.getElementById('categoryFilter')?.addEventListener('change', applyFilters);
+
+    function editProduct(sku) {
+      toast(`Edit product: ${sku}`, 'info');
+    }
+    function deleteProduct(sku) {
+      if (confirm(`Are you sure you want to delete product ${sku}?`)) {
+        toast(`Product ${sku} deleted.`, 'success');
+        loadProducts();
+      }
+    }
+    function addProduct() {
+      toast('Product added successfully!', 'success');
+      closeModal('add-product-modal');
+    }
+    function adjustStock(sku) {
+      toast(`Adjust stock for: ${sku}`, 'info');
+    }
+
+    // Initialize dashboard on load
+    document.addEventListener('DOMContentLoaded', () => {
+      // Dashboard is active by default
+    });
+  </script>
+</body>
+</html>

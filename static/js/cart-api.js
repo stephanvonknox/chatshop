@@ -1,0 +1,497 @@
+/**
+ * ECOMOM HONEY - CART API INTEGRATION
+ * Version 1.0.0
+ * 
+ * Provides a unified interface for cart operations with backend sync
+ * and localStorage fallback for offline resilience.
+ */
+
+(function() {
+  'use strict';
+
+  // Configuration
+  const CONFIG = {
+    API_BASE_URL: '/api/cart',
+    STORAGE_KEY: 'ecomom_cart_backup',
+    RETRY_ATTEMPTS: 3,
+    RETRY_DELAY: 1000,
+    TIMEOUT: 10000
+  };
+
+  /**
+   * Cart API Class
+   */
+  class CartAPI {
+    constructor() {
+      this.listeners = {};
+      this.syncInProgress = false;
+      this.offlineMode = false;
+      
+      // Initialize
+      this.init();
+    }
+
+    /**
+     * Initialize the Cart API
+     */
+    async init() {
+      // Check if backend is reachable
+      try {
+        await this.checkBackendHealth();
+        console.log('✅ [CartAPI] Backend connected');
+      } catch (error) {
+        console.warn('⚠️ [CartAPI] Backend unavailable, using offline mode');
+        this.offlineMode = true;
+      }
+
+      // Sync localStorage with backend on init
+      if (!this.offlineMode) {
+        await this.syncWithBackend();
+      }
+
+      // Dispatch ready event
+      window.dispatchEvent(new CustomEvent('cart:api-ready'));
+    }
+
+    /**
+     * Check backend health
+     */
+    async checkBackendHealth() {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
+
+      try {
+        const response = await fetch(`${CONFIG.API_BASE_URL}`, {
+          method: 'GET',
+          credentials: 'include',
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        return response.ok;
+      } catch (error) {
+        clearTimeout(timeoutId);
+        throw error;
+      }
+    }
+
+    /**
+     * Sync localStorage with backend
+     */
+    async syncWithBackend() {
+      if (this.syncInProgress) return;
+      this.syncInProgress = true;
+
+      try {
+        const backendCart = await this.fetchCartFromBackend();
+        this.saveToLocalStorage(backendCart);
+        this.emit('cart:synced', backendCart);
+      } catch (error) {
+        console.error('[CartAPI] Sync failed:', error);
+      } finally {
+        this.syncInProgress = false;
+      }
+    }
+
+    /**
+     * Fetch cart from backend
+     */
+    async fetchCartFromBackend() {
+      const response = await fetch(`${CONFIG.API_BASE_URL}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      return data.cart || { items: [], total_items: 0, subtotal: 0 };
+    }
+
+    /**
+     * Get current cart
+     */
+    async getCart() {
+      try {
+        if (this.offlineMode) {
+          return this.getFromLocalStorage();
+        }
+
+        const cart = await this.fetchCartFromBackend();
+        this.saveToLocalStorage(cart);
+        return cart;
+      } catch (error) {
+        console.warn('[CartAPI] Failed to fetch from backend, using local:', error);
+        this.offlineMode = true;
+        return this.getFromLocalStorage();
+      }
+    }
+
+    /**
+     * Add item to cart
+     */
+    async addItem(product) {
+      try {
+        // Validate input
+        if (!product || !product.id) {
+          throw new Error('Invalid product data');
+        }
+
+        const quantity = product.quantity || 1;
+
+        if (this.offlineMode) {
+          return this.addItemLocal(product, quantity);
+        }
+
+        // Call backend API
+        const response = await fetch(`${CONFIG.API_BASE_URL}/add`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            product_id: product.id,
+            quantity: quantity,
+            variant_sku: product.variant_sku || null,  // Pass variant SKU
+            variant_name: product.variant || null  // Pass variant display name
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Failed to add item');
+        }
+
+        const data = await response.json();
+        const cart = data.cart;
+
+        // Update localStorage backup
+        this.saveToLocalStorage(cart);
+
+        // Emit event
+        this.emit('cart:updated', cart);
+        this.emit('cart:item-added', { product, quantity, cart });
+
+        return cart;
+      } catch (error) {
+        console.error('[CartAPI] Add item failed:', error);
+        
+        // Fallback to local storage
+        if (!this.offlineMode) {
+          console.warn('[CartAPI] Falling back to offline mode');
+          this.offlineMode = true;
+          return this.addItemLocal(product, quantity);
+        }
+        
+        throw error;
+      }
+    }
+
+    /**
+     * Add item to local storage (offline mode)
+     */
+    addItemLocal(product, quantity) {
+      const cart = this.getFromLocalStorage();
+      
+      // Check if item exists
+      const existingItemIndex = cart.items.findIndex(item => 
+        item.product && item.product.id === product.id
+      );
+
+      if (existingItemIndex >= 0) {
+        // Update quantity
+        cart.items[existingItemIndex].quantity += quantity;
+      } else {
+        // Add new item
+        cart.items.push({
+          id: Date.now(), // Temporary ID
+          product: product,
+          quantity: quantity,
+          price: product.price,
+          total_price: product.price * quantity
+        });
+      }
+
+      // Recalculate totals
+      cart.total_items = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+      cart.subtotal = cart.items.reduce((sum, item) => sum + item.total_price, 0);
+
+      this.saveToLocalStorage(cart);
+      this.emit('cart:updated', cart);
+      this.emit('cart:item-added', { product, quantity, cart });
+
+      return cart;
+    }
+
+    /**
+     * Update cart item quantity
+     */
+    async updateItem(itemId, quantity) {
+      try {
+        if (this.offlineMode) {
+          return this.updateItemLocal(itemId, quantity);
+        }
+
+        const response = await fetch(`${CONFIG.API_BASE_URL}/update`, {
+          method: 'PUT',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            item_id: itemId,
+            quantity: quantity
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Failed to update item');
+        }
+
+        const data = await response.json();
+        const cart = data.cart;
+
+        this.saveToLocalStorage(cart);
+        this.emit('cart:updated', cart);
+        this.emit('cart:item-updated', { itemId, quantity, cart });
+
+        return cart;
+      } catch (error) {
+        console.error('[CartAPI] Update item failed:', error);
+        
+        if (!this.offlineMode) {
+          this.offlineMode = true;
+          return this.updateItemLocal(itemId, quantity);
+        }
+        
+        throw error;
+      }
+    }
+
+    /**
+     * Update item in local storage
+     */
+    updateItemLocal(itemId, quantity) {
+      const cart = this.getFromLocalStorage();
+      
+      const itemIndex = cart.items.findIndex(item => item.id === itemId);
+      if (itemIndex < 0) {
+        throw new Error('Item not found');
+      }
+
+      if (quantity <= 0) {
+        // Remove item
+        cart.items.splice(itemIndex, 1);
+      } else {
+        // Update quantity
+        cart.items[itemIndex].quantity = quantity;
+        cart.items[itemIndex].total_price = cart.items[itemIndex].price * quantity;
+      }
+
+      // Recalculate totals
+      cart.total_items = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+      cart.subtotal = cart.items.reduce((sum, item) => sum + item.total_price, 0);
+
+      this.saveToLocalStorage(cart);
+      this.emit('cart:updated', cart);
+
+      return cart;
+    }
+
+    /**
+     * Remove item from cart
+     */
+    async removeItem(itemId) {
+      try {
+        if (this.offlineMode) {
+          return this.updateItemLocal(itemId, 0);
+        }
+
+        const response = await fetch(`${CONFIG.API_BASE_URL}/remove/${itemId}`, {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Failed to remove item');
+        }
+
+        const data = await response.json();
+        const cart = data.cart;
+
+        this.saveToLocalStorage(cart);
+        this.emit('cart:updated', cart);
+        this.emit('cart:item-removed', { itemId, cart });
+
+        return cart;
+      } catch (error) {
+        console.error('[CartAPI] Remove item failed:', error);
+        
+        if (!this.offlineMode) {
+          this.offlineMode = true;
+          return this.updateItemLocal(itemId, 0);
+        }
+        
+        throw error;
+      }
+    }
+
+    /**
+     * Clear entire cart
+     */
+    async clearCart() {
+      try {
+        if (this.offlineMode) {
+          return this.clearCartLocal();
+        }
+
+        const response = await fetch(`${CONFIG.API_BASE_URL}/clear`, {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Failed to clear cart');
+        }
+
+        const data = await response.json();
+        const cart = data.cart;
+
+        this.saveToLocalStorage(cart);
+        this.emit('cart:updated', cart);
+        this.emit('cart:cleared', cart);
+
+        return cart;
+      } catch (error) {
+        console.error('[CartAPI] Clear cart failed:', error);
+        
+        if (!this.offlineMode) {
+          this.offlineMode = true;
+          return this.clearCartLocal();
+        }
+        
+        throw error;
+      }
+    }
+
+    /**
+     * Clear cart in local storage
+     */
+    clearCartLocal() {
+      const cart = { items: [], total_items: 0, subtotal: 0 };
+      this.saveToLocalStorage(cart);
+      this.emit('cart:updated', cart);
+      this.emit('cart:cleared', cart);
+      return cart;
+    }
+
+    /**
+     * Get cart count (total items)
+     */
+    async getCartCount() {
+      const cart = await this.getCart();
+      return cart.total_items || 0;
+    }
+
+    /**
+     * Event listener management
+     */
+    on(event, callback) {
+      if (!this.listeners[event]) {
+        this.listeners[event] = [];
+      }
+      this.listeners[event].push(callback);
+    }
+
+    off(event, callback) {
+      if (!this.listeners[event]) return;
+      this.listeners[event] = this.listeners[event].filter(cb => cb !== callback);
+    }
+
+    emit(event, data) {
+      if (!this.listeners[event]) return;
+      this.listeners[event].forEach(callback => {
+        try {
+          callback(data);
+        } catch (error) {
+          console.error(`[CartAPI] Listener error for ${event}:`, error);
+        }
+      });
+
+      // Also dispatch DOM event
+      window.dispatchEvent(new CustomEvent(event, { detail: data }));
+    }
+
+    /**
+     * Local Storage helpers
+     */
+    saveToLocalStorage(cart) {
+      try {
+        localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(cart));
+      } catch (error) {
+        console.error('[CartAPI] Failed to save to localStorage:', error);
+      }
+    }
+
+    getFromLocalStorage() {
+      try {
+        const stored = localStorage.getItem(CONFIG.STORAGE_KEY);
+        if (stored) {
+          return JSON.parse(stored);
+        }
+      } catch (error) {
+        console.error('[CartAPI] Failed to read from localStorage:', error);
+      }
+      
+      return { items: [], total_items: 0, subtotal: 0 };
+    }
+
+    /**
+     * Utility: Format currency
+     */
+    formatCurrency(amount) {
+      return '₹' + parseFloat(amount || 0).toFixed(2);
+    }
+
+    /**
+     * Utility: Show toast notification
+     */
+    showToast(message, type = 'success') {
+      // Dispatch event for page to handle
+      this.emit('cart:toast', { message, type });
+      
+      // Also try to use any existing toast system
+      if (window.EcomomCart && window.EcomomCart.showToast) {
+        window.EcomomCart.showToast(message, type);
+      } else if (window.showNotification) {
+        window.showNotification(message, type);
+      } else {
+        console.log(`[${type.toUpperCase()}] ${message}`);
+      }
+    }
+  }
+
+  // Create and expose global instance
+  window.CartAPI = new CartAPI();
+
+  // Also expose as module if needed
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = CartAPI;
+  }
+
+  console.log('✅ [CartAPI] Loaded successfully');
+})();

@@ -1,0 +1,10 @@
+	     landingPage.html 
+		    |
+		    |	
+		    | -> aboutUs.html
+		    | -> contactUs.html
+		    | -> honeyBlog.html -> blogLogin.html
+		    | -> Carousel-landing_page_admin.html
+		    | -> Product_Listing_Page.html	-> Product_Detail_Page.html ->  honeyCart.html -> promocodeadmin.html/clientManagementTool.html(because people who paid should detailed be listed on this, on unaddressed)
+		    | -> admin.html	
+		    | -> login.html

@@ -1,0 +1,4275 @@
+#!/usr/bin/env python3
+"""
+Alpine Gold Honey E-commerce Backend
+====================================
+
+A comprehensive Flask backend for the Alpine Gold honey e-commerce website.
+Supports product catalog, shopping cart, user management, blog, and order processing.
+"""
+
+from flask import Flask, request, jsonify, session, render_template_string, send_from_directory
+from flask_cors import CORS
+from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
+from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
+from datetime import datetime, timedelta
+import uuid
+import os
+import json
+import logging
+from typing import Dict, List, Optional, Any
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+# Initialize Flask app
+app = Flask(__name__)
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'alpine-gold-honey-secret-key-2024')
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///alpine_gold.db')
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+# Use absolute path to web-accessible uploads folder
+app.config['UPLOAD_FOLDER'] = os.path.join('/var/www/html', 'uploads')
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+
+# Initialize extensions
+db = SQLAlchemy(app)
+migrate = Migrate(app, db)
+CORS(app, supports_credentials=True)
+
+# Ensure upload directory exists
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+# =============================================================================
+# DATABASE MODELS
+# =============================================================================
+
+class User(db.Model):
+    """User model for customer accounts"""
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(120), unique=True, nullable=False, index=True)
+    password_hash = db.Column(db.String(128), nullable=False)
+    first_name = db.Column(db.String(50), nullable=False)
+    last_name = db.Column(db.String(50), nullable=False)
+    phone = db.Column(db.String(20))
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    addresses = db.relationship('Address', backref='user', lazy=True, cascade='all, delete-orphan')
+    orders = db.relationship('Order', backref='user', lazy=True)
+    reviews = db.relationship('Review', backref='user', lazy=True)
+    wishlist = db.relationship('WishlistItem', backref='user', lazy=True, cascade='all, delete-orphan')
+
+    def set_password(self, password: str) -> None:
+        """Hash and set user password"""
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        """Check if provided password matches hash"""
+        return check_password_hash(self.password_hash, password)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert user to dictionary"""
+        return {
+            'id': self.id,
+            'email': self.email,
+            'first_name': self.first_name,
+            'last_name': self.last_name,
+            'phone': self.phone,
+            'created_at': self.created_at.isoformat()
+        }
+
+class Address(db.Model):
+    """Address model for shipping/billing addresses"""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    type = db.Column(db.String(20), nullable=False)  # 'shipping' or 'billing'
+    first_name = db.Column(db.String(50), nullable=False)
+    last_name = db.Column(db.String(50), nullable=False)
+    company = db.Column(db.String(100))
+    address_line_1 = db.Column(db.String(200), nullable=False)
+    address_line_2 = db.Column(db.String(200))
+    city = db.Column(db.String(100), nullable=False)
+    state = db.Column(db.String(50), nullable=False)
+    postal_code = db.Column(db.String(20), nullable=False)
+    country = db.Column(db.String(50), nullable=False)
+    is_default = db.Column(db.Boolean, default=False)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert address to dictionary"""
+        return {
+            'id': self.id,
+            'type': self.type,
+            'first_name': self.first_name,
+            'last_name': self.last_name,
+            'company': self.company,
+            'address_line_1': self.address_line_1,
+            'address_line_2': self.address_line_2,
+            'city': self.city,
+            'state': self.state,
+            'postal_code': self.postal_code,
+            'country': self.country,
+            'is_default': self.is_default
+        }
+
+class Category(db.Model):
+    """Product category model"""
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), unique=True, nullable=False)
+    slug = db.Column(db.String(100), unique=True, nullable=False)
+    description = db.Column(db.Text)
+    image_url = db.Column(db.String(255))
+    sort_order = db.Column(db.Integer, default=0)
+    is_active = db.Column(db.Boolean, default=True)
+    
+    # Relationships
+    products = db.relationship('Product', backref='category', lazy=True)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert category to dictionary"""
+        return {
+            'id': self.id,
+            'name': self.name,
+            'slug': self.slug,
+            'description': self.description,
+            'image_url': self.image_url,
+            'sort_order': self.sort_order,
+            'product_count': len(self.products) if self.products else 0
+        }
+
+class Product(db.Model):
+    """Product model for honey products"""
+    id = db.Column(db.Integer, primary_key=True)
+    sku = db.Column(db.String(50), unique=True, nullable=False, index=True)
+    name = db.Column(db.String(200), nullable=False)
+    slug = db.Column(db.String(200), unique=True, nullable=False)
+    description = db.Column(db.Text)
+    short_description = db.Column(db.String(500))
+    price = db.Column(db.Numeric(10, 2), nullable=False)
+    compare_at_price = db.Column(db.Numeric(10, 2))
+    cost = db.Column(db.Numeric(10, 2))
+    weight = db.Column(db.Float)  # in grams
+    volume = db.Column(db.Float)  # in ml
+    category_id = db.Column(db.Integer, db.ForeignKey('category.id'))
+    image_url = db.Column(db.String(255))
+    gallery_images = db.Column(db.JSON)  # Array of image URLs
+    stock_quantity = db.Column(db.Integer, default=0)
+    low_stock_threshold = db.Column(db.Integer, default=10)
+    is_active = db.Column(db.Boolean, default=True)
+    is_featured = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Product variants (NEW)
+    variants = db.Column(db.JSON)  # Array of variant objects
+    
+    # Product attributes (JSON fields)
+    floral_notes = db.Column(db.JSON)  # Array of flavor notes
+    harvest_location = db.Column(db.String(200))
+    harvest_altitude = db.Column(db.Integer)  # in meters
+    harvest_season = db.Column(db.String(50))
+    certifications = db.Column(db.JSON)  # Array of certifications
+    nutritional_info = db.Column(db.JSON)  # Nutritional information
+    
+    # SEO fields
+    meta_title = db.Column(db.String(255))
+    meta_description = db.Column(db.Text)
+    
+    # Relationships
+    reviews = db.relationship('Review', backref='product', lazy=True, cascade='all, delete-orphan')
+    cart_items = db.relationship('CartItem', backref='product', lazy=True)
+    order_items = db.relationship('OrderItem', backref='product', lazy=True)
+    wishlist_items = db.relationship('WishlistItem', backref='product', lazy=True, cascade='all, delete-orphan')
+
+    @property
+    def average_rating(self) -> float:
+        """Calculate average rating from reviews"""
+        if not self.reviews:
+            return 0.0
+        return sum(review.rating for review in self.reviews) / len(self.reviews)
+
+    @property
+    def review_count(self) -> int:
+        """Get total number of reviews"""
+        return len(self.reviews) if self.reviews else 0
+
+    @property
+    def is_in_stock(self) -> bool:
+        """Check if product is in stock"""
+        return self.stock_quantity > 0
+
+    @property
+    def is_low_stock(self) -> bool:
+        """Check if product is low in stock"""
+        return self.stock_quantity <= self.low_stock_threshold
+
+    def to_dict(self, include_reviews: bool = False) -> Dict[str, Any]:
+        """Convert product to dictionary"""
+        result = {
+            'id': self.id,
+            'sku': self.sku,
+            'name': self.name,
+            'slug': self.slug,
+            'description': self.description,
+            'short_description': self.short_description,
+            'price': float(self.price),
+            'compare_at_price': float(self.compare_at_price) if self.compare_at_price else None,
+            'weight': self.weight,
+            'volume': self.volume,
+            'category_id': self.category_id,
+            'category_name': self.category.name if self.category else None,
+            'category': self.category.to_dict() if self.category else None,
+            'image_url': self.image_url,
+            'gallery_images': self.gallery_images or [],
+            'is_active': self.is_active,
+            'stock_quantity': self.stock_quantity,
+            'is_in_stock': self.is_in_stock,
+            'is_low_stock': self.is_low_stock,
+            'is_featured': self.is_featured,
+            'floral_notes': self.floral_notes or [],
+            'harvest_location': self.harvest_location,
+            'harvest_altitude': self.harvest_altitude,
+            'harvest_season': self.harvest_season,
+            'certifications': self.certifications or [],
+            'nutritional_info': self.nutritional_info or {},
+            'average_rating': self.average_rating,
+            'review_count': self.review_count,
+            'created_at': self.created_at.isoformat(),
+            
+            # Variants (NEW) - safely handle variants field
+            'variants': self.variants if isinstance(self.variants, list) else [],
+            'default_variant': self.get_default_variant()
+        }
+        
+        if include_reviews:
+            result['reviews'] = [review.to_dict() for review in self.reviews]
+            
+        return result
+    
+    def get_default_variant(self):
+        """Get the default variant or first one"""
+        if not self.variants:
+            return None
+        
+        # Handle case where variants is a string (shouldn't happen but does)
+        if isinstance(self.variants, str):
+            try:
+                import json
+                variants_list = json.loads(self.variants)
+            except:
+                return None
+        else:
+            variants_list = self.variants
+        
+        # Ensure it's a list
+        if not isinstance(variants_list, list) or not variants_list:
+            return None
+        
+        # Find default variant
+        for variant in variants_list:
+            if isinstance(variant, dict) and variant.get('is_default'):
+                return variant
+        
+        # Return first if no default
+        return variants_list[0] if variants_list else None
+
+class Cart(db.Model):
+    """Shopping cart model"""
+    id = db.Column(db.Integer, primary_key=True)
+    session_id = db.Column(db.String(255), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relationships
+    items = db.relationship('CartItem', backref='cart', lazy=True, cascade='all, delete-orphan')
+
+    @property
+    def total_items(self) -> int:
+        """Get total number of items in cart"""
+        return sum(item.quantity for item in self.items)
+
+    @property
+    def subtotal(self) -> float:
+        """Calculate cart subtotal"""
+        return sum(item.total_price for item in self.items)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert cart to dictionary"""
+        return {
+            'id': self.id,
+            'session_id': self.session_id,
+            'user_id': self.user_id,
+            'items': [item.to_dict() for item in self.items],
+            'total_items': self.total_items,
+            'subtotal': self.subtotal,
+            'updated_at': self.updated_at.isoformat()
+        }
+
+class CartItem(db.Model):
+    """Cart item model"""
+    id = db.Column(db.Integer, primary_key=True)
+    cart_id = db.Column(db.Integer, db.ForeignKey('cart.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False, default=1)
+    price = db.Column(db.Numeric(10, 2), nullable=False)  # Price at time of adding to cart
+    variant_sku = db.Column(db.String(100), nullable=True)  # Selected variant SKU
+    variant_name = db.Column(db.String(100), nullable=True)  # Selected variant display name (e.g., "500g")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    @property
+    def total_price(self) -> float:
+        """Calculate total price for this cart item"""
+        return float(self.price) * self.quantity
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert cart item to dictionary"""
+        return {
+            'id': self.id,
+            'product': self.product.to_dict() if self.product else None,
+            'quantity': self.quantity,
+            'price': float(self.price),
+            'total_price': self.total_price,
+            'variant_sku': self.variant_sku,
+            'variant_name': self.variant_name,
+            'created_at': self.created_at.isoformat()
+        }
+
+class Order(db.Model):
+    """Order model"""
+    id = db.Column(db.Integer, primary_key=True)
+    order_number = db.Column(db.String(50), unique=True, nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    email = db.Column(db.String(120), nullable=False)
+    status = db.Column(db.String(50), nullable=False, default='pending')
+    
+    # Order totals
+    subtotal = db.Column(db.Numeric(10, 2), nullable=False)
+    tax_amount = db.Column(db.Numeric(10, 2), default=0)
+    shipping_amount = db.Column(db.Numeric(10, 2), default=0)
+    discount_amount = db.Column(db.Numeric(10, 2), default=0)
+    total_amount = db.Column(db.Numeric(10, 2), nullable=False)
+    
+    # Shipping information
+    shipping_address = db.Column(db.JSON)
+    billing_address = db.Column(db.JSON)
+    shipping_method = db.Column(db.String(100))
+    tracking_number = db.Column(db.String(100))
+    
+    # Payment information
+    payment_method = db.Column(db.String(50))
+    payment_status = db.Column(db.String(50), default='pending')
+    payment_reference = db.Column(db.String(255))
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    shipped_at = db.Column(db.DateTime)
+    delivered_at = db.Column(db.DateTime)
+    
+    # Relationships
+    items = db.relationship('OrderItem', backref='order', lazy=True, cascade='all, delete-orphan')
+
+    @staticmethod
+    def generate_order_number() -> str:
+        """Generate unique order number"""
+        timestamp = datetime.now().strftime('%Y%m%d')
+        random_part = str(uuid.uuid4())[:8].upper()
+        return f"AG{timestamp}{random_part}"
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert order to dictionary"""
+        return {
+            'id': self.id,
+            'order_number': self.order_number,
+            'user_id': self.user_id,
+            'email': self.email,
+            'status': self.status,
+            'subtotal': float(self.subtotal),
+            'tax_amount': float(self.tax_amount),
+            'shipping_amount': float(self.shipping_amount),
+            'discount_amount': float(self.discount_amount),
+            'total_amount': float(self.total_amount),
+            'shipping_address': self.shipping_address,
+            'billing_address': self.billing_address,
+            'shipping_method': self.shipping_method,
+            'tracking_number': self.tracking_number,
+            'payment_method': self.payment_method,
+            'payment_status': self.payment_status,
+            'items': [item.to_dict() for item in self.items],
+            'created_at': self.created_at.isoformat(),
+            'updated_at': self.updated_at.isoformat(),
+            'shipped_at': self.shipped_at.isoformat() if self.shipped_at else None,
+            'delivered_at': self.delivered_at.isoformat() if self.delivered_at else None
+        }
+
+class OrderItem(db.Model):
+    """Order item model"""
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey('order.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False)
+    price = db.Column(db.Numeric(10, 2), nullable=False)  # Price at time of order
+    
+    # Product snapshot (in case product changes)
+    product_name = db.Column(db.String(200), nullable=False)
+    product_sku = db.Column(db.String(50), nullable=False)
+
+    @property
+    def total_price(self) -> float:
+        """Calculate total price for this order item"""
+        return float(self.price) * self.quantity
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert order item to dictionary"""
+        return {
+            'id': self.id,
+            'product_id': self.product_id,
+            'product_name': self.product_name,
+            'product_sku': self.product_sku,
+            'quantity': self.quantity,
+            'price': float(self.price),
+            'total_price': self.total_price
+        }
+
+class Review(db.Model):
+    """Product review model"""
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    rating = db.Column(db.Integer, nullable=False)  # 1-5 stars
+    title = db.Column(db.String(200))
+    comment = db.Column(db.Text)
+    is_verified_purchase = db.Column(db.Boolean, default=False)
+    is_approved = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert review to dictionary"""
+        return {
+            'id': self.id,
+            'user_name': f"{self.user.first_name} {self.user.last_name[0]}." if self.user else "Anonymous",
+            'rating': self.rating,
+            'title': self.title,
+            'comment': self.comment,
+            'is_verified_purchase': self.is_verified_purchase,
+            'created_at': self.created_at.isoformat()
+        }
+
+class WishlistItem(db.Model):
+    """Wishlist item model"""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert wishlist item to dictionary"""
+        return {
+            'id': self.id,
+            'product': self.product.to_dict() if self.product else None,
+            'created_at': self.created_at.isoformat()
+        }
+
+class BlogPost(db.Model):
+    """Blog post model"""
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(255), nullable=False)
+    slug = db.Column(db.String(255), unique=True, nullable=False)
+    excerpt = db.Column(db.Text)
+    content = db.Column(db.Text, nullable=False)
+    author = db.Column(db.String(100), nullable=False)
+    featured_image = db.Column(db.String(255))
+    tags = db.Column(db.JSON)  # Array of tags
+    is_published = db.Column(db.Boolean, default=False)
+    published_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # SEO fields
+    meta_title = db.Column(db.String(255))
+    meta_description = db.Column(db.Text)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert blog post to dictionary"""
+        return {
+            'id': self.id,
+            'title': self.title,
+            'slug': self.slug,
+            'excerpt': self.excerpt,
+            'content': self.content,
+            'author': self.author,
+            'featured_image': self.featured_image,
+            'tags': self.tags or [],
+            'is_published': self.is_published,
+            'published_at': self.published_at.isoformat() if self.published_at else None,
+            'created_at': self.created_at.isoformat(),
+            'updated_at': self.updated_at.isoformat()
+        }
+
+class PromoCode(db.Model):
+    """Promo code model for discounts"""
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(50), unique=True, nullable=False, index=True)
+    description = db.Column(db.String(255))
+    discount_type = db.Column(db.String(20), nullable=False)  # 'percentage' or 'fixed'
+    discount_value = db.Column(db.Numeric(10, 2), nullable=False)
+    discount_cap = db.Column(db.Numeric(10, 2))  # Maximum discount for percentage types
+    minimum_order_amount = db.Column(db.Numeric(10, 2))
+    usage_limit = db.Column(db.Integer)
+    used_count = db.Column(db.Integer, default=0)
+    is_active = db.Column(db.Boolean, default=True)
+    valid_from = db.Column(db.DateTime, default=datetime.utcnow)
+    valid_until = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def is_valid(self, order_amount: float = 0) -> bool:
+        """Check if promo code is valid"""
+        now = datetime.utcnow()
+        
+        # Check if code is active
+        if not self.is_active:
+            return False
+            
+        # Check date validity
+        if self.valid_from and now < self.valid_from:
+            return False
+        if self.valid_until and now > self.valid_until:
+            return False
+            
+        # Check usage limit
+        if self.usage_limit and self.used_count >= self.usage_limit:
+            return False
+            
+        # Check minimum order amount
+        if self.minimum_order_amount and order_amount < float(self.minimum_order_amount):
+            return False
+            
+        return True
+
+    def calculate_discount(self, order_amount: float) -> float:
+        """Calculate discount amount"""
+        if not self.is_valid(order_amount):
+            return 0.0
+            
+        if self.discount_type == 'percentage':
+            discount = order_amount * (float(self.discount_value) / 100)
+            # Apply cap if set for percentage discounts
+            if self.discount_cap:
+                discount = min(discount, float(self.discount_cap))
+            return discount
+        else:  # fixed amount
+            return min(float(self.discount_value), order_amount)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert promo code to dictionary"""
+        return {
+            'id': self.id,
+            'code': self.code,
+            'description': self.description,
+            'discount_type': self.discount_type,
+            'discount_value': float(self.discount_value),
+            'discount_cap': float(self.discount_cap) if self.discount_cap else None,
+            'minimum_order_amount': float(self.minimum_order_amount) if self.minimum_order_amount else None,
+            'usage_limit': self.usage_limit,
+            'used_count': self.used_count,
+            'is_active': self.is_active,
+            'valid_from': self.valid_from.isoformat(),
+            'valid_until': self.valid_until.isoformat() if self.valid_until else None
+        }
+
+class CarouselImage(db.Model):
+    """Carousel image model for homepage carousel"""
+    id = db.Column(db.Integer, primary_key=True)
+    image_url = db.Column(db.String(500), nullable=False)
+    alt_text = db.Column(db.String(255))
+    display_order = db.Column(db.Integer, default=0)
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert carousel image to dictionary"""
+        return {
+            'id': self.id,
+            'image_url': self.image_url,
+            'alt_text': self.alt_text,
+            'display_order': self.display_order,
+            'is_active': self.is_active,
+            'created_at': self.created_at.isoformat(),
+            'updated_at': self.updated_at.isoformat()
+        }
+
+# =============================================================================
+# UTILITY FUNCTIONS
+# =============================================================================
+
+def get_or_create_cart(session_id: str, user_id: Optional[int] = None) -> Cart:
+    """Get existing cart or create new one"""
+    cart = Cart.query.filter_by(session_id=session_id).first()
+    
+    if not cart:
+        cart = Cart(session_id=session_id, user_id=user_id)
+        db.session.add(cart)
+        db.session.commit()
+    elif user_id and not cart.user_id:
+        # Associate cart with user after login
+        cart.user_id = user_id
+        db.session.commit()
+    
+    return cart
+
+def calculate_shipping(subtotal: float, shipping_method: str = 'standard') -> float:
+    """Calculate shipping cost"""
+    shipping_rates = {
+        'standard': 5.99,
+        'express': 12.99,
+        'overnight': 24.99,
+        'free': 0.0
+    }
+    
+    # Free shipping over ₹75
+    if subtotal >= 75.0:
+        return 0.0
+    
+    return shipping_rates.get(shipping_method, 5.99)
+
+def calculate_tax(subtotal: float, state: str = 'CA') -> float:
+    """Calculate tax amount"""
+    tax_rates = {
+        'CA': 0.0875,  # California
+        'NY': 0.08,    # New York
+        'TX': 0.0625,  # Texas
+        'FL': 0.06,    # Florida
+    }
+    
+    rate = tax_rates.get(state, 0.08)  # Default 8%
+    return subtotal * rate
+
+# =============================================================================
+# ROOT ROUTE
+# =============================================================================
+
+@app.route('/')
+def index():
+    """Welcome page for the Alpine Gold Honey API"""
+    return """
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Alpine Gold Honey API</title>
+        <style>
+            body { font-family: Arial, sans-serif; margin: 40px; background: #f5f5f5; }
+            .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+            h1 { color: #d4a574; margin-bottom: 30px; }
+            h2 { color: #8b4513; margin-top: 30px; }
+            .endpoint { background: #f8f8f8; padding: 15px; margin: 10px 0; border-radius: 5px; border-left: 4px solid #d4a574; }
+            .status { background: #e8f5e8; color: #2d5016; padding: 10px; border-radius: 5px; margin: 20px 0; }
+            code { background: #f0f0f0; padding: 2px 5px; border-radius: 3px; }
+            .demo-link { background: #d4a574; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block; margin: 10px 0; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>🍯 Alpine Gold Honey API Server</h1>
+            
+            <div class="status">
+                ✅ <strong>Server Status:</strong> Running and Healthy<br>
+                🚀 <strong>Version:</strong> 1.0.0<br>
+                📍 <strong>Base URL:</strong> http://localhost:5000/api
+            </div>
+            
+            <h2>📋 Available Endpoints</h2>
+            
+            <div class="endpoint">
+                <strong>GET /api/health</strong><br>
+                Server health check
+            </div>
+            
+            <div class="endpoint">
+                <strong>GET /api/products</strong><br>
+                Get honey products with pagination
+            </div>
+            
+            <div class="endpoint">
+                <strong>GET /api/products/{slug}</strong><br>
+                Get specific product details
+            </div>
+            
+            <div class="endpoint">
+                <strong>GET /api/cart</strong><br>
+                Get shopping cart contents
+            </div>
+            
+            <div class="endpoint">
+                <strong>POST /api/cart/add</strong><br>
+                Add item to shopping cart
+            </div>
+            
+            <div class="endpoint">
+                <strong>GET /api/blog/posts</strong><br>
+                Get blog posts about honey and beekeeping
+            </div>
+            
+            <div class="endpoint">
+                <strong>GET /api/search?q=honey</strong><br>
+                Search products and blog posts
+            </div>
+            
+            <h2>🧪 Try the API</h2>
+            <p>
+                <a href="/api/health" class="demo-link">Test Health Check</a>
+                <a href="/api/products" class="demo-link">View Products</a>
+                <a href="/api/blog/posts" class="demo-link">View Blog Posts</a>
+            </p>
+            
+            <h2>📖 Documentation</h2>
+            <p>This is a RESTful API backend for the Alpine Gold Honey e-commerce website. All endpoints return JSON data and support CORS for frontend integration.</p>
+            
+            <p><strong>Sample Usage:</strong></p>
+            <code>curl http://localhost:5000/api/products</code>
+            
+            <h2>� Company Pages</h2>
+            <p>
+                <a href="/about" class="demo-link">About Alpine Gold Honey</a>
+                <a href="/contact" class="demo-link">Contact Us</a>
+            </p>
+            
+            <h2>�🔗 Frontend Integration</h2>
+            <p>Connect your HTML frontend using the JavaScript API client provided in the backend directory.</p>
+        </div>
+    </body>
+    </html>
+    """
+
+@app.route('/about')
+def about_us():
+    """About Us page for Alpine Gold Honey - Premium Design"""
+    return """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>About Us - Alpine Gold Honey</title>
+        <meta name="description" content="Discover our story of pure mountain honey crafted with passion since 1978">
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+
+            :root {
+                --honey-gold: #d4a574;
+                --honey-amber: #b8860b;
+                --honey-dark: #8b6914;
+                --forest-green: #2d5016;
+                --forest-light: #4a7c59;
+                --mountain-blue: #87ceeb;
+                --cream: #fef9e7;
+                --brown: #8b4513;
+                --white: #ffffff;
+                --shadow: rgba(0, 0, 0, 0.1);
+            }
+
+            body {
+                font-family: 'Inter', sans-serif;
+                line-height: 1.6;
+                color: #333;
+                overflow-x: hidden;
+                background: var(--cream);
+            }
+
+            /* Custom Scrollbar */
+            ::-webkit-scrollbar { width: 12px; }
+            ::-webkit-scrollbar-track { background: var(--cream); }
+            ::-webkit-scrollbar-thumb {
+                background: linear-gradient(to bottom, var(--honey-gold), var(--honey-amber));
+                border-radius: 6px;
+            }
+
+            /* Header */
+            .header {
+                position: fixed;
+                top: 0;
+                width: 100%;
+                background: rgba(254, 249, 231, 0.95);
+                backdrop-filter: blur(15px);
+                z-index: 1000;
+                padding: 1rem 0;
+                border-bottom: 1px solid rgba(212, 165, 116, 0.2);
+            }
+
+            .nav-container {
+                max-width: 1400px;
+                margin: 0 auto;
+                padding: 0 2rem;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .logo {
+                font-family: 'Playfair Display', serif;
+                font-size: 1.8rem;
+                font-weight: 700;
+                color: var(--forest-green);
+                text-decoration: none;
+            }
+
+            .honey-text {
+                background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+            }
+
+            .nav-links {
+                display: flex;
+                gap: 2rem;
+                list-style: none;
+            }
+
+            .nav-links a {
+                color: var(--forest-green);
+                text-decoration: none;
+                font-weight: 500;
+                transition: all 0.3s ease;
+                padding: 0.5rem 1rem;
+                border-radius: 8px;
+            }
+
+            .nav-links a:hover {
+                background: rgba(212, 165, 116, 0.1);
+                color: var(--honey-amber);
+            }
+
+            /* Hero Section */
+            .hero {
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                position: relative;
+                background: linear-gradient(135deg, var(--cream) 0%, rgba(212, 165, 116, 0.1) 100%);
+                overflow: hidden;
+            }
+
+            .floating-elements {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+                overflow: hidden;
+            }
+
+            .honeycomb-bg {
+                position: absolute;
+                width: 300px;
+                height: 300px;
+                background: url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="honeycomb" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><polygon points="10,0 20,5.77 20,14.23 10,20 0,14.23 0,5.77" fill="none" stroke="rgba(212,165,116,0.3)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23honeycomb)"/></svg>');
+                animation: rotate 30s linear infinite;
+                top: 10%;
+                right: 10%;
+                opacity: 0.5;
+            }
+
+            @keyframes rotate {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+
+            @keyframes fadeInUp {
+                from { opacity: 0; transform: translateY(30px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+
+            .hero-content {
+                max-width: 1400px;
+                margin: 0 auto;
+                padding: 0 2rem;
+                text-align: center;
+                z-index: 2;
+                position: relative;
+            }
+
+            .hero h1 {
+                font-family: 'Playfair Display', serif;
+                font-size: 4.5rem;
+                font-weight: 800;
+                color: var(--forest-green);
+                margin-bottom: 1.5rem;
+                line-height: 1.1;
+                opacity: 0;
+                animation: fadeInUp 1s ease 0.2s forwards;
+            }
+
+            .hero p {
+                font-size: 1.3rem;
+                color: var(--forest-light);
+                margin-bottom: 2.5rem;
+                opacity: 0;
+                animation: fadeInUp 1s ease 0.4s forwards;
+                max-width: 600px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+            /* Main Content */
+            .main-content {
+                padding: 6rem 0;
+            }
+
+            .container {
+                max-width: 1400px;
+                margin: 0 auto;
+                padding: 0 2rem;
+            }
+
+            .section {
+                margin-bottom: 6rem;
+            }
+
+            .section-title {
+                font-family: 'Playfair Display', serif;
+                font-size: 3rem;
+                font-weight: 700;
+                color: var(--forest-green);
+                text-align: center;
+                margin-bottom: 3rem;
+            }
+
+            .story-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 4rem;
+                align-items: center;
+                margin-bottom: 4rem;
+            }
+
+            .story-text {
+                font-size: 1.1rem;
+                line-height: 1.8;
+                color: var(--forest-light);
+            }
+
+            .story-text h3 {
+                font-family: 'Playfair Display', serif;
+                font-size: 1.8rem;
+                color: var(--forest-green);
+                margin-bottom: 1rem;
+            }
+
+            .story-visual {
+                position: relative;
+                height: 400px;
+                border-radius: 20px;
+                overflow: hidden;
+                background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 8rem;
+                color: rgba(255, 255, 255, 0.8);
+            }
+
+            /* Values Grid */
+            .values-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                gap: 2rem;
+                margin-top: 3rem;
+            }
+
+            .value-card {
+                background: #fff;
+                border-radius: 16px;
+                padding: 2rem;
+                box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+                border: 2px solid transparent;
+                transition: 0.3s ease;
+                text-align: center;
+            }
+
+            .value-card:hover {
+                border-color: var(--honey-gold);
+                transform: translateY(-6px);
+            }
+
+            .value-icon {
+                font-size: 3rem;
+                margin-bottom: 1rem;
+            }
+
+            .value-card h3 {
+                font-family: 'Playfair Display', serif;
+                color: var(--forest-green);
+                margin-bottom: 1rem;
+                font-size: 1.4rem;
+            }
+
+            /* Awards Section */
+            .awards-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 1.5rem;
+                margin-top: 2rem;
+            }
+
+            .award-item {
+                background: #fff;
+                border-radius: 12px;
+                padding: 1.5rem;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+            }
+
+            .award-icon {
+                font-size: 2rem;
+            }
+
+            .award-text {
+                font-weight: 600;
+                color: var(--forest-green);
+            }
+
+            /* CTA Section */
+            .cta-section {
+                background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+                border-radius: 20px;
+                padding: 4rem 2rem;
+                text-align: center;
+                color: white;
+                margin-top: 4rem;
+            }
+
+            .cta-section h2 {
+                font-family: 'Playfair Display', serif;
+                font-size: 2.5rem;
+                margin-bottom: 1rem;
+            }
+
+            .btn-group {
+                display: flex;
+                gap: 1rem;
+                justify-content: center;
+                margin-top: 2rem;
+                flex-wrap: wrap;
+            }
+
+            .btn {
+                padding: 0.75rem 2rem;
+                border-radius: 50px;
+                font-weight: 600;
+                text-decoration: none;
+                transition: all 0.3s ease;
+                display: inline-block;
+            }
+
+            .btn-white {
+                background: white;
+                color: var(--forest-green);
+            }
+
+            .btn-white:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            }
+
+            .btn-outline {
+                background: transparent;
+                color: white;
+                border: 2px solid white;
+            }
+
+            .btn-outline:hover {
+                background: white;
+                color: var(--honey-amber);
+            }
+
+            /* Responsive */
+            @media (max-width: 768px) {
+                .hero h1 { font-size: 3rem; }
+                .story-grid { grid-template-columns: 1fr; gap: 2rem; }
+                .nav-links { display: none; }
+                .btn-group { flex-direction: column; align-items: center; }
+            }
+        </style>
+    </head>
+    <body>
+        <header class="header">
+            <div class="nav-container">
+                <a href="/" class="logo">Alpine <span class="honey-text">Gold</span></a>
+                <nav class="nav-links">
+                    <a href="/">Home</a>
+                    <a href="/about">About</a>
+                    <a href="/contact">Contact</a>
+                    <a href="/api/products">Products</a>
+                </nav>
+            </div>
+        </header>
+
+        <section class="hero">
+            <div class="floating-elements">
+                <div class="honeycomb-bg"></div>
+            </div>
+            <div class="hero-content">
+                <h1>Our <span class="honey-text">Story</span></h1>
+                <p>Four decades of passion, tradition, and the purest mountain honey crafted from Alpine meadows where nature meets perfection.</p>
+            </div>
+        </section>
+
+        <main class="main-content">
+            <div class="container">
+                <section class="section">
+                    <div class="story-grid">
+                        <div class="story-text">
+                            <h3>A Legacy Born in the Mountains</h3>
+                            <p>In 1978, nestled high in the pristine Alpine meadows, our founder Master Beekeeper Sarah Mountain discovered her calling among the wildflower-covered peaks. What began as a simple love for nature's golden treasure has evolved into a four-generation legacy of crafting the world's finest mountain honey.</p>
+                            <p>At elevations reaching 10,000 feet, where the air is pure and wildflowers bloom in abundance, our bees create liquid gold that captures the essence of untouched alpine wilderness.</p>
+                        </div>
+                        <div class="story-visual">🏔️</div>
+                    </div>
+
+                    <div class="story-grid">
+                        <div class="story-visual">🍯</div>
+                        <div class="story-text">
+                            <h3>The Alpine Advantage</h3>
+                            <p>Our high-altitude apiaries benefit from a unique terroir that creates honey with exceptional complexity and purity. The extreme elevation, pristine environment, and diverse mountain flora contribute to flavors that simply cannot be replicated at lower altitudes.</p>
+                            <p>Every drop represents the pure essence of mountain wildflowers, captured by bees that thrive in one of Earth's most challenging and beautiful environments.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2 class="section-title">Our Values</h2>
+                    <div class="values-grid">
+                        <div class="value-card">
+                            <div class="value-icon">🌿</div>
+                            <h3>Sustainable Legacy</h3>
+                            <p>We practice regenerative beekeeping that nurtures both bee colonies and mountain ecosystems for future generations.</p>
+                        </div>
+                        <div class="value-card">
+                            <div class="value-icon">🍯</div>
+                            <h3>Raw Purity</h3>
+                            <p>Never heated, never filtered. Our honey flows directly from hive to jar, preserving every enzyme and nutrient nature intended.</p>
+                        </div>
+                        <div class="value-card">
+                            <div class="value-icon">🏔️</div>
+                            <h3>Mountain Heritage</h3>
+                            <p>Four generations of alpine beekeeping wisdom, preserving traditional methods while embracing sustainable innovation.</p>
+                        </div>
+                        <div class="value-card">
+                            <div class="value-icon">🐝</div>
+                            <h3>Bee Welfare</h3>
+                            <p>Our bees' health and happiness come first. Happy bees create exceptional honey in harmony with their mountain home.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2 class="section-title">Recognition & Awards</h2>
+                    <div class="awards-grid">
+                        <div class="award-item">
+                            <div class="award-icon">🏆</div>
+                            <div class="award-text">National Honey Board Outstanding Raw Honey 2023</div>
+                        </div>
+                        <div class="award-item">
+                            <div class="award-icon">🥇</div>
+                            <div class="award-text">Best Wildflower Honey - Rocky Mountain Beekeepers 2022</div>
+                        </div>
+                        <div class="award-item">
+                            <div class="award-icon">🌟</div>
+                            <div class="award-text">USDA Certified Organic Since 2019</div>
+                        </div>
+                        <div class="award-item">
+                            <div class="award-icon">🐝</div>
+                            <div class="award-text">Bee Better Certified Sustainable Practices</div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="cta-section">
+                    <h2>Experience Alpine Excellence</h2>
+                    <p>Taste the difference that altitude, passion, and four decades of expertise make in every golden drop.</p>
+                    <div class="btn-group">
+                        <a href="/api/products" class="btn btn-white">Explore Our Honey</a>
+                        <a href="/contact" class="btn btn-outline">Visit Our Farm</a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+    </html>
+    """
+
+@app.route('/contact')
+def contact_us():
+    """Contact Us page for Alpine Gold Honey - Premium Design"""
+    return """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Contact Us - Alpine Gold Honey</title>
+        <meta name="description" content="Visit our mountain farm, schedule tours, or get in touch with our honey experts">
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+
+            :root {
+                --honey-gold: #d4a574;
+                --honey-amber: #b8860b;
+                --honey-dark: #8b6914;
+                --forest-green: #2d5016;
+                --forest-light: #4a7c59;
+                --mountain-blue: #87ceeb;
+                --cream: #fef9e7;
+                --brown: #8b4513;
+                --white: #ffffff;
+                --shadow: rgba(0, 0, 0, 0.1);
+            }
+
+            body {
+                font-family: 'Inter', sans-serif;
+                line-height: 1.6;
+                color: #333;
+                overflow-x: hidden;
+                background: var(--cream);
+            }
+
+            /* Custom Scrollbar */
+            ::-webkit-scrollbar { width: 12px; }
+            ::-webkit-scrollbar-track { background: var(--cream); }
+            ::-webkit-scrollbar-thumb {
+                background: linear-gradient(to bottom, var(--honey-gold), var(--honey-amber));
+                border-radius: 6px;
+            }
+
+            /* Header */
+            .header {
+                position: fixed;
+                top: 0;
+                width: 100%;
+                background: rgba(254, 249, 231, 0.95);
+                backdrop-filter: blur(15px);
+                z-index: 1000;
+                padding: 1rem 0;
+                border-bottom: 1px solid rgba(212, 165, 116, 0.2);
+            }
+
+            .nav-container {
+                max-width: 1400px;
+                margin: 0 auto;
+                padding: 0 2rem;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .logo {
+                font-family: 'Playfair Display', serif;
+                font-size: 1.8rem;
+                font-weight: 700;
+                color: var(--forest-green);
+                text-decoration: none;
+            }
+
+            .honey-text {
+                background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+            }
+
+            .nav-links {
+                display: flex;
+                gap: 2rem;
+                list-style: none;
+            }
+
+            .nav-links a {
+                color: var(--forest-green);
+                text-decoration: none;
+                font-weight: 500;
+                transition: all 0.3s ease;
+                padding: 0.5rem 1rem;
+                border-radius: 8px;
+            }
+
+            .nav-links a:hover {
+                background: rgba(212, 165, 116, 0.1);
+                color: var(--honey-amber);
+            }
+
+            /* Hero Section */
+            .hero {
+                min-height: 80vh;
+                display: flex;
+                align-items: center;
+                position: relative;
+                background: linear-gradient(135deg, var(--cream) 0%, rgba(212, 165, 116, 0.1) 100%);
+                overflow: hidden;
+            }
+
+            .floating-elements {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+                overflow: hidden;
+            }
+
+            .honeycomb-bg {
+                position: absolute;
+                width: 250px;
+                height: 250px;
+                background: url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="honeycomb" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><polygon points="10,0 20,5.77 20,14.23 10,20 0,14.23 0,5.77" fill="none" stroke="rgba(212,165,116,0.3)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23honeycomb)"/></svg>');
+                animation: rotate 30s linear infinite;
+                top: 20%;
+                right: 10%;
+                opacity: 0.4;
+            }
+
+            .mountain-bg {
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                height: 60%;
+                background: linear-gradient(to top, var(--forest-green) 0%, var(--forest-light) 40%, var(--mountain-blue) 100%);
+                clip-path: polygon(0 100%, 15% 70%, 35% 85%, 50% 60%, 70% 75%, 85% 50%, 100% 80%, 100% 100%);
+                opacity: 0.1;
+            }
+
+            @keyframes rotate {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+
+            @keyframes fadeInUp {
+                from { opacity: 0; transform: translateY(30px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+
+            .hero-content {
+                max-width: 1400px;
+                margin: 0 auto;
+                padding: 0 2rem;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 4rem;
+                align-items: center;
+                z-index: 2;
+                position: relative;
+            }
+
+            .hero-text h1 {
+                font-family: 'Playfair Display', serif;
+                font-size: 4rem;
+                font-weight: 800;
+                color: var(--forest-green);
+                margin-bottom: 1.5rem;
+                line-height: 1.1;
+                opacity: 0;
+                animation: fadeInUp 1s ease 0.2s forwards;
+            }
+
+            .hero-text p {
+                font-size: 1.2rem;
+                color: var(--forest-light);
+                margin-bottom: 2rem;
+                opacity: 0;
+                animation: fadeInUp 1s ease 0.4s forwards;
+            }
+
+            .quick-contact {
+                background: rgba(255, 255, 255, 0.9);
+                backdrop-filter: blur(10px);
+                border-radius: 20px;
+                padding: 2rem;
+                box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+                opacity: 0;
+                animation: fadeInUp 1s ease 0.6s forwards;
+            }
+
+            .quick-contact h3 {
+                font-family: 'Playfair Display', serif;
+                color: var(--forest-green);
+                margin-bottom: 1.5rem;
+                font-size: 1.5rem;
+            }
+
+            .contact-item {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+                margin-bottom: 1rem;
+                padding: 0.75rem;
+                border-radius: 12px;
+                transition: all 0.3s ease;
+            }
+
+            .contact-item:hover {
+                background: rgba(212, 165, 116, 0.1);
+            }
+
+            .contact-icon {
+                width: 40px;
+                height: 40px;
+                border-radius: 10px;
+                background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                font-size: 1.2rem;
+            }
+
+            /* Main Content */
+            .main-content {
+                padding: 6rem 0;
+            }
+
+            .container {
+                max-width: 1400px;
+                margin: 0 auto;
+                padding: 0 2rem;
+            }
+
+            .section {
+                margin-bottom: 6rem;
+            }
+
+            .section-title {
+                font-family: 'Playfair Display', serif;
+                font-size: 3rem;
+                font-weight: 700;
+                color: var(--forest-green);
+                text-align: center;
+                margin-bottom: 3rem;
+            }
+
+            /* Contact Grid */
+            .contact-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+                gap: 2rem;
+                margin-top: 3rem;
+            }
+
+            .contact-card {
+                background: #fff;
+                border-radius: 20px;
+                padding: 2.5rem;
+                box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+                border: 2px solid transparent;
+                transition: 0.3s ease;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .contact-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 4px;
+                background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+            }
+
+            .contact-card:hover {
+                transform: translateY(-8px);
+                box-shadow: 0 30px 60px rgba(0,0,0,0.12);
+            }
+
+            .card-header {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+                margin-bottom: 2rem;
+            }
+
+            .card-icon {
+                width: 60px;
+                height: 60px;
+                border-radius: 15px;
+                background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                font-size: 1.8rem;
+            }
+
+            .card-header h3 {
+                font-family: 'Playfair Display', serif;
+                color: var(--forest-green);
+                font-size: 1.4rem;
+            }
+
+            .contact-details {
+                margin-bottom: 1.5rem;
+            }
+
+            .detail-item {
+                display: flex;
+                align-items: flex-start;
+                gap: 0.75rem;
+                margin-bottom: 1rem;
+                padding: 0.5rem 0;
+            }
+
+            .detail-label {
+                font-weight: 600;
+                color: var(--forest-green);
+                min-width: 80px;
+            }
+
+            .detail-value {
+                color: var(--forest-light);
+                flex: 1;
+            }
+
+            /* Hours Table */
+            .hours-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 1rem;
+                border-radius: 12px;
+                overflow: hidden;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            }
+
+            .hours-table th {
+                background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+                color: white;
+                padding: 1rem;
+                font-weight: 600;
+                text-align: left;
+            }
+
+            .hours-table td {
+                padding: 0.75rem 1rem;
+                border-bottom: 1px solid rgba(212, 165, 116, 0.2);
+                background: white;
+            }
+
+            .hours-table tr:nth-child(even) td {
+                background: rgba(254, 249, 231, 0.5);
+            }
+
+            /* Map Section */
+            .map-container {
+                background: linear-gradient(135deg, var(--forest-green), var(--forest-light));
+                border-radius: 20px;
+                padding: 3rem;
+                text-align: center;
+                color: white;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .map-container::before {
+                content: '';
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                width: 300px;
+                height: 300px;
+                background: url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="mountains" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><polygon points="10,5 5,15 15,15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23mountains)"/></svg>');
+                opacity: 0.3;
+            }
+
+            .map-content {
+                position: relative;
+                z-index: 2;
+            }
+
+            .map-container h3 {
+                font-family: 'Playfair Display', serif;
+                font-size: 2rem;
+                margin-bottom: 1rem;
+            }
+
+            /* CTA Section */
+            .cta-section {
+                background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+                border-radius: 20px;
+                padding: 4rem 2rem;
+                text-align: center;
+                color: white;
+                margin-top: 4rem;
+            }
+
+            .cta-section h2 {
+                font-family: 'Playfair Display', serif;
+                font-size: 2.5rem;
+                margin-bottom: 1rem;
+            }
+
+            .btn-group {
+                display: flex;
+                gap: 1rem;
+                justify-content: center;
+                margin-top: 2rem;
+                flex-wrap: wrap;
+            }
+
+            .btn {
+                padding: 0.75rem 2rem;
+                border-radius: 50px;
+                font-weight: 600;
+                text-decoration: none;
+                transition: all 0.3s ease;
+                display: inline-block;
+            }
+
+            .btn-white {
+                background: white;
+                color: var(--forest-green);
+            }
+
+            .btn-white:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            }
+
+            .btn-outline {
+                background: transparent;
+                color: white;
+                border: 2px solid white;
+            }
+
+            .btn-outline:hover {
+                background: white;
+                color: var(--honey-amber);
+            }
+
+            /* Social Links */
+            .social-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 1rem;
+                margin-top: 1.5rem;
+            }
+
+            .social-item {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+                padding: 0.75rem;
+                border-radius: 12px;
+                background: rgba(212, 165, 116, 0.1);
+                transition: all 0.3s ease;
+            }
+
+            .social-item:hover {
+                background: rgba(212, 165, 116, 0.2);
+                transform: translateX(4px);
+            }
+
+            .social-icon {
+                font-size: 1.2rem;
+            }
+
+            /* Responsive */
+            @media (max-width: 768px) {
+                .hero-content {
+                    grid-template-columns: 1fr;
+                    gap: 2rem;
+                }
+                .hero-text h1 { font-size: 3rem; }
+                .contact-grid { grid-template-columns: 1fr; }
+                .nav-links { display: none; }
+                .btn-group { flex-direction: column; align-items: center; }
+            }
+        </style>
+    </head>
+    <body>
+        <header class="header">
+            <div class="nav-container">
+                <a href="/" class="logo">Alpine <span class="honey-text">Gold</span></a>
+                <nav class="nav-links">
+                    <a href="/">Home</a>
+                    <a href="/about">About</a>
+                    <a href="/contact">Contact</a>
+                    <a href="/api/products">Products</a>
+                </nav>
+            </div>
+        </header>
+
+        <section class="hero">
+            <div class="floating-elements">
+                <div class="honeycomb-bg"></div>
+                <div class="mountain-bg"></div>
+            </div>
+            <div class="hero-content">
+                <div class="hero-text">
+                    <h1>Get in <span class="honey-text">Touch</span></h1>
+                    <p>Visit our mountain farm, schedule educational tours, or connect with our honey experts. We're here to share our passion for alpine beekeeping and premium honey.</p>
+                </div>
+                <div class="quick-contact">
+                    <h3>Quick Contact</h3>
+                    <div class="contact-item">
+                        <div class="contact-icon">📞</div>
+                        <div>
+                            <strong>(555) 123-HONEY</strong><br>
+                            <small>Main Line</small>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">📧</div>
+                        <div>
+                            <strong>info@alpinegoldhoney.com</strong><br>
+                            <small>General Inquiries</small>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">🏔️</div>
+                        <div>
+                            <strong>1234 Mountain View Road</strong><br>
+                            <small>Honey Creek, CO 80424</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <main class="main-content">
+            <div class="container">
+                <section class="section">
+                    <h2 class="section-title">Visit Our Mountain Farm</h2>
+                    <div class="contact-grid">
+                        <div class="contact-card">
+                            <div class="card-header">
+                                <div class="card-icon">🏪</div>
+                                <h3>Farm Store & Visitor Center</h3>
+                            </div>
+                            <div class="contact-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Address:</span>
+                                    <span class="detail-value">1234 Mountain View Road<br>Honey Creek, Colorado 80424</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Phone:</span>
+                                    <span class="detail-value">(555) 123-HONEY</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Email:</span>
+                                    <span class="detail-value">visit@alpinegoldhoney.com</span>
+                                </div>
+                            </div>
+                            <table class="hours-table">
+                                <tr><th>Day</th><th>Hours</th></tr>
+                                <tr><td>Monday - Friday</td><td>9:00 AM - 6:00 PM</td></tr>
+                                <tr><td>Saturday</td><td>8:00 AM - 7:00 PM</td></tr>
+                                <tr><td>Sunday</td><td>10:00 AM - 5:00 PM</td></tr>
+                            </table>
+                        </div>
+
+                        <div class="contact-card">
+                            <div class="card-header">
+                                <div class="card-icon">🚚</div>
+                                <h3>Orders & Shipping</h3>
+                            </div>
+                            <div class="contact-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Orders:</span>
+                                    <span class="detail-value">orders@alpinegoldhoney.com<br>(555) 123-4567</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Shipping:</span>
+                                    <span class="detail-value">shipping@alpinegoldhoney.com</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Wholesale:</span>
+                                    <span class="detail-value">wholesale@alpinegoldhoney.com<br>(555) 123-BULK</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Returns:</span>
+                                    <span class="detail-value">support@alpinegoldhoney.com</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="contact-card">
+                            <div class="card-header">
+                                <div class="card-icon">🐝</div>
+                                <h3>Educational Programs</h3>
+                            </div>
+                            <div class="contact-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Coordinator:</span>
+                                    <span class="detail-value">Sarah Mountain<br>tours@alpinegoldhoney.com</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Bookings:</span>
+                                    <span class="detail-value">(555) 123-TOUR</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Programs:</span>
+                                    <span class="detail-value">
+                                        • Honey Production Tours<br>
+                                        • Beekeeping Workshops<br>
+                                        • Family Educational Tours<br>
+                                        • School Group Programs
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="contact-card">
+                            <div class="card-header">
+                                <div class="card-icon">💬</div>
+                                <h3>Connect With Us</h3>
+                            </div>
+                            <div class="social-grid">
+                                <div class="social-item">
+                                    <span class="social-icon">📘</span>
+                                    <span>@AlpineGoldHoney</span>
+                                </div>
+                                <div class="social-item">
+                                    <span class="social-icon">📸</span>
+                                    <span>@alpinegoldhoney</span>
+                                </div>
+                                <div class="social-item">
+                                    <span class="social-icon">🐦</span>
+                                    <span>@AlpineHoney</span>
+                                </div>
+                                <div class="social-item">
+                                    <span class="social-icon">📺</span>
+                                    <span>Alpine Gold Honey Farm</span>
+                                </div>
+                            </div>
+                            <div class="detail-item" style="margin-top: 1.5rem;">
+                                <span class="detail-label">Newsletter:</span>
+                                <span class="detail-value">newsletter@alpinegoldhoney.com<br><small>Monthly updates & seasonal specials</small></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="map-container">
+                    <div class="map-content">
+                        <h3>🗺️ Find Us in the Rockies</h3>
+                        <p>Located in the heart of the Colorado Rockies at 8,000 feet elevation</p>
+                        <p><strong>GPS Coordinates:</strong> 39.7392° N, 104.9903° W</p>
+                        <p>Scenic 45-minute drive from Denver through breathtaking mountain landscapes</p>
+                    </div>
+                </div>
+
+                <div class="cta-section">
+                    <h2>Plan Your Visit</h2>
+                    <p>Experience the magic of mountain beekeeping and taste honey straight from our alpine hives.</p>
+                    <div class="btn-group">
+                        <a href="/api/products" class="btn btn-white">Shop Our Honey</a>
+                        <a href="/about" class="btn btn-outline">Learn Our Story</a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+    </html>
+    """
+
+# =============================================================================
+# API ROUTES
+# =============================================================================
+
+@app.route('/api/health', methods=['GET'])
+def health_check():
+    """Health check endpoint"""
+    return jsonify({
+        'status': 'healthy',
+        'timestamp': datetime.utcnow().isoformat(),
+        'version': '1.0.0'
+    })
+
+# -----------------------------------------------------------------------------
+# Authentication Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/auth/register', methods=['POST'])
+def register_user():
+    """Register a new user"""
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        required_fields = ['email', 'password', 'first_name', 'last_name']
+        for field in required_fields:
+            if field not in data or not data[field]:
+                return jsonify({'error': f'Missing required field: {field}'}), 400
+        
+        # Check if user already exists
+        existing_user = User.query.filter_by(email=data['email'].lower()).first()
+        if existing_user:
+            return jsonify({'error': 'User already exists with this email'}), 409
+        
+        # Validate password strength
+        password = data['password']
+        if len(password) < 8:
+            return jsonify({'error': 'Password must be at least 8 characters long'}), 400
+        
+        # Create new user
+        user = User(
+            email=data['email'].lower(),
+            first_name=data['first_name'],
+            last_name=data['last_name'],
+            phone=data.get('phone', '')
+        )
+        user.set_password(password)
+        
+        db.session.add(user)
+        db.session.commit()
+        
+        # Set session
+        session['user_id'] = user.id
+        session['user_email'] = user.email
+        
+        return jsonify({
+            'success': True,
+            'message': 'User registered successfully',
+            'user': user.to_dict(),
+            'token': generate_auth_token(user.id)
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Registration error: {str(e)}")
+        return jsonify({'error': 'Registration failed'}), 500
+
+@app.route('/api/auth/login', methods=['POST'])
+def login_user():
+    """Login user"""
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        if not data.get('email') or not data.get('password'):
+            return jsonify({'error': 'Email and password are required'}), 400
+        
+        # Find user
+        user = User.query.filter_by(email=data['email'].lower()).first()
+        
+        # Check credentials
+        if not user or not user.check_password(data['password']):
+            return jsonify({'error': 'Invalid email or password'}), 401
+        
+        if not user.is_active:
+            return jsonify({'error': 'Account is deactivated'}), 403
+        
+        # Set session
+        session['user_id'] = user.id
+        session['user_email'] = user.email
+        
+        return jsonify({
+            'success': True,
+            'message': 'Login successful',
+            'user': user.to_dict(),
+            'token': generate_auth_token(user.id)
+        })
+        
+    except Exception as e:
+        logger.error(f"Login error: {str(e)}")
+        return jsonify({'error': 'Login failed'}), 500
+
+@app.route('/api/auth/logout', methods=['POST'])
+def logout_user():
+    """Logout user"""
+    try:
+        session.clear()
+        return jsonify({'success': True, 'message': 'Logged out successfully'})
+    except Exception as e:
+        logger.error(f"Logout error: {str(e)}")
+        return jsonify({'error': 'Logout failed'}), 500
+
+@app.route('/api/auth/verify', methods=['GET'])
+def verify_auth():
+    """Verify authentication token/session"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'valid': False, 'error': 'No active session'}), 401
+        
+        user = User.query.get(user_id)
+        if not user or not user.is_active:
+            session.clear()
+            return jsonify({'valid': False, 'error': 'Invalid user'}), 401
+        
+        return jsonify({
+            'valid': True,
+            'user': user.to_dict()
+        })
+        
+    except Exception as e:
+        logger.error(f"Auth verification error: {str(e)}")
+        return jsonify({'valid': False, 'error': 'Verification failed'}), 500
+
+@app.route('/api/auth/profile', methods=['GET'])
+def get_user_profile():
+    """Get current user profile"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Not authenticated'}), 401
+        
+        user = User.query.get(user_id)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        return jsonify({'user': user.to_dict()})
+        
+    except Exception as e:
+        logger.error(f"Profile fetch error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch profile'}), 500
+
+@app.route('/api/auth/profile', methods=['PUT'])
+def update_user_profile():
+    """Update user profile"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Not authenticated'}), 401
+        
+        user = User.query.get(user_id)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        data = request.get_json()
+        
+        # Update allowed fields
+        allowed_fields = ['first_name', 'last_name', 'phone']
+        for field in allowed_fields:
+            if field in data:
+                setattr(user, field, data[field])
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Profile updated successfully',
+            'user': user.to_dict()
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Profile update error: {str(e)}")
+        return jsonify({'error': 'Failed to update profile'}), 500
+
+def generate_auth_token(user_id: int) -> str:
+    """Generate a simple auth token (in production, use JWT)"""
+    import secrets
+    token = secrets.token_urlsafe(32)
+    # In a real app, you'd store this token in a database or cache
+    # For this demo, we'll use session-based authentication
+    return token
+
+def require_auth():
+    """Decorator to require authentication"""
+    def decorator(f):
+        def decorated_function(*args, **kwargs):
+            user_id = session.get('user_id')
+            if not user_id:
+                return jsonify({'error': 'Authentication required'}), 401
+            
+            user = User.query.get(user_id)
+            if not user or not user.is_active:
+                session.clear()
+                return jsonify({'error': 'Invalid authentication'}), 401
+            
+            # Add user to request context
+            request.current_user = user
+            return f(*args, **kwargs)
+        return decorated_function
+    return decorator
+
+# -----------------------------------------------------------------------------
+# Product Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/products', methods=['GET'])
+def get_products():
+    """Get products with filtering and pagination"""
+    try:
+        # Get query parameters
+        page = request.args.get('page', 1, type=int)
+        per_page = min(request.args.get('per_page', 12, type=int), 100)
+        category_id = request.args.get('category_id', type=int)
+        search = request.args.get('search', '').strip()
+        sort_by = request.args.get('sort', 'name')
+        featured = request.args.get('featured', type=bool)
+        min_price = request.args.get('min_price', type=float)
+        max_price = request.args.get('max_price', type=float)
+        
+        # Build query
+        query = Product.query.filter_by(is_active=True)
+        
+        # Apply filters
+        if category_id:
+            query = query.filter(Product.category_id == category_id)
+        
+        if search:
+            search_term = f"%{search}%"
+            query = query.filter(
+                db.or_(
+                    Product.name.ilike(search_term),
+                    Product.description.ilike(search_term),
+                    Product.short_description.ilike(search_term)
+                )
+            )
+        
+        if featured is not None:
+            query = query.filter(Product.is_featured == featured)
+        
+        if min_price is not None:
+            query = query.filter(Product.price >= min_price)
+        
+        if max_price is not None:
+            query = query.filter(Product.price <= max_price)
+        
+        # Apply sorting
+        sort_options = {
+            'name': Product.name,
+            'price_asc': Product.price,
+            'price_desc': Product.price.desc(),
+            'created': Product.created_at.desc(),
+            'featured': Product.is_featured.desc()
+        }
+        
+        if sort_by in sort_options:
+            query = query.order_by(sort_options[sort_by])
+        
+        # Paginate
+        products = query.paginate(
+            page=page, 
+            per_page=per_page, 
+            error_out=False
+        )
+        
+        return jsonify({
+            'products': [product.to_dict() for product in products.items],
+            'pagination': {
+                'page': products.page,
+                'pages': products.pages,
+                'per_page': products.per_page,
+                'total': products.total,
+                'has_next': products.has_next,
+                'has_prev': products.has_prev
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"Error fetching products: {str(e)}")
+        import traceback
+        logger.error(traceback.format_exc())
+        return jsonify({'error': f'Failed to fetch products: {str(e)}'}), 500
+
+@app.route('/api/products/<slug>', methods=['GET'])
+def get_product_by_slug(slug):
+    """Get single product by slug"""
+    try:
+        product = Product.query.filter_by(slug=slug, is_active=True).first()
+        
+        if not product:
+            return jsonify({'error': 'Product not found'}), 404
+        
+        return jsonify({
+            'product': product.to_dict(include_reviews=True)
+        })
+        
+    except Exception as e:
+        logger.error(f"Error fetching product {slug}: {str(e)}")
+        return jsonify({'error': 'Failed to fetch product'}), 500
+
+@app.route('/api/products/<int:product_id>/reviews', methods=['POST'])
+def add_product_review(product_id):
+    """Add review for a product"""
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        required_fields = ['rating', 'title', 'comment']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({'error': f'Missing required field: {field}'}), 400
+        
+        # Validate rating
+        rating = data.get('rating')
+        if not isinstance(rating, int) or rating < 1 or rating > 5:
+            return jsonify({'error': 'Rating must be between 1 and 5'}), 400
+        
+        # Check if product exists
+        product = Product.query.get(product_id)
+        if not product:
+            return jsonify({'error': 'Product not found'}), 404
+        
+        # For now, create anonymous review (later integrate with user auth)
+        review = Review(
+            product_id=product_id,
+            user_id=1,  # Default user ID for anonymous reviews
+            rating=rating,
+            title=data.get('title'),
+            comment=data.get('comment')
+        )
+        
+        db.session.add(review)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Review added successfully',
+            'review': review.to_dict()
+        }), 201
+        
+    except Exception as e:
+        logger.error(f"Error adding review: {str(e)}")
+        return jsonify({'error': 'Failed to add review'}), 500
+
+# -----------------------------------------------------------------------------
+# Category Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/categories', methods=['GET'])
+def get_categories():
+    """Get all product categories"""
+    try:
+        categories = Category.query.filter_by(is_active=True).order_by(Category.sort_order, Category.name).all()
+        
+        return jsonify({
+            'categories': [category.to_dict() for category in categories]
+        })
+        
+    except Exception as e:
+        logger.error(f"Error fetching categories: {str(e)}")
+        return jsonify({'error': 'Failed to fetch categories'}), 500
+
+# -----------------------------------------------------------------------------
+# Cart Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/cart', methods=['GET'])
+def get_cart():
+    """Get current cart"""
+    try:
+        session_id = session.get('session_id', str(uuid.uuid4()))
+        session['session_id'] = session_id
+        
+        cart = get_or_create_cart(session_id)
+        
+        return jsonify({
+            'cart': cart.to_dict()
+        })
+        
+    except Exception as e:
+        logger.error(f"Error fetching cart: {str(e)}")
+        return jsonify({'error': 'Failed to fetch cart'}), 500
+
+@app.route('/api/cart/add', methods=['POST'])
+def add_to_cart():
+    """Add item to cart"""
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        if 'product_id' not in data or 'quantity' not in data:
+            return jsonify({'error': 'Missing product_id or quantity'}), 400
+        
+        product_id = data['product_id']
+        quantity = data['quantity']
+        
+        # Validate quantity
+        if not isinstance(quantity, int) or quantity < 1:
+            return jsonify({'error': 'Quantity must be a positive integer'}), 400
+        
+        # Check if product exists and is active
+        product = Product.query.filter_by(id=product_id, is_active=True).first()
+        if not product:
+            return jsonify({'error': 'Product not found'}), 404
+        
+        # Check stock availability
+        if product.stock_quantity < quantity:
+            return jsonify({'error': 'Insufficient stock'}), 400
+        
+        # Get variant information from request
+        variant_sku = data.get('variant_sku')
+        variant_name = data.get('variant_name')
+        
+        # Get or create cart
+        session_id = session.get('session_id', str(uuid.uuid4()))
+        session['session_id'] = session_id
+        cart = get_or_create_cart(session_id)
+        
+        # Check if item already exists in cart (same product AND same variant)
+        if variant_sku:
+            existing_item = CartItem.query.filter_by(
+                cart_id=cart.id, 
+                product_id=product_id,
+                variant_sku=variant_sku
+            ).first()
+        else:
+            existing_item = CartItem.query.filter_by(cart_id=cart.id, product_id=product_id).first()
+        
+        if existing_item:
+            # Update quantity
+            new_quantity = existing_item.quantity + quantity
+            if product.stock_quantity < new_quantity:
+                return jsonify({'error': 'Insufficient stock'}), 400
+            existing_item.quantity = new_quantity
+        else:
+            # Add new item
+            cart_item = CartItem(
+                cart_id=cart.id,
+                product_id=product_id,
+                quantity=quantity,
+                price=product.price,
+                variant_sku=variant_sku,
+                variant_name=variant_name
+            )
+            db.session.add(cart_item)
+        
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Item added to cart',
+            'cart': cart.to_dict()
+        })
+        
+    except Exception as e:
+        logger.error(f"Error adding to cart: {str(e)}")
+        return jsonify({'error': 'Failed to add item to cart'}), 500
+
+@app.route('/api/cart/update', methods=['PUT'])
+def update_cart_item():
+    """Update cart item quantity"""
+    try:
+        data = request.get_json()
+        
+        if 'item_id' not in data or 'quantity' not in data:
+            return jsonify({'error': 'Missing item_id or quantity'}), 400
+        
+        item_id = data['item_id']
+        quantity = data['quantity']
+        
+        # Validate quantity
+        if not isinstance(quantity, int) or quantity < 0:
+            return jsonify({'error': 'Quantity must be a non-negative integer'}), 400
+        
+        # Get cart item
+        session_id = session.get('session_id')
+        if not session_id:
+            return jsonify({'error': 'No active cart session'}), 400
+        
+        cart = Cart.query.filter_by(session_id=session_id).first()
+        if not cart:
+            return jsonify({'error': 'Cart not found'}), 404
+        
+        cart_item = CartItem.query.filter_by(id=item_id, cart_id=cart.id).first()
+        if not cart_item:
+            return jsonify({'error': 'Cart item not found'}), 404
+        
+        if quantity == 0:
+            # Remove item from cart
+            db.session.delete(cart_item)
+        else:
+            # Check stock availability
+            if cart_item.product.stock_quantity < quantity:
+                return jsonify({'error': 'Insufficient stock'}), 400
+            
+            # Update quantity
+            cart_item.quantity = quantity
+        
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Cart updated successfully',
+            'cart': cart.to_dict()
+        })
+        
+    except Exception as e:
+        logger.error(f"Error updating cart: {str(e)}")
+        return jsonify({'error': 'Failed to update cart'}), 500
+
+@app.route('/api/cart/remove/<int:item_id>', methods=['DELETE'])
+def remove_from_cart(item_id):
+    """Remove item from cart"""
+    try:
+        session_id = session.get('session_id')
+        if not session_id:
+            return jsonify({'error': 'No active cart session'}), 400
+        
+        cart = Cart.query.filter_by(session_id=session_id).first()
+        if not cart:
+            return jsonify({'error': 'Cart not found'}), 404
+        
+        cart_item = CartItem.query.filter_by(id=item_id, cart_id=cart.id).first()
+        if not cart_item:
+            return jsonify({'error': 'Cart item not found'}), 404
+        
+        db.session.delete(cart_item)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Item removed from cart',
+            'cart': cart.to_dict()
+        })
+        
+    except Exception as e:
+        logger.error(f"Error removing from cart: {str(e)}")
+        return jsonify({'error': 'Failed to remove item from cart'}), 500
+
+@app.route('/api/cart/clear', methods=['DELETE'])
+def clear_cart():
+    """Clear entire cart"""
+    try:
+        session_id = session.get('session_id')
+        if not session_id:
+            return jsonify({'error': 'No active cart session'}), 400
+        
+        cart = Cart.query.filter_by(session_id=session_id).first()
+        if not cart:
+            return jsonify({'error': 'Cart not found'}), 404
+        
+        CartItem.query.filter_by(cart_id=cart.id).delete()
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Cart cleared successfully',
+            'cart': cart.to_dict()
+        })
+        
+    except Exception as e:
+        logger.error(f"Error clearing cart: {str(e)}")
+        return jsonify({'error': 'Failed to clear cart'}), 500
+
+# -----------------------------------------------------------------------------
+# Promo Code Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/promo/validate', methods=['POST'])
+def validate_promo_code():
+    """Validate promo code"""
+    try:
+        data = request.get_json()
+        logger.info(f"Promo validation request: {data}")
+        
+        if 'code' not in data:
+            return jsonify({'error': 'Missing promo code'}), 400
+        
+        code = data['code'].upper().strip()
+        order_amount = data.get('order_amount', 0)
+        
+        logger.info(f"Looking for promo code: {code}, order amount: {order_amount}")
+        
+        promo = PromoCode.query.filter_by(code=code).first()
+        
+        if not promo:
+            logger.warning(f"Promo code not found: {code}")
+            # List all promo codes for debugging
+            all_codes = PromoCode.query.all()
+            logger.info(f"Available promo codes: {[p.code for p in all_codes]}")
+            return jsonify({'error': 'Invalid promo code'}), 404
+        
+        logger.info(f"Found promo: {promo.code}, active: {promo.is_active}, expires: {promo.valid_until}")
+        
+        if not promo.is_valid(order_amount):
+            logger.warning(f"Promo code validation failed for {code}")
+            return jsonify({'error': 'Promo code is not valid or has expired'}), 400
+        
+        discount_amount = promo.calculate_discount(order_amount)
+        logger.info(f"Promo code {code} validated successfully, discount: {discount_amount}")
+        
+        return jsonify({
+            'valid': True,
+            'promo': promo.to_dict(),
+            'discount_amount': discount_amount
+        })
+        
+    except Exception as e:
+        logger.error(f"Error validating promo code: {str(e)}")
+        import traceback
+        logger.error(traceback.format_exc())
+        return jsonify({'error': 'Failed to validate promo code'}), 500
+
+# -----------------------------------------------------------------------------
+# Carousel Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/carousel', methods=['GET'])
+def get_carousel_images():
+    """Get all active carousel images"""
+    try:
+        images = CarouselImage.query.filter_by(is_active=True).order_by(CarouselImage.display_order).all()
+        return jsonify({
+            'success': True,
+            'images': [img.to_dict() for img in images]
+        })
+    except Exception as e:
+        logger.error(f"Error getting carousel images: {str(e)}")
+        return jsonify({'error': 'Failed to get carousel images'}), 500
+
+@app.route('/api/carousel', methods=['POST'])
+def add_carousel_image():
+    """Add new carousel image"""
+    try:
+        data = request.get_json()
+        
+        if 'image_url' not in data:
+            return jsonify({'error': 'Missing image_url'}), 400
+        
+        # Get the highest display_order and add 1
+        max_order = db.session.query(db.func.max(CarouselImage.display_order)).scalar() or 0
+        
+        carousel_image = CarouselImage(
+            image_url=data['image_url'],
+            alt_text=data.get('alt_text', ''),
+            display_order=max_order + 1,
+            is_active=True
+        )
+        
+        db.session.add(carousel_image)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'image': carousel_image.to_dict()
+        }), 201
+        
+    except Exception as e:
+        logger.error(f"Error adding carousel image: {str(e)}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to add carousel image'}), 500
+
+@app.route('/api/carousel/<int:image_id>', methods=['DELETE'])
+def delete_carousel_image(image_id):
+    """Delete carousel image"""
+    try:
+        carousel_image = CarouselImage.query.get(image_id)
+        
+        if not carousel_image:
+            return jsonify({'error': 'Carousel image not found'}), 404
+        
+        db.session.delete(carousel_image)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Carousel image deleted successfully'
+        })
+        
+    except Exception as e:
+        logger.error(f"Error deleting carousel image: {str(e)}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to delete carousel image'}), 500
+
+@app.route('/api/carousel/<int:image_id>', methods=['PUT'])
+def update_carousel_image(image_id):
+    """Update carousel image"""
+    try:
+        carousel_image = CarouselImage.query.get(image_id)
+        
+        if not carousel_image:
+            return jsonify({'error': 'Carousel image not found'}), 404
+        
+        data = request.get_json()
+        
+        if 'image_url' in data:
+            carousel_image.image_url = data['image_url']
+        if 'alt_text' in data:
+            carousel_image.alt_text = data['alt_text']
+        if 'display_order' in data:
+            carousel_image.display_order = data['display_order']
+        if 'is_active' in data:
+            carousel_image.is_active = data['is_active']
+        
+        carousel_image.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'image': carousel_image.to_dict()
+        })
+        
+    except Exception as e:
+        logger.error(f"Error updating carousel image: {str(e)}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to update carousel image'}), 500
+
+@app.route('/api/carousel/upload', methods=['POST'])
+def upload_carousel_image():
+    """Upload carousel image file"""
+    try:
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file provided'}), 400
+        
+        file = request.files['file']
+        
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+        
+        # Check file extension
+        allowed_extensions = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+        if '.' not in file.filename or file.filename.rsplit('.', 1)[1].lower() not in allowed_extensions:
+            return jsonify({'error': 'Invalid file type. Allowed: png, jpg, jpeg, gif, webp'}), 400
+        
+        # Secure the filename and save
+        filename = secure_filename(file.filename)
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f"carousel_{timestamp}_{filename}"
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        
+        file.save(filepath)
+        
+        # Create URL for the uploaded file
+        image_url = f"/uploads/{filename}"
+        
+        return jsonify({
+            'success': True,
+            'image_url': image_url,
+            'filename': filename
+        }), 201
+        
+    except Exception as e:
+        logger.error(f"Error uploading carousel image: {str(e)}")
+        return jsonify({'error': 'Failed to upload image'}), 500
+
+@app.route('/api/blog/upload', methods=['POST'])
+def upload_blog_image():
+    """Upload blog post image file"""
+    try:
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file provided'}), 400
+        
+        file = request.files['file']
+        
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+        
+        # Check file extension
+        allowed_extensions = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+        if '.' not in file.filename or file.filename.rsplit('.', 1)[1].lower() not in allowed_extensions:
+            return jsonify({'error': 'Invalid file type. Allowed: png, jpg, jpeg, gif, webp'}), 400
+        
+        # Secure the filename and save
+        filename = secure_filename(file.filename)
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f"blog_{timestamp}_{filename}"
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        
+        file.save(filepath)
+        
+        # Create URL for the uploaded file
+        image_url = f"/uploads/{filename}"
+        
+        return jsonify({
+            'success': True,
+            'image_url': image_url,
+            'filename': filename
+        }), 201
+        
+    except Exception as e:
+        logger.error(f"Error uploading blog image: {str(e)}")
+        return jsonify({'error': 'Failed to upload image'}), 500
+
+@app.route('/api/product/upload', methods=['POST'])
+@app.route('/api/admin/upload-image', methods=['POST'])
+def upload_product_image():
+    """Upload product image file"""
+    try:
+        # Accept both 'file' and 'image' form field names
+        file = request.files.get('file') or request.files.get('image')
+        
+        if not file:
+            return jsonify({'error': 'No file provided'}), 400
+        
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+        
+        # Check file extension
+        allowed_extensions = {'png', 'jpg', 'jpeg', 'webp'}
+        if '.' not in file.filename or file.filename.rsplit('.', 1)[1].lower() not in allowed_extensions:
+            return jsonify({'error': 'Invalid file type. Allowed: png, jpg, jpeg, webp'}), 400
+        
+        # Check file size (max 5MB)
+        file.seek(0, os.SEEK_END)
+        file_size = file.tell()
+        file.seek(0)
+        
+        if file_size > 5 * 1024 * 1024:  # 5MB in bytes
+            return jsonify({'error': 'File size must be less than 5MB'}), 400
+        
+        # Secure the filename and save
+        filename = secure_filename(file.filename)
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f"product_{timestamp}_{filename}"
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        
+        file.save(filepath)
+        
+        # Create URL for the uploaded file
+        image_url = f"/uploads/{filename}"
+        
+        logger.info(f"Product image uploaded: {filename}")
+        
+        return jsonify({
+            'success': True,
+            'url': image_url,
+            'image_url': image_url,  # Support both field names
+            'filename': filename
+        }), 201
+        
+    except Exception as e:
+        logger.error(f"Error uploading product image: {str(e)}")
+        return jsonify({'error': 'Failed to upload image'}), 500
+
+# -----------------------------------------------------------------------------
+# Order Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/orders', methods=['POST'])
+def create_order():
+    """Create new order from cart"""
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        required_fields = ['email', 'shipping_address', 'payment_method']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({'error': f'Missing required field: {field}'}), 400
+        
+        # Get cart
+        session_id = session.get('session_id')
+        if not session_id:
+            return jsonify({'error': 'No active cart session'}), 400
+        
+        cart = Cart.query.filter_by(session_id=session_id).first()
+        if not cart or not cart.items:
+            return jsonify({'error': 'Cart is empty'}), 400
+        
+        # Validate stock availability
+        for item in cart.items:
+            if item.product.stock_quantity < item.quantity:
+                return jsonify({'error': f'Insufficient stock for {item.product.name}'}), 400
+        
+        # Calculate totals
+        subtotal = cart.subtotal
+        shipping_method = data.get('shipping_method', 'standard')
+        shipping_amount = calculate_shipping(subtotal, shipping_method)
+        
+        # Apply promo code if provided
+        discount_amount = 0
+        if 'promo_code' in data:
+            promo = PromoCode.query.filter_by(code=data['promo_code'].upper()).first()
+            if promo and promo.is_valid(subtotal):
+                discount_amount = promo.calculate_discount(subtotal)
+                promo.used_count += 1
+        
+        # Calculate tax (after discount)
+        taxable_amount = subtotal - discount_amount
+        tax_amount = calculate_tax(taxable_amount, data['shipping_address'].get('state', 'CA'))
+        
+        total_amount = taxable_amount + tax_amount + shipping_amount
+        
+        # Create order
+        order = Order(
+            order_number=Order.generate_order_number(),
+            user_id=cart.user_id,
+            email=data['email'],
+            subtotal=subtotal,
+            tax_amount=tax_amount,
+            shipping_amount=shipping_amount,
+            discount_amount=discount_amount,
+            total_amount=total_amount,
+            shipping_address=data['shipping_address'],
+            billing_address=data.get('billing_address', data['shipping_address']),
+            shipping_method=shipping_method,
+            payment_method=data['payment_method']
+        )
+        
+        db.session.add(order)
+        db.session.flush()  # Get order ID
+        
+        # Create order items and update stock
+        for cart_item in cart.items:
+            order_item = OrderItem(
+                order_id=order.id,
+                product_id=cart_item.product_id,
+                quantity=cart_item.quantity,
+                price=cart_item.price,
+                product_name=cart_item.product.name,
+                product_sku=cart_item.product.sku
+            )
+            db.session.add(order_item)
+            
+            # Update stock
+            cart_item.product.stock_quantity -= cart_item.quantity
+        
+        # Clear cart
+        CartItem.query.filter_by(cart_id=cart.id).delete()
+        
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Order created successfully',
+            'order': order.to_dict()
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error creating order: {str(e)}")
+        return jsonify({'error': 'Failed to create order'}), 500
+
+@app.route('/api/orders/<order_number>', methods=['GET'])
+def get_order(order_number):
+    """Get order by order number"""
+    try:
+        order = Order.query.filter_by(order_number=order_number).first()
+        
+        if not order:
+            return jsonify({'error': 'Order not found'}), 404
+        
+        return jsonify({
+            'order': order.to_dict()
+        })
+        
+    except Exception as e:
+        logger.error(f"Error fetching order {order_number}: {str(e)}")
+        return jsonify({'error': 'Failed to fetch order'}), 500
+
+# -----------------------------------------------------------------------------
+# Blog Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/blog/posts', methods=['GET'])
+def get_blog_posts():
+    """Get blog posts with pagination"""
+    try:
+        page = request.args.get('page', 1, type=int)
+        per_page = min(request.args.get('per_page', 12, type=int), 50)
+        tag = request.args.get('tag', '').strip()
+        search = request.args.get('search', '').strip()
+        
+        # Build query
+        query = BlogPost.query.filter_by(is_published=True)
+        
+        # Apply filters
+        if tag:
+            query = query.filter(BlogPost.tags.contains([tag]))
+        
+        if search:
+            search_term = f"%{search}%"
+            query = query.filter(
+                db.or_(
+                    BlogPost.title.ilike(search_term),
+                    BlogPost.content.ilike(search_term),
+                    BlogPost.excerpt.ilike(search_term)
+                )
+            )
+        
+        # Order by published date
+        query = query.order_by(BlogPost.published_at.desc())
+        
+        # Paginate
+        posts = query.paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False
+        )
+        
+        return jsonify({
+            'posts': [post.to_dict() for post in posts.items],
+            'pagination': {
+                'page': posts.page,
+                'pages': posts.pages,
+                'per_page': posts.per_page,
+                'total': posts.total,
+                'has_next': posts.has_next,
+                'has_prev': posts.has_prev
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"Error fetching blog posts: {str(e)}")
+        return jsonify({'error': 'Failed to fetch blog posts'}), 500
+
+@app.route('/api/blog/posts/<slug>', methods=['GET'])
+def get_blog_post(slug):
+    """Get single blog post by slug"""
+    try:
+        post = BlogPost.query.filter_by(slug=slug, is_published=True).first()
+        
+        if not post:
+            return jsonify({'error': 'Blog post not found'}), 404
+        
+        return jsonify({
+            'post': post.to_dict()
+        })
+        
+    except Exception as e:
+        logger.error(f"Error fetching blog post {slug}: {str(e)}")
+        return jsonify({'error': 'Failed to fetch blog post'}), 500
+
+# -----------------------------------------------------------------------------
+# Admin Blog Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/admin/blog/posts', methods=['GET'])
+def get_admin_blog_posts():
+    """Get all blog posts for admin (including drafts)"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        page = request.args.get('page', 1, type=int)
+        per_page = min(request.args.get('per_page', 20, type=int), 100)
+        status = request.args.get('status', 'all')  # 'all', 'published', 'draft'
+        
+        # Build query
+        query = BlogPost.query
+        
+        if status == 'published':
+            query = query.filter_by(is_published=True)
+        elif status == 'draft':
+            query = query.filter_by(is_published=False)
+        
+        # Order by creation date (newest first)
+        query = query.order_by(BlogPost.created_at.desc())
+        
+        # Paginate
+        posts = query.paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False
+        )
+        
+        return jsonify({
+            'posts': [post.to_dict() for post in posts.items],
+            'pagination': {
+                'page': posts.page,
+                'pages': posts.pages,
+                'per_page': posts.per_page,
+                'total': posts.total,
+                'has_next': posts.has_next,
+                'has_prev': posts.has_prev
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"Error fetching admin blog posts: {str(e)}")
+        return jsonify({'error': 'Failed to fetch blog posts'}), 500
+
+@app.route('/api/admin/blog/posts', methods=['POST'])
+def create_blog_post():
+    """Create a new blog post"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        data = request.get_json()
+        
+        # Validate required fields
+        if not data.get('title'):
+            return jsonify({'error': 'Title is required'}), 400
+        if not data.get('content'):
+            return jsonify({'error': 'Content is required'}), 400
+        
+        # Generate slug from title
+        from slugify import slugify
+        slug = slugify(data['title'])
+        
+        # Ensure unique slug
+        original_slug = slug
+        counter = 1
+        while BlogPost.query.filter_by(slug=slug).first():
+            slug = f"{original_slug}-{counter}"
+            counter += 1
+        
+        # Create post
+        post = BlogPost(
+            title=data['title'],
+            slug=slug,
+            excerpt=data.get('excerpt', ''),
+            content=data['content'],
+            author=data.get('author', 'Admin'),
+            featured_image=data.get('featured_image'),
+            tags=data.get('tags', []),
+            is_published=data.get('is_published', False),
+            published_at=datetime.utcnow() if data.get('is_published') else None,
+            meta_title=data.get('meta_title'),
+            meta_description=data.get('meta_description')
+        )
+        
+        db.session.add(post)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Blog post created successfully',
+            'post': post.to_dict()
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error creating blog post: {str(e)}")
+        return jsonify({'error': 'Failed to create blog post'}), 500
+
+@app.route('/api/admin/blog/posts/<int:post_id>', methods=['PUT'])
+def update_blog_post(post_id):
+    """Update an existing blog post"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        post = BlogPost.query.get_or_404(post_id)
+        data = request.get_json()
+        
+        # Update fields
+        if 'title' in data:
+            post.title = data['title']
+            # Regenerate slug if title changed
+            from slugify import slugify
+            new_slug = slugify(data['title'])
+            if new_slug != post.slug:
+                original_slug = new_slug
+                counter = 1
+                while BlogPost.query.filter(BlogPost.slug == new_slug, BlogPost.id != post_id).first():
+                    new_slug = f"{original_slug}-{counter}"
+                    counter += 1
+                post.slug = new_slug
+        
+        if 'excerpt' in data:
+            post.excerpt = data['excerpt']
+        if 'content' in data:
+            post.content = data['content']
+        if 'author' in data:
+            post.author = data['author']
+        if 'featured_image' in data:
+            post.featured_image = data['featured_image']
+        if 'tags' in data:
+            post.tags = data['tags']
+        if 'is_published' in data:
+            post.is_published = data['is_published']
+            if data['is_published'] and not post.published_at:
+                post.published_at = datetime.utcnow()
+        if 'meta_title' in data:
+            post.meta_title = data['meta_title']
+        if 'meta_description' in data:
+            post.meta_description = data['meta_description']
+        
+        post.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Blog post updated successfully',
+            'post': post.to_dict()
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error updating blog post {post_id}: {str(e)}")
+        return jsonify({'error': 'Failed to update blog post'}), 500
+
+@app.route('/api/admin/blog/posts/<int:post_id>', methods=['DELETE'])
+def delete_blog_post(post_id):
+    """Delete a blog post"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        post = BlogPost.query.get_or_404(post_id)
+        
+        db.session.delete(post)
+        db.session.commit()
+        
+        return jsonify({
+            'message': 'Blog post deleted successfully'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error deleting blog post {post_id}: {str(e)}")
+        return jsonify({'error': 'Failed to delete blog post'}), 500
+
+# -----------------------------------------------------------------------------
+# Search Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/search', methods=['GET'])
+def search():
+    """Global search across products and blog posts"""
+    try:
+        query = request.args.get('q', '').strip()
+        
+        if not query:
+            return jsonify({'error': 'Search query is required'}), 400
+        
+        search_term = f"%{query}%"
+        
+        # Search products
+        products = Product.query.filter(
+            Product.is_active == True,
+            db.or_(
+                Product.name.ilike(search_term),
+                Product.description.ilike(search_term),
+                Product.short_description.ilike(search_term)
+            )
+        ).limit(10).all()
+        
+        # Search blog posts
+        blog_posts = BlogPost.query.filter(
+            BlogPost.is_published == True,
+            db.or_(
+                BlogPost.title.ilike(search_term),
+                BlogPost.content.ilike(search_term),
+                BlogPost.excerpt.ilike(search_term)
+            )
+        ).limit(10).all()
+        
+        return jsonify({
+            'query': query,
+            'results': {
+                'products': [product.to_dict() for product in products],
+                'blog_posts': [post.to_dict() for post in blog_posts]
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"Error performing search: {str(e)}")
+        return jsonify({'error': 'Search failed'}), 500
+
+# -----------------------------------------------------------------------------
+# Admin Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/admin/stats', methods=['GET'])
+def get_admin_stats():
+    """Get admin dashboard statistics"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        # Calculate statistics
+        total_products = Product.query.filter_by(is_active=True).count()
+        total_orders = Order.query.count()
+        total_users = User.query.filter_by(is_active=True).count()
+        
+        # Revenue statistics
+        total_revenue = db.session.query(db.func.sum(Order.total_amount)).scalar() or 0
+        
+        # Recent orders
+        recent_orders = Order.query.order_by(Order.created_at.desc()).limit(5).all()
+        
+        # Low stock products
+        low_stock_products = Product.query.filter(
+            Product.stock_quantity <= Product.low_stock_threshold,
+            Product.is_active == True
+        ).all()
+        
+        # Monthly revenue (last 12 months)
+        monthly_revenue = []
+        for i in range(12):
+            month_start = datetime.utcnow().replace(day=1) - timedelta(days=30*i)
+            month_end = month_start + timedelta(days=30)
+            
+            revenue = db.session.query(db.func.sum(Order.total_amount)).filter(
+                Order.created_at >= month_start,
+                Order.created_at < month_end
+            ).scalar() or 0
+            
+            monthly_revenue.append({
+                'month': month_start.strftime('%B %Y'),
+                'revenue': float(revenue)
+            })
+        
+        return jsonify({
+            'stats': {
+                'total_products': total_products,
+                'total_orders': total_orders,
+                'total_users': total_users,
+                'total_revenue': float(total_revenue),
+                'avg_order_value': float(total_revenue / total_orders) if total_orders > 0 else 0
+            },
+            'recent_orders': [order.to_dict() for order in recent_orders],
+            'low_stock_products': [product.to_dict() for product in low_stock_products],
+            'monthly_revenue': monthly_revenue
+        })
+        
+    except Exception as e:
+        logger.error(f"Admin stats error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch admin statistics'}), 500
+
+@app.route('/api/admin/orders', methods=['GET'])
+def get_admin_orders():
+    """Get orders for admin management"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        page = request.args.get('page', 1, type=int)
+        per_page = min(request.args.get('per_page', 20, type=int), 100)
+        status = request.args.get('status')
+        search = request.args.get('search', '').strip()
+        
+        # Build query
+        query = Order.query
+        
+        # Apply filters
+        if status:
+            query = query.filter(Order.status == status)
+        
+        if search:
+            search_term = f"%{search}%"
+            query = query.filter(
+                db.or_(
+                    Order.order_number.ilike(search_term),
+                    Order.email.ilike(search_term)
+                )
+            )
+        
+        # Order by creation date
+        query = query.order_by(Order.created_at.desc())
+        
+        # Paginate
+        orders = query.paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False
+        )
+        
+        return jsonify({
+            'orders': [order.to_dict() for order in orders.items],
+            'pagination': {
+                'page': orders.page,
+                'pages': orders.pages,
+                'per_page': orders.per_page,
+                'total': orders.total,
+                'has_next': orders.has_next,
+                'has_prev': orders.has_prev
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"Admin orders error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch orders'}), 500
+
+@app.route('/api/admin/orders/<int:order_id>/status', methods=['PUT'])
+def update_order_status(order_id):
+    """Update order status"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        data = request.get_json()
+        status = data.get('status')
+        
+        if status not in ['pending', 'processing', 'shipped', 'delivered', 'cancelled']:
+            return jsonify({'error': 'Invalid status'}), 400
+        
+        order = Order.query.get(order_id)
+        if not order:
+            return jsonify({'error': 'Order not found'}), 404
+        
+        order.status = status
+        order.updated_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Order status updated to {status}',
+            'order': order.to_dict()
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Order status update error: {str(e)}")
+        return jsonify({'error': 'Failed to update order status'}), 500
+
+@app.route('/api/admin/products', methods=['GET'])
+def get_admin_products():
+    """Get products for admin management (no auth required)"""
+    try:
+        page = request.args.get('page', 1, type=int)
+        per_page = min(request.args.get('per_page', 20, type=int), 100)
+        search = request.args.get('search', '').strip()
+        
+        # Build query (include inactive products for admin)
+        query = Product.query
+        
+        if search:
+            search_term = f"%{search}%"
+            query = query.filter(
+                db.or_(
+                    Product.name.ilike(search_term),
+                    Product.sku.ilike(search_term)
+                )
+            )
+        
+        # Order by creation date
+        query = query.order_by(Product.created_at.desc())
+        
+        # Paginate
+        products = query.paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False
+        )
+        
+        return jsonify({
+            'products': [product.to_dict() for product in products.items],
+            'pagination': {
+                'page': products.page,
+                'pages': products.pages,
+                'per_page': products.per_page,
+                'total': products.total,
+                'has_next': products.has_next,
+                'has_prev': products.has_prev
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"Admin products error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch products'}), 500
+
+@app.route('/api/admin/promo-codes/stats', methods=['GET'])
+def get_promo_code_stats():
+    """Get promo code statistics"""
+    try:
+        # Temporarily disable auth check for debugging
+        # user_id = session.get('user_id')
+        # if not user_id:
+        #     return jsonify({'error': 'Authentication required'}), 401
+        
+        # Get all promo codes with usage stats
+        promo_codes = PromoCode.query.all()
+        
+        total_codes = len(promo_codes)
+        active_codes = sum(1 for code in promo_codes if code.is_active)
+        total_uses = sum(code.used_count for code in promo_codes)
+        
+        # Calculate total discount given
+        total_discount = 0
+        for code in promo_codes:
+            if code.discount_type == 'percentage':
+                # This is a rough calculation - in a real system you'd track actual discount amounts
+                avg_order_value = 50  # Assume average order value
+                discount_per_use = (avg_order_value * code.discount_value / 100)
+            else:
+                discount_per_use = code.discount_value
+            
+            total_discount += discount_per_use * code.used_count
+        
+        return jsonify({
+            'stats': {
+                'total_codes': total_codes,
+                'active_codes': active_codes,
+                'total_uses': total_uses,
+                'total_discount_given': round(total_discount, 2)
+            },
+            'promo_codes': [code.to_dict() for code in promo_codes]
+        })
+        
+    except Exception as e:
+        logger.error(f"Promo code stats error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch promo code statistics'}), 500
+
+@app.route('/api/admin/promo-codes', methods=['POST'])
+def create_promo_code():
+    """Create new promo code"""
+    try:
+        # Temporarily disable auth check for debugging
+        # user_id = session.get('user_id')
+        # if not user_id:
+        #     return jsonify({'error': 'Authentication required'}), 401
+        
+        data = request.get_json()
+        
+        # Validate required fields
+        required_fields = ['code', 'discount_type', 'discount_value']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({'error': f'Missing required field: {field}'}), 400
+        
+        # Check if code already exists
+        existing_code = PromoCode.query.filter_by(code=data['code'].upper()).first()
+        if existing_code:
+            return jsonify({'error': 'Promo code already exists'}), 409
+        
+        # Create promo code
+        promo_code = PromoCode(
+            code=data['code'].upper(),
+            discount_type=data['discount_type'],
+            discount_value=data['discount_value'],
+            discount_cap=data.get('discount_cap'),
+            minimum_order_amount=data.get('minimum_order_amount', 0),
+            usage_limit=data.get('usage_limit'),
+            is_active=data.get('is_active', True),
+            valid_until=datetime.fromisoformat(data['expires_at']) if data.get('expires_at') else None
+        )
+        
+        db.session.add(promo_code)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Promo code created successfully',
+            'promo_code': promo_code.to_dict()
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Promo code creation error: {str(e)}")
+        return jsonify({'error': 'Failed to create promo code'}), 500
+
+@app.route('/api/admin/promo-codes/<int:promo_id>', methods=['PUT'])
+def update_promo_code(promo_id):
+    """Update existing promo code"""
+    try:
+        # Temporarily disable auth check for debugging
+        # user_id = session.get('user_id')
+        # if not user_id:
+        #     return jsonify({'error': 'Authentication required'}), 401
+        
+        promo = PromoCode.query.get(promo_id)
+        if not promo:
+            return jsonify({'error': 'Promo code not found'}), 404
+        
+        data = request.get_json()
+        
+        # Check if code is being changed and if new code already exists
+        if 'code' in data and data['code'].upper() != promo.code:
+            existing_code = PromoCode.query.filter_by(code=data['code'].upper()).first()
+            if existing_code:
+                return jsonify({'error': 'Promo code already exists'}), 409
+            promo.code = data['code'].upper()
+        
+        # Update fields
+        if 'description' in data:
+            promo.description = data['description']
+        if 'discount_type' in data:
+            promo.discount_type = data['discount_type']
+        if 'discount_value' in data:
+            promo.discount_value = data['discount_value']
+        if 'discount_cap' in data:
+            promo.discount_cap = data['discount_cap']
+        if 'minimum_order_amount' in data:
+            promo.minimum_order_amount = data['minimum_order_amount']
+        if 'usage_limit' in data:
+            promo.usage_limit = data['usage_limit']
+        if 'is_active' in data:
+            promo.is_active = data['is_active']
+        if 'valid_until' in data:
+            promo.valid_until = datetime.fromisoformat(data['valid_until']) if data['valid_until'] else None
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Promo code updated successfully',
+            'promo_code': promo.to_dict()
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Promo code update error: {str(e)}")
+        return jsonify({'error': 'Failed to update promo code'}), 500
+
+@app.route('/api/admin/promo-codes/<int:promo_id>', methods=['DELETE'])
+def delete_promo_code(promo_id):
+    """Delete promo code"""
+    try:
+        # Temporarily disable auth check for debugging
+        # user_id = session.get('user_id')
+        # if not user_id:
+        #     return jsonify({'error': 'Authentication required'}), 401
+        
+        promo = PromoCode.query.get(promo_id)
+        if not promo:
+            return jsonify({'error': 'Promo code not found'}), 404
+        
+        db.session.delete(promo)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Promo code deleted successfully'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Promo code deletion error: {str(e)}")
+        return jsonify({'error': 'Failed to delete promo code'}), 500
+
+@app.route('/api/admin/users', methods=['GET'])
+def get_admin_users():
+    """Get users for admin management"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        page = request.args.get('page', 1, type=int)
+        per_page = min(request.args.get('per_page', 20, type=int), 100)
+        search = request.args.get('search', '').strip()
+        
+        # Build query
+        query = User.query
+        
+        if search:
+            search_term = f"%{search}%"
+            query = query.filter(
+                db.or_(
+                    User.email.ilike(search_term),
+                    User.first_name.ilike(search_term),
+                    User.last_name.ilike(search_term)
+                )
+            )
+        
+        # Order by creation date
+        query = query.order_by(User.created_at.desc())
+        
+        # Paginate
+        users = query.paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False
+        )
+        
+        return jsonify({
+            'users': [user.to_dict() for user in users.items],
+            'pagination': {
+                'page': users.page,
+                'pages': users.pages,
+                'per_page': users.per_page,
+                'total': users.total,
+                'has_next': users.has_next,
+                'has_prev': users.has_prev
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"Admin users error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch users'}), 500
+
+@app.route('/api/admin/products', methods=['POST'])
+def create_admin_product():
+    """Create a new product (no auth required)"""
+    try:
+        data = request.get_json()
+        app.logger.info(f"Received product data: {data}")
+        
+        # Validate required fields (SKU is now optional)
+        required_fields = ['name', 'price']
+        for field in required_fields:
+            if field not in data or not data[field]:
+                app.logger.error(f"Missing required field: {field}, data: {data}")
+                return jsonify({'error': f'Missing required field: {field}'}), 400
+        
+        # Auto-generate SKU if not provided
+        if not data.get('sku'):
+            # Generate SKU from product name
+            sku_base = data['name'].upper().replace(' ', '-').replace('•', '').replace('/', '-')
+            sku_base = ''.join(c if c.isalnum() or c == '-' else '-' for c in sku_base)
+            sku_base = '-'.join(filter(None, sku_base.split('-')))[:20]  # Limit to 20 chars
+            
+            # Ensure SKU is unique
+            sku = sku_base
+            counter = 1
+            while Product.query.filter_by(sku=sku).first():
+                sku = f"{sku_base}-{counter}"
+                counter += 1
+            data['sku'] = sku
+        else:
+            # Check if provided SKU already exists
+            existing_product = Product.query.filter_by(sku=data['sku']).first()
+            if existing_product:
+                return jsonify({'error': 'Product with this SKU already exists'}), 409
+        
+        # Create slug from name and ensure uniqueness
+        base_slug = data.get('slug', data['name'].lower().replace(' ', '-').replace('•', '').replace('/', '-'))
+        # Remove any special characters and multiple dashes
+        base_slug = ''.join(c if c.isalnum() or c == '-' else '-' for c in base_slug)
+        base_slug = '-'.join(filter(None, base_slug.split('-')))  # Remove multiple dashes
+        
+        slug = base_slug
+        counter = 1
+        # Check if slug exists and increment until we find a unique one
+        while Product.query.filter_by(slug=slug).first():
+            slug = f"{base_slug}-{counter}"
+            counter += 1
+        
+        # Create product
+        product = Product(
+            sku=data['sku'],
+            name=data['name'],
+            slug=slug,
+            description=data.get('description', ''),
+            short_description=data.get('short_description', ''),
+            price=float(data['price']),
+            compare_at_price=float(data.get('compare_at_price')) if data.get('compare_at_price') else None,
+            category_id=int(data['category_id']) if data.get('category_id') else None,
+            stock_quantity=int(data.get('stock_quantity')) if data.get('stock_quantity') else 0,
+            weight=float(data.get('weight')) if data.get('weight') else None,
+            image_url=data.get('image_url', ''),  # Add image_url support
+            is_active=True,
+            is_featured=data.get('is_featured', False),
+            variants=data.get('variants', [])  # Add variants support
+        )
+        
+        db.session.add(product)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Product created successfully',
+            'product': product.to_dict()
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Product creation error: {str(e)}")
+        return jsonify({'error': f'Failed to create product: {str(e)}'}), 500
+
+@app.route('/api/admin/products/<int:product_id>', methods=['PUT'])
+def update_admin_product(product_id):
+    """Update an existing product (no auth required)"""
+    try:
+        product = Product.query.get(product_id)
+        if not product:
+            return jsonify({'error': 'Product not found'}), 404
+        
+        data = request.get_json()
+        
+        # Update fields if provided
+        if 'name' in data:
+            product.name = data['name']
+        if 'description' in data:
+            product.description = data['description']
+        if 'short_description' in data:
+            product.short_description = data['short_description']
+        if 'price' in data:
+            product.price = float(data['price'])
+        if 'compare_at_price' in data:
+            product.compare_at_price = float(data['compare_at_price']) if data['compare_at_price'] else None
+        if 'category_id' in data:
+            product.category_id = int(data['category_id']) if data['category_id'] else None
+        if 'stock_quantity' in data:
+            product.stock_quantity = int(data['stock_quantity'])
+        if 'weight' in data:
+            product.weight = float(data['weight']) if data['weight'] else None
+        if 'image_url' in data:
+            product.image_url = data['image_url']
+        if 'is_active' in data:
+            product.is_active = bool(data['is_active'])
+        if 'is_featured' in data:
+            product.is_featured = bool(data['is_featured'])
+        if 'variants' in data:
+            product.variants = data['variants']  # Update variants
+        
+        product.updated_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Product updated successfully',
+            'product': product.to_dict()
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Product update error: {str(e)}")
+        return jsonify({'error': f'Failed to update product: {str(e)}'}), 500
+
+@app.route('/api/admin/products/<int:product_id>', methods=['DELETE'])
+def delete_admin_product(product_id):
+    """Delete a product (no auth required)"""
+    try:
+        logger.info(f"DELETE request for product {product_id}")
+        
+        product = Product.query.get(product_id)
+        if not product:
+            logger.warning(f"Product {product_id} not found")
+            return jsonify({'error': 'Product not found'}), 404
+        
+        # Soft delete - just mark as inactive
+        product.is_active = False
+        db.session.commit()
+        
+        logger.info(f"Product {product_id} ({product.name}) successfully deleted (soft delete)")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Product deleted successfully'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Product deletion error: {str(e)}")
+        return jsonify({'error': f'Failed to delete product: {str(e)}'}), 500
+
+@app.route('/api/admin/products/<int:product_id>/stock', methods=['PUT'])
+def adjust_product_stock(product_id):
+    """Adjust product stock quantity (admin only)"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        product = Product.query.get(product_id)
+        if not product:
+            return jsonify({'error': 'Product not found'}), 404
+        
+        data = request.get_json()
+        
+        if 'stock_quantity' not in data:
+            return jsonify({'error': 'stock_quantity is required'}), 400
+        
+        new_quantity = int(data['stock_quantity'])
+        if new_quantity < 0:
+            return jsonify({'error': 'Stock quantity cannot be negative'}), 400
+        
+        old_quantity = product.stock_quantity
+        product.stock_quantity = new_quantity
+        product.updated_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Stock adjusted from {old_quantity} to {new_quantity}',
+            'product': product.to_dict()
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Stock adjustment error: {str(e)}")
+        return jsonify({'error': f'Failed to adjust stock: {str(e)}'}), 500
+
+@app.route('/api/admin/categories', methods=['POST'])
+def create_admin_category():
+    """Create a new category (admin only)"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        data = request.get_json()
+        
+        if 'name' not in data or not data['name']:
+            return jsonify({'error': 'Category name is required'}), 400
+        
+        # Create slug from name
+        slug = data.get('slug', data['name'].lower().replace(' ', '-'))
+        
+        # Check if slug already exists
+        existing_category = Category.query.filter_by(slug=slug).first()
+        if existing_category:
+            return jsonify({'error': 'Category with this name already exists'}), 409
+        
+        # Create category
+        category = Category(
+            name=data['name'],
+            slug=slug,
+            description=data.get('description', ''),
+            is_active=data.get('is_active', True),
+            sort_order=data.get('sort_order', 0)
+        )
+        
+        db.session.add(category)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Category created successfully',
+            'category': category.to_dict()
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Category creation error: {str(e)}")
+        return jsonify({'error': f'Failed to create category: {str(e)}'}), 500
+
+@app.route('/api/admin/categories/<int:category_id>', methods=['PUT'])
+def update_admin_category(category_id):
+    """Update an existing category (admin only)"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        category = Category.query.get(category_id)
+        if not category:
+            return jsonify({'error': 'Category not found'}), 404
+        
+        data = request.get_json()
+        
+        # Update fields if provided
+        if 'name' in data:
+            category.name = data['name']
+        if 'description' in data:
+            category.description = data['description']
+        if 'is_active' in data:
+            category.is_active = bool(data['is_active'])
+        if 'sort_order' in data:
+            category.sort_order = int(data['sort_order'])
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Category updated successfully',
+            'category': category.to_dict()
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Category update error: {str(e)}")
+        return jsonify({'error': f'Failed to update category: {str(e)}'}), 500
+
+@app.route('/api/admin/categories/<int:category_id>', methods=['DELETE'])
+def delete_admin_category(category_id):
+    """Delete a category (admin only)"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        category = Category.query.get(category_id)
+        if not category:
+            return jsonify({'error': 'Category not found'}), 404
+        
+        # Check if category has products
+        product_count = Product.query.filter_by(category_id=category_id, is_active=True).count()
+        if product_count > 0:
+            return jsonify({'error': f'Cannot delete category with {product_count} active products'}), 400
+        
+        # Soft delete - just mark as inactive
+        category.is_active = False
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Category deleted successfully'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Category deletion error: {str(e)}")
+        return jsonify({'error': f'Failed to delete category: {str(e)}'}), 500
+
+# -----------------------------------------------------------------------------
+# Newsletter Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/newsletter/subscribe', methods=['POST'])
+def subscribe_newsletter():
+    """Subscribe to newsletter"""
+    try:
+        data = request.get_json()
+        email = data.get('email')
+        
+        if not email:
+            return jsonify({'error': 'Email is required'}), 400
+        
+        # Basic email validation
+        import re
+        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}₹'
+        if not re.match(email_pattern, email):
+            return jsonify({'error': 'Invalid email format'}), 400
+        
+        # Check if already subscribed (in a real app, you'd have a Newsletter model)
+        # For now, just return success
+        
+        logger.info(f"Newsletter subscription: {email}")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Successfully subscribed to newsletter!'
+        })
+        
+    except Exception as e:
+        logger.error(f"Newsletter subscription error: {str(e)}")
+        return jsonify({'error': 'Subscription failed'}), 500
+
+# =============================================================================
+# DATABASE INITIALIZATION AND SAMPLE DATA
+# =============================================================================
+
+def init_sample_data():
+    """Initialize database with sample data"""
+    
+    # Create categories
+    categories_data = [
+        {
+            'name': 'Wildflower Honey',
+            'slug': 'wildflower-honey',
+            'description': 'Pure wildflower honey from alpine meadows',
+            'sort_order': 1
+        },
+        {
+            'name': 'Single Blossom',
+            'slug': 'single-blossom',
+            'description': 'Honey from specific flower sources',
+            'sort_order': 2
+        },
+        {
+            'name': 'Raw Honey',
+            'slug': 'raw-honey',
+            'description': 'Unprocessed, pure raw honey',
+            'sort_order': 3
+        }
+    ]
+    
+    categories = {}
+    for cat_data in categories_data:
+        category = Category.query.filter_by(slug=cat_data['slug']).first()
+        if not category:
+            category = Category(**cat_data)
+            db.session.add(category)
+            db.session.flush()
+        categories[cat_data['slug']] = category
+    
+    # Create products
+    products_data = [
+        {
+            'sku': 'wildflower-500g',
+            'name': 'Wildflower Honey',
+            'slug': 'wildflower-honey-500g',
+            'description': 'Pure, raw wildflower honey harvested from high-altitude alpine meadows. This golden treasure captures the essence of mountain wildflowers in every drop.',
+            'short_description': 'Pure wildflower honey from alpine meadows.',
+            'price': 64.99,
+            'compare_at_price': 74.99,
+            'weight': 500,
+            'category': categories['wildflower-honey'],
+            'stock_quantity': 50,
+            'is_featured': True,
+            'floral_notes': ['Lavender', 'Clover', 'Dandelion', 'hill herbs'],
+            'harvest_location': 'Alpine Meadows, Colorado',
+            'harvest_altitude': 2500,
+            'harvest_season': 'Summer',
+            'certifications': ['Raw', 'Organic', 'Non-GMO'],
+            'nutritional_info': {
+                'calories_per_100g': 304,
+                'carbohydrates': 82.4,
+                'sugars': 82.1,
+                'protein': 0.3,
+                'fat': 0
+            }
+        },
+        {
+            'sku': 'alpine-squeeze-12oz',
+            'name': 'Alpine Squeeze',
+            'slug': 'alpine-squeeze-12oz',
+            'description': 'Convenient squeeze bottle of our premium alpine honey. Perfect for tea, toast, and cooking.',
+            'short_description': 'Convenient squeeze bottle honey.',
+            'price': 24.99,
+            'weight': 340,
+            'volume': 355,
+            'category': categories['wildflower-honey'],
+            'stock_quantity': 75,
+            'floral_notes': ['Mountain flowers', 'Herbs'],
+            'harvest_location': 'Rocky Mountains',
+            'harvest_altitude': 2000,
+            'harvest_season': 'Late Summer',
+            'certifications': ['Raw', 'Pure']
+        },
+        {
+            'sku': 'clover-blossom-16oz',
+            'name': 'Clover Blossom Honey',
+            'slug': 'clover-blossom-honey-16oz',
+            'description': 'Single-source clover blossom honey with a mild, sweet flavor profile. Perfect for everyday use.',
+            'short_description': 'Mild, sweet clover honey.',
+            'price': 34.99,
+            'weight': 454,
+            'category': categories['single-blossom'],
+            'stock_quantity': 60,
+            'floral_notes': ['Clover', 'Sweet grass'],
+            'harvest_location': 'Prairie Meadows',
+            'harvest_season': 'Spring',
+            'certifications': ['Pure', 'Filtered']
+        },
+        {
+            'sku': 'lavender-honey-8oz',
+            'name': 'Lavender Honey',
+            'slug': 'lavender-honey-8oz',
+            'description': 'Delicate lavender honey with floral notes and calming properties. A gourmet treat.',
+            'short_description': 'Delicate lavender honey.',
+            'price': 42.99,
+            'weight': 227,
+            'category': categories['single-blossom'],
+            'stock_quantity': 30,
+            'is_featured': True,
+            'floral_notes': ['Lavender', 'Herbs', 'Floral'],
+            'harvest_location': 'Lavender Fields, Provence',
+            'harvest_season': 'Mid Summer',
+            'certifications': ['Raw', 'Organic', 'Artisanal']
+        },
+        {
+            'sku': 'raw-honeycomb-12oz',
+            'name': 'Raw Honeycomb',
+            'slug': 'raw-honeycomb-12oz',
+            'description': 'Pure honeycomb straight from the hive. Includes natural beeswax for the complete honey experience.',
+            'short_description': 'Pure honeycomb with natural beeswax.',
+            'price': 89.99,
+            'weight': 340,
+            'category': categories['raw-honey'],
+            'stock_quantity': 20,
+            'is_featured': True,
+            'floral_notes': ['Pure honey', 'Beeswax', 'Natural'],
+            'harvest_location': 'Mountain Apiaries',
+            'harvest_season': 'Late Summer',
+            'certifications': ['Raw', 'Unfiltered', 'Natural']
+        }
+    ]
+    
+    for prod_data in products_data:
+        product = Product.query.filter_by(sku=prod_data['sku']).first()
+        if not product:
+            category = prod_data.pop('category')
+            product = Product(**prod_data, category_id=category.id)
+            db.session.add(product)
+    
+    # Create sample blog posts
+    blog_posts_data = [
+        {
+            'title': 'The Art of Beekeeping in Alpine Meadows',
+            'slug': 'art-of-beekeeping-alpine-meadows',
+            'excerpt': 'Discover the ancient craft of mountain beekeeping and how altitude affects honey quality.',
+            'content': 'Beekeeping in alpine environments presents unique challenges and rewards...',
+            'author': 'Sarah Mountain',
+            'tags': ['beekeeping', 'alpine', 'craft'],
+            'is_published': True,
+            'published_at': datetime.utcnow() - timedelta(days=7)
+        },
+        {
+            'title': 'Understanding Honey Crystallization',
+            'slug': 'understanding-honey-crystallization',
+            'excerpt': 'Why does honey crystallize and what does it mean for quality?',
+            'content': 'Honey crystallization is a natural process that occurs when...',
+            'author': 'Dr. Bee Expert',
+            'tags': ['honey', 'science', 'education'],
+            'is_published': True,
+            'published_at': datetime.utcnow() - timedelta(days=14)
+        },
+        {
+            'title': 'Seasonal Floral Notes in Mountain Honey',
+            'slug': 'seasonal-floral-notes-mountain-honey',
+            'excerpt': 'How different seasons create unique flavor profiles in our honey.',
+            'content': 'The changing seasons in mountain meadows create a symphony of flavors...',
+            'author': 'Maria Flores',
+            'tags': ['flavors', 'seasons', 'tasting'],
+            'is_published': True,
+            'published_at': datetime.utcnow() - timedelta(days=21)
+        }
+    ]
+    
+    for post_data in blog_posts_data:
+        blog_post = BlogPost.query.filter_by(slug=post_data['slug']).first()
+        if not blog_post:
+            blog_post = BlogPost(**post_data)
+            db.session.add(blog_post)
+    
+    # Create sample promo codes
+    promo_codes_data = [
+        {
+            'code': 'WELCOME10',
+            'description': '10% off your first order',
+            'discount_type': 'percentage',
+            'discount_value': 10.0,
+            'minimum_order_amount': 25.0,
+            'usage_limit': 100,
+            'valid_until': datetime.utcnow() + timedelta(days=30)
+        },
+        {
+            'code': 'FREESHIP',
+            'description': 'Free shipping on orders over ₹50',
+            'discount_type': 'fixed',
+            'discount_value': 5.99,
+            'minimum_order_amount': 50.0,
+            'usage_limit': 1000,
+            'valid_until': datetime.utcnow() + timedelta(days=60)
+        }
+    ]
+    
+    for promo_data in promo_codes_data:
+        promo = PromoCode.query.filter_by(code=promo_data['code']).first()
+        if not promo:
+            promo = PromoCode(**promo_data)
+            db.session.add(promo)
+    
+    # Create a default user for reviews
+    default_user = User.query.filter_by(email='customer@example.com').first()
+    if not default_user:
+        default_user = User(
+            email='customer@example.com',
+            first_name='Alpine',
+            last_name='Customer'
+        )
+        default_user.set_password('password123')
+        db.session.add(default_user)
+    
+    db.session.commit()
+    logger.info("Sample data initialized successfully")
+
+# =============================================================================
+# APPLICATION INITIALIZATION
+# =============================================================================
+
+def create_tables():
+    """Create database tables and sample data"""
+    db.create_all()
+    init_sample_data()
+
+# =============================================================================
+# STATIC FILE ROUTES - Serve frontend HTML files
+# =============================================================================
+
+@app.route('/static/<path:filename>')
+def serve_static_files(filename):
+    """Serve static files from the main project directory"""
+    try:
+        return send_from_directory('..', filename)
+    except Exception as e:
+        logger.error(f"Error serving static file {filename}: {str(e)}")
+        return jsonify({'error': 'File not found'}), 404
+
+@app.route('/landingPage.html')
+def serve_landing_page():
+    """Serve the landing page"""
+    try:
+        return send_from_directory('..', 'landingPage.html')
+    except Exception as e:
+        logger.error(f"Error serving landing page: {str(e)}")
+        return jsonify({'error': 'Landing page not found'}), 404
+
+@app.route('/aboutUs.html')
+def serve_about_page():
+    """Serve the about us page"""
+    try:
+        return send_from_directory('..', 'aboutUs.html')
+    except Exception as e:
+        logger.error(f"Error serving about page: {str(e)}")
+        return jsonify({'error': 'About page not found'}), 404
+
+@app.route('/contactUs.html')
+def serve_contact_page():
+    """Serve the contact us page"""
+    try:
+        return send_from_directory('..', 'contactUs.html')
+    except Exception as e:
+        logger.error(f"Error serving contact page: {str(e)}")
+        return jsonify({'error': 'Contact page not found'}), 404
+
+@app.route('/Product_Listing_Page.html')
+def serve_products_page():
+    """Serve the products listing page"""
+    try:
+        return send_from_directory('..', 'Product_Listing_Page.html')
+    except Exception as e:
+        logger.error(f"Error serving products page: {str(e)}")
+        return jsonify({'error': 'Products page not found'}), 404
+
+@app.route('/Product_Detail_Page.html')
+def serve_product_detail_page():
+    """Serve the product detail page"""
+    try:
+        return send_from_directory('..', 'Product_Detail_Page.html')
+    except Exception as e:
+        logger.error(f"Error serving product detail page: {str(e)}")
+        return jsonify({'error': 'Product detail page not found'}), 404
+
+@app.route('/cart.html')
+def serve_cart_page_new():
+    """Serve the new shopping cart page"""
+    try:
+        return send_from_directory('..', 'cart.html')
+    except Exception as e:
+        logger.error(f"Error serving cart page: {str(e)}")
+        return jsonify({'error': 'Cart page not found'}), 404
+
+@app.route('/honeyCart.html')
+def serve_cart_page():
+    """Serve the shopping cart page (legacy)"""
+    try:
+        return send_from_directory('..', 'honeyCart.html')
+    except Exception as e:
+        logger.error(f"Error serving cart page: {str(e)}")
+        return jsonify({'error': 'Cart page not found'}), 404
+
+@app.route('/honeyBlog.html')
+def serve_blog_page():
+    """Serve the blog page"""
+    try:
+        return send_from_directory('..', 'honeyBlog.html')
+    except Exception as e:
+        logger.error(f"Error serving blog page: {str(e)}")
+        return jsonify({'error': 'Blog page not found'}), 404
+
+@app.route('/frontend-integration.js')
+def serve_frontend_js():
+    """Serve the frontend integration JavaScript"""
+    try:
+        return send_from_directory('..', 'frontend-integration.js')
+    except Exception as e:
+        logger.error(f"Error serving frontend JS: {str(e)}")
+        return jsonify({'error': 'Frontend JS not found'}), 404
+
+# Serve images and other assets
+@app.route('/Logo.png')
+def serve_logo():
+    """Serve the logo image"""
+    try:
+        return send_from_directory('..', 'Logo.png')
+    except Exception as e:
+        logger.error(f"Error serving logo: {str(e)}")
+        return jsonify({'error': 'Logo not found'}), 404
+
+# Catch-all route should be LAST
+@app.route('/<path:filename>')
+def serve_project_files(filename):
+    """Catch-all route to serve any file from the project directory"""
+    try:
+        # Only serve safe file types
+        safe_extensions = ['.html', '.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.txt']
+        if any(filename.lower().endswith(ext) for ext in safe_extensions):
+            return send_from_directory('..', filename)
+        else:
+            return jsonify({'error': 'File type not allowed'}), 403
+    except Exception as e:
+        logger.error(f"Error serving file {filename}: {str(e)}")
+        return jsonify({'error': 'File not found'}), 404
+
+# =============================================================================
+# APPLICATION STARTUP
+# =============================================================================
+
+if __name__ == '__main__':
+    # Create database tables
+    with app.app_context():
+        db.create_all()
+        init_sample_data()
+    
+    # Run the application
+    port = int(os.environ.get('PORT', 5000))
+    debug = os.environ.get('FLASK_ENV') == 'development'
+    
+    logger.info(f"Starting Alpine Gold Honey Backend on port {port}")
+    app.run(host='0.0.0.0', port=port, debug=debug)

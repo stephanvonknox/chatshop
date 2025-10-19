@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Ecomom Original Honey - Pure Wild Forest Honey</title>
+    <link rel="icon" type="image/png" href="Logo.png" sizes="64x64">
+    <link rel="apple-touch-icon" href="Logo.png" sizes="64x64">
+    <meta name="description" content="Pure wild honey from tribal communities - A mother's promise of health and purity, collected from forest cliffs.">
+    
+    <!-- Elfsight Google Reviews Widget Script -->
+    <script src="https://elfsightcdn.com/platform.js" async></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --honey-gold: #d4a574;
+            --honey-amber: #b8860b;
+            --honey-dark: #8b6914;
+            --forest-green: #2d5016;
+            --forest-light: #4a7c59;
+            --mountain-blue: #87ceeb;
+            --cream: #fef9e7;
+            --brown: #8b4513;
+            --white: #ffffff;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            overflow-x: hidden;
+            background: var(--cream);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 12px; }
+        ::-webkit-scrollbar-track { background: var(--cream); }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(to bottom, var(--honey-gold), var(--honey-amber));
+            border-radius: 6px;
+        }
+
+        /* Header */
+        header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(254, 249, 231, 0.95);
+            backdrop-filter: blur(15px);
+            z-index: 1000;
+            padding: 1rem 0;
+            transition: all 0.3s ease;
+            border-bottom: 1px solid rgba(212, 165, 116, 0.2);
+        }
+        .header-scrolled {
+            background: rgba(254, 249, 231, 0.5);
+            box-shadow: 0 4px 20px rgba(212, 165, 116, 0.15);
+        }
+        nav {
+            display: flex; justify-content: space-between; align-items: center;
+            max-width: 1400px; margin: 0 auto; padding: 0 2rem;
+            
+        }
+        .logo {
+            display: flex; align-items: center; gap: 0.5rem;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem; font-weight: 700; color: var(--honey-dark);
+            text-decoration: none;
+        }
+        .logo img {
+            width: 20rem; height: 5rem; animation: honeyDrip 4s ease-in-out infinite;
+            object-fit: contain;
+        }
+        .nav-links { display: flex; list-style: none; gap: 2rem; }
+        .nav-links a {
+            color: var(--forest-green); text-decoration: none; font-weight: 500;
+            transition: all 0.3s ease; position: relative;
+        }
+        .nav-links a:hover { color: var(--honey-amber); transform: translateY(-2px); }
+        .nav-links a::after {
+            content: ''; position: absolute; width: 0; height: 2px; bottom: -5px; left: 0;
+            background: linear-gradient(to right, var(--honey-gold), var(--honey-amber));
+            transition: width 0.3s ease;
+        }
+        .nav-links a:hover::after { width: 100%; }
+        .cta-btn {
+            background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+            color: white; padding: 0.75rem 2rem; border: none; border-radius: 50px;
+            font-weight: 600; cursor: pointer; transition: all 0.3s ease; text-decoration: none; display: inline-block;
+            box-shadow: 0 4px 15px rgba(212, 165, 116, 0.3);
+        }
+        .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(212, 165, 116, 0.4); }
+
+        /* Hero */
+        .hero {
+            min-height: 100vh; display: flex; align-items: center; position: relative;
+            background: linear-gradient(135deg, var(--cream) 0%, #f5f0e1 100%); overflow: hidden;
+          margin-top: -150px;
+        }
+        .mountain-bg {
+            position: absolute; bottom: 0; left: 0; right: 0; height: 60%;
+            background: linear-gradient(to top, var(--forest-green) 0%, var(--forest-light) 40%, var(--mountain-blue) 100%);
+            clip-path: polygon(0 100%, 15% 70%, 35% 85%, 50% 60%, 70% 75%, 85% 50%, 100% 80%, 100% 100%);
+            opacity: 0.1;
+        }
+        .floating-elements {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; overflow: hidden;
+        }
+        .bee { position: absolute; font-size: 2rem; animation: flyAround 15s linear infinite; z-index: 3; }
+        .bee:nth-child(1) { animation-delay: 0s; }
+        .bee:nth-child(2) { animation-delay: 5s; }
+        .bee:nth-child(3) { animation-delay: 10s; }
+        .flower { position: absolute; font-size: 1.5rem; animation: sway 4s ease-in-out infinite; }
+        .butterfly { position: absolute; font-size: 1.8rem; animation: butterflyFloat 12s ease-in-out infinite; }
+        .leaf { position: absolute; font-size: 1.2rem; animation: leafFall 8s linear infinite; opacity: 0.7; }
+        .cloud { position: absolute; font-size: 2.5rem; animation: cloudDrift 20s linear infinite; opacity: 0.6; }
+        .honeycomb-bg {
+            position: absolute; width: 200px; height: 200px;
+            background: url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="honeycomb-pattern" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><polygon points="10,0 20,5.77 20,14.23 10,20 0,14.23 0,5.77" fill="none" stroke="rgba(212,165,116,0.3)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23honeycomb-pattern)"/></svg>');
+            animation: rotate 30s linear infinite;
+        }
+        .pollen { position: absolute; width: 4px; height: 4px; background: var(--honey-gold); border-radius: 50%; animation: pollenFloat 6s ease-in-out infinite; }
+
+        .hero-content {
+            max-width: 1400px; margin: 0 auto; padding: 0 2rem;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; z-index: 2; position: relative;
+        }
+        .hero-text h1 {
+            font-family: 'Playfair Display', serif; font-size: 4.5rem; font-weight: 800; color: var(--forest-green);
+            margin-bottom: 1.5rem; line-height: 1.1; opacity: 0; animation: fadeInUp 1s ease 0.2s forwards;
+        }
+        .hero-text .honey-text {
+            background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .hero-text p { font-size: 1.3rem; color: var(--forest-light); margin-bottom: 2.5rem; opacity: 0; animation: fadeInUp 1s ease 0.4s forwards; }
+        .hero-buttons { display: flex; gap: 1.5rem; opacity: 0; animation: fadeInUp 1s ease 0.6s forwards; }
+        .btn-secondary {
+            background: transparent; color: var(--forest-green); padding: 0.75rem 2rem; border: 2px solid var(--honey-gold);
+            border-radius: 50px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; text-decoration: none; display: inline-block;
+        }
+        .btn-secondary:hover { background: var(--honey-gold); color: white; transform: translateY(-2px); }
+
+        /* Honey Jar */
+        .honey-jar-container { position: relative; height: 600px; display: flex; justify-content: center; align-items: center; opacity: 0; animation: fadeInUp 1s ease 0.8s forwards; margin-top: -50px; }
+        .honey-jars { 
+            position: relative; 
+            display: flex; 
+            gap: 1rem; 
+            justify-content: center; 
+            align-items: flex-end; 
+            height: 100%; 
+        }
+        .honey-jar { 
+            width: 250px; 
+            height: 350px; 
+            position: relative; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            z-index: 2; 
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(212,165,116,0.3);
+        }
+        .honey-jar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: all 0.3s ease;
+        }
+        .honey-jar:first-child { 
+            transform: translateY(20px) rotate(-5deg); 
+            z-index: 1; 
+            animation-delay: 0.1s; 
+        }
+        .honey-jar:last-child { 
+            transform: translateY(0) rotate(3deg); 
+            z-index: 2; 
+            animation-delay: 0.2s; 
+        }
+        .honey-jar:hover { transform: scale(1.05) rotate(0deg) !important; }
+        .honey-jar:hover img { filter: brightness(1.1) saturate(1.2); }
+        .honey-particle { position: absolute; width: 8px; height: 8px; background: var(--honey-gold); border-radius: 50%; pointer-events: none; animation: float 3s ease-in-out infinite; }
+
+        /* Sections Basics */
+        .products { padding: 8rem 0; background: var(--white); position: relative; }
+        .products::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 100px;
+            background: linear-gradient(to bottom, var(--cream), var(--white));
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 2rem; }
+        .section-header { text-align: center; margin-bottom: 4rem; }
+        .section-header h2 {
+            font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 700; color: var(--forest-green); margin-bottom: 1rem;
+        }
+        .section-header p { font-size: 1.2rem; color: var(--forest-light); max-width: 600px; margin: 0 auto; }
+
+        /* Our Wild Honey grid */
+        .products-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; }
+        .product-card {
+            background: var(--cream); border-radius: 20px; padding: 2rem; text-align: center;
+            transition: all 0.3s ease; position: relative; overflow: hidden; cursor: pointer; border: 2px solid transparent;
+        }
+        .product-card::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(212,165,116,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+        .product-card:hover::before { left: 100%; }
+        .product-card:hover { transform: translateY(-10px) rotate(1deg); border-color: var(--honey-gold); box-shadow: 0 20px 40px rgba(212,165,116,0.2); }
+        .product-image { font-size: 4rem; margin-bottom: 1.5rem; animation: bounce 2s ease-in-out infinite; }
+        .product-card h3 { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--forest-green); margin-bottom: 1rem; }
+        .product-card p { color: var(--forest-light); margin-bottom: 1.5rem; line-height: 1.6; }
+        .price { font-size: 1.5rem; font-weight: 700; color: var(--honey-amber); margin-bottom: 1.5rem; }
+        .product-btn {
+            background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+            color: white; padding: 0.75rem 2rem; border: none; border-radius: 50px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; width: 100%;
+        }
+        .product-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(212,165,116,0.4); }
+
+        /* Story */
+        .story {
+            padding: 8rem 0; background: linear-gradient(135deg, var(--forest-green) 0%, var(--forest-light) 100%); color: white; position: relative; overflow: hidden;
+        }
+        .story::before {
+            content: ''; position: absolute; inset: 0;
+            background: url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="honeycomb" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><polygon points="5,0 10,2.5 10,7.5 5,10 0,7.5 0,2.5" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23honeycomb)"/></svg>') no-repeat center/cover;
+            opacity: 0.3;
+        }
+        .story-content { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; z-index: 1; position: relative; }
+        .story-text h2 { font-family: 'Playfair Display', serif; font-size: 3rem; margin-bottom: 2rem; }
+        .story-text p { font-size: 1.1rem; line-height: 1.8; margin-bottom: 1.5rem; opacity: 0.9; }
+        
+
+        /* Testimonials */
+        .testimonials { padding: 8rem 0; background: var(--cream); }
+        .testimonials-slider { position: relative; max-width: 800px; margin: 0 auto; overflow: hidden; border-radius: 20px; }
+        .testimonial {
+            background: white; padding: 3rem; text-align: center; border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: none; animation: slideIn 0.5s ease;
+        }
+        .testimonial.active { display: block; }
+        .testimonial-avatar {
+            width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 1.5rem;
+            background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+            display: flex; align-items: center; justify-content: center; font-size: 2rem;
+        }
+        .testimonial-text { font-style: italic; font-size: 1.2rem; color: var(--forest-light); margin-bottom: 1.5rem; line-height: 1.6; }
+        .testimonial-author { font-weight: 600; color: var(--forest-green); }
+        .testimonial-controls { display: flex; justify-content: center; gap: 1rem; margin-top: 2rem; }
+        .testimonial-dot {
+            width: 12px; height: 12px; border-radius: 50%; background: var(--honey-gold);
+            cursor: pointer; transition: all 0.3s ease; opacity: 0.5;
+        }
+        .testimonial-dot.active { opacity: 1; transform: scale(1.2); }
+        .story-visual { 
+        position: relative; 
+        height: 500px; 
+        overflow: hidden; 
+        border-radius: 20px; /* Optional: Soft edges for image */
+        }
+        .story-visual img {
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+            display: block; 
+            filter: brightness(0.8) saturate(1.1); /* Optional: Honey-themed tint (darker, warmer) */
+        }
+      
+        /* Featured Reviews (cards) */
+        .reviews-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem;
+        }
+        .review-card {
+            background: #fff; border-radius: 16px; padding: 1.5rem; box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+        }
+        .review-stars { color: var(--honey-amber); margin-bottom: 0.75rem; }
+        .reviewer { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+        .reviewer-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--cream); }
+        .reviewer-name { font-weight: 600; }
+        .reviewer-location { font-size: 0.9rem; color: var(--forest-light); }
+
+        /* Bee Journey */
+        .journey-steps {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-top: 2rem;
+        }
+        .journey-step {
+            background: #fff; border-radius: 16px; padding: 1.25rem; box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            border: 2px solid transparent; transition: 0.3s ease;
+        }
+        .journey-step:hover { border-color: var(--honey-gold); transform: translateY(-6px); }
+        .step-number {
+            width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+            color: #fff; display: grid; place-items: center; font-weight: 700; margin-bottom: 0.75rem;
+        }
+        .step-content h4 { font-family: 'Playfair Display', serif; color: var(--forest-green); margin-bottom: 0.25rem; }
+        .step-icon { font-size: 1.5rem; margin-bottom: 0.25rem; }
+
+        /* Interactive Process */
+        .process-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1.25rem;                      /* (optional) slightly tighter gap */
+            flex-wrap: nowrap;                 /* ← keep everything on one line */
+            overflow-x: auto;                  /* ← allow horizontal scroll on small screens */
+            -webkit-overflow-scrolling: touch; /* smooth scroll on iOS */
+            background: white;
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        /* Make both steps and arrows stay on one line and not grow/shrink */
+        .process-step,
+        .process-arrow {
+            flex: 0 0 auto;                    /* ← no grow/shrink, keep natural width */
+        }
+
+        .process-step {
+            text-align: center;
+            padding: 2rem;
+            border-radius: 15px;
+            background: var(--cream);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+            min-width: 200px;                  /* keep if you like the size */
+        }
+        .process-step:hover, .process-step.active {
+            transform: translateY(-10px); border-color: var(--honey-gold); box-shadow: 0 15px 30px rgba(212,165,116,0.3);
+        }
+        .process-arrow { font-size: 2rem; color: var(--honey-gold); animation: pulse 2s ease-in-out infinite; }
+
+        /* Benefits */
+        .benefit-item { text-align: center; padding: 1.5rem; background: white; border-radius: 15px; transition: all 0.3s ease; cursor: pointer; }
+        .benefit-item:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(212,165,116,0.2); }
+        .benefit-icon { font-size: 2.5rem; margin-bottom: 1rem; animation: float 3s ease-in-out infinite; }
+        .benefit-item h4 { font-family: 'Playfair Display', serif; color: var(--forest-green); margin-bottom: 0.5rem; }
+        .benefit-item p { color: var(--forest-light); font-size: 0.9rem; }
+
+        /* Hero Stats */
+        .hero-stats { display: flex; gap: 2rem; margin: 2rem 0; opacity: 0; animation: fadeInUp 1s ease 0.5s forwards; }
+        .stat-item { text-align: center; padding: 1rem; background: rgba(255,255,255,0.9); border-radius: 15px; backdrop-filter: blur(10px); transition: all 0.3s ease; cursor: pointer; }
+        .stat-item:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(212,165,116,0.3); }
+        .stat-number { font-size: 1.8rem; font-weight: 700; color: var(--honey-amber); font-family: 'Playfair Display', serif; }
+        .stat-label { font-size: 0.9rem; color: var(--forest-green); font-weight: 500; }
+
+        /* Trust Badges */
+        .trust-badges { display: flex; gap: 1rem; margin-top: 2rem; opacity: 0; animation: fadeInUp 1s ease 0.7s forwards; flex-wrap: wrap; }
+        .badge { background: var(--forest-green); color: white; padding: 0.5rem 1rem; border-radius: 25px; font-size: 0.9rem; font-weight: 500; animation: badge-float 3s ease-in-out infinite; }
+        .badge:nth-child(2) { animation-delay: 1s; }
+        .badge:nth-child(3) { animation-delay: 2s; }
+
+        /* Flavor Wheel */
+        .flavor-wheel {
+            position: absolute; bottom: -50px; right: -50px; width: 200px; height: 200px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(212,165,116,0.1), transparent);
+            border: 2px solid rgba(212,165,116,0.3); animation: rotate 20s linear infinite; cursor: pointer;
+        }
+        .wheel-center {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 60px; height: 60px; background: var(--honey-gold); border-radius: 50%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; font-size: 0.7rem; font-weight: 600;
+            animation: rotate 20s linear infinite reverse; text-align: center; padding: 6px;
+        }
+        .wheel-icon { font-size: 1.2rem; margin-bottom: 0.2rem; }
+        .flavor-segment {
+            position: absolute; top: 10px; left: 50%; transform-origin: 0 90px; width: 60px; text-align: center; font-size: 0.8rem; font-weight: 600;
+            color: var(--forest-green); background: rgba(255,255,255,0.8); padding: 0.3rem; border-radius: 10px; transition: all 0.3s ease;
+        }
+        .flavor-segment:hover { background: var(--honey-gold); color: white; transform: scale(1.1); }
+
+        /* Recipes */
+        .recipes-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem;
+        }
+        .recipe-card {
+            background: var(--cream); border-radius: 16px; padding: 1.5rem; text-align: center; border: 1px solid rgba(212,165,116,0.25);
+            transition: 0.3s ease;
+        }
+        .recipe-card:hover { transform: translateY(-6px); box-shadow: 0 10px 24px rgba(212,165,116,0.25); }
+        .recipe-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+        .recipe-btn {
+            margin-top: 0.75rem; padding: 0.6rem 1rem; border: none; border-radius: 999px; cursor: pointer;
+            background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber)); color: #fff; font-weight: 600;
+        }
+
+        /* Footer */
+        footer { padding: 4rem 0 2rem; background: var(--forest-green); color: white; }
+        .footer-content { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 3rem; margin-bottom: 2rem; }
+        .footer-logo { display: flex; align-items: center; gap: 0.5rem; font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; }
+        .footer-desc { opacity: 0.9; line-height: 1.6; }
+        .footer-section h4 { font-weight: 600; margin-bottom: 1rem; }
+        .footer-links { list-style: none; }
+        .footer-links li { margin-bottom: 0.5rem; }
+        .footer-links a { color: rgba(255,255,255,0.9); text-decoration: none; transition: color 0.3s ease; }
+        .footer-links a:hover { color: var(--honey-gold); }
+        .newsletter {
+            display: grid; gap: 0.75rem;
+        }
+        .newsletter input {
+            padding: 0.7rem 1rem; border-radius: 999px; border: none; outline: none;
+        }
+        .newsletter button {
+            border: none; border-radius: 999px; padding: 0.7rem 1rem; cursor: pointer; font-weight: 600;
+            background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber)); color: #fff;
+        }
+        .footer-bottom { text-align: center; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.2); opacity: 0.8; }
+        
+        /* Fixed Call + WhatsApp buttons (left-bottom) */
+        .fixed-contacts {
+        position: fixed;
+        left: 1rem;
+        bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+        display: flex;
+        gap: 0.6rem;
+        z-index: 9999; /* above everything */
+        }
+
+        .fixed-contacts a {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+        box-shadow: 0 8px 20px rgba(212,165,116,0.25);
+        border: none;
+        transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+        .fixed-contacts a:hover {
+        transform: translateY(-3px) scale(1.05);
+        box-shadow: 0 12px 28px rgba(212,165,116,0.35);
+        }
+
+        .fixed-contacts svg {
+            fill: #fff; /* icons white to pop on honey gradient */
+        }
+
+        /* Brand tints */
+        .fixed-contacts .btn-call svg { fill: #0a84ff; }      /* iOS blue-ish dialer tint */
+        .fixed-contacts .btn-wa   svg { fill: #25D366; }      /* WhatsApp green */
+
+        @media (pointer: coarse) {
+        .fixed-contacts a { width: 58px; height: 58px; }     /* a bit larger on touch */
+        }
+
+	/* Fixed Call + WhatsApp buttons (left-bottom) */
+        @media (max-width: 1200px) {
+            .products-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 900px) {
+            .products-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 600px) {
+            .products-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Animations */
+        @keyframes fadeInUp { from { opacity:0; transform: translateY(30px);} to{ opacity:1; transform: translateY(0);} }
+        @keyframes honeyDrip { 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(5px);} }
+        @keyframes flyAround {
+            0% { transform: translate(0,0) rotate(0deg); }
+            25% { transform: translate(200px,-100px) rotate(90deg); }
+            50% { transform: translate(400px,50px) rotate(180deg); }
+            75% { transform: translate(200px,150px) rotate(270deg); }
+            100% { transform: translate(0,0) rotate(360deg); }
+        }
+        @keyframes sway { 0%,100%{ transform: rotate(-5deg);} 50%{ transform: rotate(5deg);} }
+        @keyframes float { 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(-10px);} }
+        @keyframes bounce { 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(-10px);} }
+       
+        @keyframes butterflyFloat {
+            0% { transform: translate(0,0) rotate(0deg); }
+            25% { transform: translate(150px,-80px) rotate(15deg); }
+            50% { transform: translate(300px,30px) rotate(-10deg); }
+            75% { transform: translate(150px,100px) rotate(20deg); }
+            100% { transform: translate(0,0) rotate(0deg); }
+        }
+        @keyframes leafFall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.7; }
+            100% { transform: translateY(calc(100vh + 100px)) rotate(360deg); opacity: 0; }
+        }
+        @keyframes cloudDrift { 0%{ transform: translateX(-300px);} 100%{ transform: translateX(calc(100vw + 300px)); } }
+        @keyframes pollenFloat { 0%,100%{ transform: translateY(0) scale(1); opacity: 0.8;} 50%{ transform: translateY(-30px) scale(1.2); opacity: 1;} }
+        @keyframes slideIn { from{ opacity:0; transform: translateX(50px);} to{ opacity:1; transform: translateX(0);} }
+        @keyframes badge-float { 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(-3px);} }
+        @keyframes rotate { from{ transform: rotate(0deg);} to{ transform: rotate(360deg);} }
+        @keyframes pulse { 0%,100%{ transform: scale(1); opacity: 1;} 50%{ transform: scale(1.05); opacity: 0.8;} }
+
+        /* Fade-in trigger */
+        .fade-in { opacity: 0; transform: translateY(30px); transition: all 0.6s ease; }
+        .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+        /* Responsive */
+        @media (max-width: 1024px){
+            .hero-text h1 { font-size: 3.6rem; }
+        }
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .hero-content { grid-template-columns: 1fr; text-align: center; }
+            .hero-text h1 { font-size: 3rem; }
+            .story-content { grid-template-columns: 1fr; }
+            .footer-content { grid-template-columns: 1fr; text-align: center; }
+            .hero-stats { justify-content: center; flex-wrap: wrap; }
+            .flavor-wheel { display: none; }
+            .honey-jars { flex-direction: column; gap: 2rem; }
+            .honey-jar:first-child { transform: none; }
+            .honey-jar:last-child { transform: none; }
+        }
+
+        /* Integrated Carousel Styles - Adapted to Honey Theme */
+        .carousel-section {
+            position: relative;
+            width: 100%;
+            min-height: 60vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--cream) 0%, #f5f0e1 100%);
+            padding: 8rem 2rem 0;
+            z-index: 1;
+        }
+        .carousel-container {
+            position: relative;
+            width: 100%;
+            max-width: 1400px;
+            height: 600px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1200px;
+        }
+        .carousel-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .carousel-item {
+            position: absolute;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(212, 165, 116, 0.2);
+        }
+        .carousel-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .carousel-item.main {
+            width: 675px;
+            height: 507px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(1);
+            z-index: 3;
+            opacity: 1;
+            cursor: default;
+            box-shadow: 0 30px 60px rgba(212, 165, 116, 0.3);
+        }
+        .carousel-item.left {
+            width: 300px;
+            height: 225px;
+            left: 50px;
+            top: 50%;
+            transform: translate(0, -50%) scale(0.9) rotateY(20deg);
+            z-index: 2;
+            opacity: 0.7;
+        }
+        .carousel-item.left:hover {
+            opacity: 0.85;
+            transform: translate(0, -50%) scale(0.95) rotateY(15deg);
+        }
+        .carousel-item.right {
+            width: 300px;
+            height: 225px;
+            right: 50px;
+            top: 50%;
+            transform: translate(0, -50%) scale(0.9) rotateY(-20deg);
+            z-index: 2;
+            opacity: 0.7;
+        }
+        .carousel-item.right:hover {
+            opacity: 0.85;
+            transform: translate(0, -50%) scale(0.95) rotateY(-15deg);
+        }
+        .carousel-indicators {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+        }
+        .indicator {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: rgba(212, 165, 116, 0.4);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .indicator.active {
+            background: var(--honey-gold);
+            transform: scale(1.3);
+            box-shadow: 0 0 15px rgba(212, 165, 116, 0.5);
+        }
+
+        @media (max-width: 1024px) {
+            .carousel-container {
+                max-width: 1100px;
+                height: 500px;
+            }
+            .carousel-item.main {
+                width: 540px;
+                height: 405px;
+            }
+            .carousel-item.left,
+            .carousel-item.right {
+                width: 240px;
+                height: 180px;
+            }
+            .carousel-item.left {
+                left: -5px;
+            }
+            .carousel-item.right {
+                right: -5px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .carousel-container {
+                max-width: 800px;
+                height: 400px;
+            }
+            .carousel-item.main {
+                width: 405px;
+                height: 304px;
+            }
+            .carousel-item.left,
+            .carousel-item.right {
+                width: 180px;
+                height: 135px;
+            }
+            .carousel-item.left {
+                left: 0px;
+            }
+            .carousel-item.right {
+                right: 0px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .carousel-container {
+                height: 350px;
+            }
+            .carousel-item.main {
+                width: 315px;
+                height: 237px;
+            }
+            .carousel-item.left,
+            .carousel-item.right {
+                width: 140px;
+                height: 105px;
+            }
+            .carousel-item.left {
+                left: 5px;
+            }
+            .carousel-item.right {
+                right: 5px;
+            }
+        }
+    </style>
+    <!-- Ecomom Original Honey Honey API Integration Styles -->
+    <link rel="stylesheet" href="/static/css/integration-styles.css">
+</head>
+<body>
+    <header id="header" role="banner" aria-label="Site Header">
+        <nav>
+            <a class="logo" href="#home" aria-label="Ecomom Original Honey Our Journey">
+                <img src="Logo.png" alt="Ecomom Original Honey Logo">
+                Ecomom Original Honey
+            </a>
+            <ul class="nav-links" role="navigation" aria-label="Primary">
+                <li><a href="#home">Our Journey</a></li>
+                <li><a href="Product_Listing_Page.html">Our Wild Honey</a></li>
+                <li><a href="#story">Our Story</a></li>
+                <li><a href="#testimonials">Reviews</a></li>
+                <li><a href="#contact">Learn More</a></li>
+            </ul>
+            <a href="Product_Listing_Page.html" class="cta-btn" aria-label="Shop Ecomom Honey">Shop Now</a>
+        </nav>
+    </header>
+
+    <!-- Integrated Carousel Section - Right Below Header -->
+    <section class="carousel-section" aria-label="Featured Honey Images Carousel">
+        <div class="carousel-container">
+            <div class="carousel-wrapper" id="carousel">
+                <!-- Images will be dynamically inserted here -->
+            </div>
+            
+            <div class="carousel-indicators" id="indicators">
+                <!-- Indicators will be dynamically inserted here -->
+            </div>
+        </div>
+    </section>
+
+    <main id="home">
+        <section class="hero" aria-label="Hero">
+            <div class="mountain-bg" aria-hidden="true"></div>
+            <div class="floating-elements" aria-hidden="true">
+                <div class="bee" style="top: 20%; left: 10%;">🐝</div>
+                <div class="bee" style="top: 60%; left: 80%;">🐝</div>
+                <div class="bee" style="top: 40%; left: 90%;">🐝</div>
+                <div class="butterfly" style="top: 15%; left: 70%;">🦋</div>
+                <div class="butterfly" style="top: 75%; left: 20%;">🦋</div>
+                <div class="flower" style="top: 70%; left: 15%;">🌸</div>
+                <div class="flower" style="top: 30%; left: 85%;">🌻</div>
+                <div class="flower" style="top: 80%; left: 70%;">🌺</div>
+                <div class="flower" style="top: 25%; left: 25%;">🌼</div>
+                <div class="flower" style="top: 65%; left: 50%;">💐</div>
+                <div class="leaf" style="top: 10%; left: 30%;">🍃</div>
+                <div class="leaf" style="top: 50%; left: 5%;">🍃</div>
+                <div class="leaf" style="top: 35%; left: 95%;">🍃</div>
+                <div class="cloud" style="top: 5%; left: 20%;">☁️</div>
+                <div class="cloud" style="top: 8%; left: 60%;">☁️</div>
+                <div class="honeycomb-bg" style="top: 10%; left: 50%; opacity: 0.2;"></div>
+                <div class="honeycomb-bg" style="top: 60%; left: 10%; opacity: 0.15;"></div>
+                <div class="pollen" style="top: 30%; left: 40%;"></div>
+                <div class="pollen" style="top: 55%; left: 75%;"></div>
+                <div class="pollen" style="top: 45%; left: 15%;"></div>
+                <div class="pollen" style="top: 20%; left: 80%;"></div>
+            </div>
+
+            <div class="hero-content">
+                <div class="hero-text">
+                    <h1>Pure <span class="honey-text">Wild Forest Honey</span> From Tribal Communities</h1>
+                    <p>Experience the authentic taste of wild honey collected by tribal families from forest cliffs and giant trees. Our honey is sourced from natural hives, where pure forest air and untouched nature create the world's most genuine honey.</p>
+
+                    <!-- Hero Stats -->
+                    <div class="hero-stats" role="list" aria-label="Key Highlights">
+                        <div class="stat-item" role="listitem" aria-label="Tribal Families Supported">
+                            <div class="stat-number">50+</div>
+                            <div class="stat-label">Tribal Families</div>
+                        </div>
+                        <div class="stat-item" role="listitem" aria-label="100% Pure Wild Honey">
+                            <div class="stat-number">100%</div>
+                            <div class="stat-label">Wild & Pure</div>
+                        </div>
+                        <div class="stat-item" role="listitem" aria-label="Years of Healing">
+                            <div class="stat-number">8+</div>
+                            <div class="stat-label">Years Healing</div>
+                        </div>
+                    </div>
+
+                    <div class="hero-buttons">
+                        <a href="Product_Listing_Page.html" class="cta-btn">Discover Healing</a>
+                        <a href="#story" class="btn-secondary">Our Story</a>
+                    </div>
+
+                    <!-- Trust Indicators -->
+                    <div class="trust-badges" role="list" aria-label="Trust Badges">
+                        <div class="badge" role="listitem">❤️ Mother's Promise</div>
+                        <div class="badge" role="listitem">� Forest Sourced</div>
+                        <div class="badge" role="listitem">🏔️ Cliff Collected</div>
+                    </div>
+                </div>
+
+                <div class="honey-jar-container" aria-label="Honey Jar Visual">
+                    <div class="honey-jars" id="mainHoneyJar" tabindex="0" role="img" aria-label="Interactive honey jars">
+                        <div class="honey-jar">
+                            <img src="1st.png" alt="Wildflower Honey Jar">
+                        </div>
+                        <div class="honey-jar">
+                            <img src="2nd.png" alt="Clover Blossom Honey Jar">
+                        </div>
+                    </div>
+
+                    
+                </div>
+            </div>
+        </section>
+        <!-- Featured Reviews Section - Google Reviews Widget -->
+        <section class="featured-reviews" style="padding: 6rem 0; background: linear-gradient(135deg, #f5f0e1, var(--cream));">
+            <div class="container">
+                <div class="section-header fade-in">
+                    <h2>Families Share Their Healing Stories</h2>
+                    <p>Over 10,000 families worldwide trust Ecomom Original Honey for authentic wild forest honey that brings health and healing</p>
+                </div>
+                
+                <!-- Elfsight Google Reviews Widget -->
+                <div style="max-width: 1200px; margin: 0 auto; padding: 2rem 0;">
+                    <div class="elfsight-app-b433225e-8776-411b-bb8b-ae75af6dfc0c" data-elfsight-app-lazy></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Product Cards Section -->
+        <section class="products" style="padding: 8rem 0; background: var(--white); position: relative;">
+            <div class="container">
+                <div class="section-header fade-in">
+                    <h2>Our Healing Wild Honey Collection</h2>
+                    <p>Each jar tells a story of forest cliffs, wild blooms, and the brave tribal families who risk their lives to collect pure honey. Explore authentic wild honey from natural forest hives.</p>
+                </div>
+
+                <!-- Product Cards -->
+                <div class="products-grid" role="list" aria-label="Product List">
+                    <div class="product-card fade-in" role="listitem">
+                        <div class="product-image" aria-hidden="true">🍯</div>
+                        <h3>Wildflower Honey</h3>
+                        <p>A complex blend of mountain wildflowers creates this amber treasure with floral notes and a smooth finish.</p>
+                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (127 reviews)</div>
+                        <div class="price" aria-label="Price 24.99 dollars">₹24.99</div>
+                        <button class="product-btn" aria-label="Add Wildflower Honey to cart">Add to Cart</button>
+                    </div>
+                    <div class="product-card fade-in" role="listitem">
+                        <div class="product-image" aria-hidden="true">🌸</div>
+                        <h3>Clover Blossom</h3>
+                        <p>Delicate and light, this honey captures the essence of high-altitude clover fields in every golden drop.</p>
+                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (89 reviews)</div>
+                        <div class="price" aria-label="Price 22.99 dollars">₹22.99</div>
+                        <button class="product-btn" aria-label="Add Clover Blossom to cart">Add to Cart</button>
+                    </div>
+                    <div class="product-card fade-in" role="listitem">
+                        <div class="product-image" aria-hidden="true">🌲</div>
+                        <h3>Pine Forest</h3>
+                        <p>Dark and robust with hints of pine and forest herbs. A unique honey from our highest elevation hives.</p>
+                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (156 reviews)</div>
+                        <div class="price" aria-label="Price 28.99 dollars">₹28.99</div>
+                        <button class="product-btn" aria-label="Add Pine Forest to cart">Add to Cart</button>
+                    </div>
+                    <div class="product-card fade-in" role="listitem">
+                        <div class="product-image" aria-hidden="true">🌻</div>
+                        <h3>Sunflower Gold</h3>
+                        <p>Bright and sunny flavor from mountain sunflower fields. Perfect for tea and baking.</p>
+                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (93 reviews)</div>
+                        <div class="price" aria-label="Price 21.99 dollars">₹21.99</div>
+                        <button class="product-btn" aria-label="Add Sunflower Gold to cart">Add to Cart</button>
+                    </div>
+                    <div class="product-card fade-in" role="listitem">
+                        <div class="product-image" aria-hidden="true">🎁</div>
+                        <h3>Gift Set</h3>
+                        <p>Beautiful wooden box containing three 8oz jars of our finest honey varieties. Perfect for gifting.</p>
+                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (201 reviews)</div>
+                        <div class="price" aria-label="Price 64.99 dollars">₹64.99</div>
+                        <button class="product-btn" aria-label="Add Gift Set to cart">Add to Cart</button>
+                    </div>
+                    <div class="product-card fade-in" role="listitem">
+                        <div class="product-image" aria-hidden="true">🧴</div>
+                        <h3>Raw Honeycomb</h3>
+                        <p>Authentic wild honeycomb collected from natural forest hives. Experience pure honey in its most natural form with edible wax.</p>
+                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (74 reviews)</div>
+                        <div class="price" aria-label="Price 32.99 dollars">₹32.99</div>
+                        <button class="product-btn" aria-label="Add Raw Honeycomb to cart">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Bee Journey -->
+        <section class="bee-journey" style="padding: 6rem 0; background: var(--white); position: relative; overflow: hidden;">
+            <div class="container">
+                <div class="section-header fade-in">
+                    <h2>The Tribal Honey Collection Journey</h2>
+                    <p>Follow our tribal partners as they risk their lives to collect pure wild honey from forest cliffs</p>
+                </div>
+                <div class="journey-steps">
+                    <div class="journey-step fade-in" data-step="1">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-icon">�</div>
+                            <h4>Forest Discovery</h4>
+                            <p>Tribal families locate wild honey hives in giant forest trees and steep cliffs</p>
+                        </div>
+                    </div>
+                    <div class="journey-step fade-in" data-step="2">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-icon">�️</div>
+                            <h4>Daring Collection</h4>
+                            <p>Brave collectors climb dangerous heights to carefully harvest honey from natural hives</p>
+                        </div>
+                    </div>
+                    <div class="journey-step fade-in" data-step="3">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-icon">🤝</div>
+                            <h4>Fair Partnership</h4>
+                            <p>We work directly with tribal families, ensuring fair trade and preserving traditional methods</p>
+                        </div>
+                    </div>
+                    <div class="journey-step fade-in" data-step="4">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-icon">❤️</div>
+                            <h4>Mother's Promise</h4>
+                            <p>Each jar carries our promise of purity, health, and honest partnership with tribal communities</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Our Wild Honey + Benefits + Recipes -->
+        <section class="products" id="products" aria-label="Our Wild Honey">
+            <div class="container">
+                <div class="section-header fade-in">
+                    <h2>Our Golden Collection</h2>
+                    <p>Each jar tells a story of mountain meadows, wildflower blooms, and the dedicated bees who create liquid gold.</p>
+                </div>
+
+                <!-- Live Inventory Counter -->
+                <div class="inventory-alert fade-in" style="background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white; padding: 1rem 2rem; border-radius: 15px; margin: 2rem 0; text-align: center; animation: pulse 2s ease-in-out infinite;">
+                    <strong>🔥 Limited Stock Alert:</strong> Only <span id="inventory-count" aria-live="polite">23</span> jars of Wildflower Honey left in stock!
+                </div>
+
+                <!-- Interactive Honey Process -->
+                <div class="honey-process fade-in" style="margin: 4rem 0;">
+                    <div class="process-container" role="list" aria-label="Honey Process">
+                        <div class="process-step active" data-step="1" role="listitem" tabindex="0">
+                            <div class="step-icon">🌸</div>
+                            <h4>Nectar Collection</h4>
+                            <p>Bees gather nectar from <br>pristine mountain wildflowers</p>
+                        </div>
+                        <div class="process-arrow" aria-hidden="true">→</div>
+                        <div class="process-step" data-step="2" role="listitem" tabindex="0">
+                            <div class="step-icon">🏠</div>
+                            <h4>Hive Processing</h4>
+                            <p>Natural enzymes transform <br>nectar into golden honey</p>
+                        </div>
+                        <div class="process-arrow" aria-hidden="true">→</div>
+                        <div class="process-step" data-step="3" role="listitem" tabindex="0">
+                            <div class="step-icon">🍯</div>
+                            <h4>Pure Harvest</h4>
+                            <p>Hand-harvested and minimally<br> processed for purity</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nutritional Benefits Section -->
+                <div class="benefits-section fade-in" style="background: linear-gradient(135deg, var(--cream), #f0ead6); padding: 3rem; border-radius: 25px; margin: 4rem 0;">
+                    <h3 style="text-align: center; font-family: 'Playfair Display', serif; font-size: 2.5rem; color: var(--forest-green); margin-bottom: 2rem;">Nature's Superfood</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem;">
+                        <div class="benefit-item">
+                            <div class="benefit-icon">💪</div>
+                            <h4>Natural Energy</h4>
+                            <p>Pure glucose and fructose for sustained energy</p>
+                        </div>
+                        <div class="benefit-item">
+                            <div class="benefit-icon">🛡️</div>
+                            <h4>Antioxidants</h4>
+                            <p>Rich in flavonoids and phenolic compounds</p>
+                        </div>
+                        <div class="benefit-item">
+                            <div class="benefit-icon">🌿</div>
+                            <h4>Antibacterial</h4>
+                            <p>Natural antimicrobial properties</p>
+                        </div>
+                        <div class="benefit-item">
+                            <div class="benefit-icon">❤️</div>
+                            <h4>Heart Health</h4>
+                            <p>Supports cardiovascular wellness</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Popular Recipes Section -->
+                <div class="recipes-section fade-in" style="background: white; padding: 3rem; border-radius: 25px; margin: 4rem 0; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+                    <h3 style="text-align: center; font-family: 'Playfair Display', serif; font-size: 2.5rem; color: var(--forest-green); margin-bottom: 2rem;">Popular Honey Recipes</h3>
+                    <div class="recipes-grid">
+                        <div class="recipe-card">
+                            <div class="recipe-icon">🥞</div>
+                            <h4>Honey Pancakes</h4>
+                            <p>Fluffy pancakes drizzled with our wildflower honey</p>
+                            <button class="recipe-btn" aria-label="View recipe for Honey Pancakes">View Recipe</button>
+                        </div>
+                        <div class="recipe-card">
+                            <div class="recipe-icon">🍞</div>
+                            <h4>Immunity-Boosting Bread</h4>
+                            <p>Homemade bread sweetened with pure wild forest honey for natural health benefits</p>
+                            <button class="recipe-btn" aria-label="View recipe for Immunity-Boosting Bread">View Recipe</button>
+                        </div>
+                        <div class="recipe-card">
+                            <div class="recipe-icon">🫖</div>
+                            <h4>Healing Ginger Tea</h4>
+                            <p>Soothing tea blend with pure wild honey and fresh ginger for respiratory health</p>
+                            <button class="recipe-btn" aria-label="View recipe for Healing Ginger Tea">View Recipe</button>
+                        </div>
+                        <div class="recipe-card">
+                            <div class="recipe-icon">🧈</div>
+                            <h4>Therapeutic Honey Butter</h4>
+                            <p>Creamy butter mixed with our healing wild honey for daily wellness</p>
+                            <button class="recipe-btn" aria-label="View recipe for Therapeutic Honey Butter">View Recipe</button>
+                        </div>
+                    </div>
+                </div>
+
+
+
+        <!-- Our Story -->
+        <section class="story" id="story" aria-label="Our Story">
+            <div class="container">
+                <div class="story-content">
+                    <div class="story-text fade-in">
+                        <h2>A Mother's Journey</h2>
+                        <p>Ecomom Original Honey was born in 2017, from a mother's relentless search for pure honey to heal her child. When my son struggled with low immunity and frequent illnesses, an Ayurvedic physician advised pure honey - but finding it was the real challenge.</p>
+                        <p>Through my father's connection with tribal communities in Mettupalayam, I discovered honey collectors who risk their lives climbing steep cliffs and giant forest trees. With just 2 kilograms of this wild honey, my son's health transformed. Today, over 50 tribal families work with us, continuing their traditional honey gathering methods.</p>
+                        <a href="Product_Listing_Page.html" class="cta-btn" style="margin-top:1rem;">Explore Our Wild Honey</a>
+                    </div>
+                    <div class="story-visual" aria-hidden="true">
+    <img src="https://picsum.photos/800/500?random=42" alt="" >
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Testimonials Slider -->
+        <section class="testimonials" id="testimonials" aria-label="Testimonials">
+            <div class="container">
+                <div class="section-header fade-in">
+                    <h2>Trusted by Healing Families</h2>
+                    <p>Real words from real customers who made Ecomom Original Honey a part of their healing journey.</p>
+                </div>
+                <div class="testimonials-slider" aria-live="polite">
+                    <div class="testimonial active">
+                        <div class="testimonial-avatar" aria-hidden="true">😊</div>
+                        <div class="testimonial-text">"This honey improved my child's immunity remarkably. Pure and authentic quality."</div>
+                        <div class="testimonial-author">Priyanka • Chennai</div>
+                    </div>
+                    <div class="testimonial">
+                        <div class="testimonial-avatar" aria-hidden="true">😋</div>
+                        <div class="testimonial-text">"The gift set was a hit at our festival dinner. Beautifully packed."</div>
+                        <div class="testimonial-author">Arjun • Bengaluru</div>
+                    </div>
+                    <div class="testimonial">
+                        <div class="testimonial-avatar" aria-hidden="true">🤍</div>
+                        <div class="testimonial-text">"Genuine wild honey that helped with my family's respiratory issues. Highly recommended."</div>
+                        <div class="testimonial-author">Maya • Mumbai</div>
+                    </div>
+                    <div class="testimonial-controls" id="testimonial-dots" role="tablist" aria-label="Testimonials navigation">
+                        <button class="testimonial-dot active" data-index="0" role="tab" aria-selected="true" aria-controls="t0"></button>
+                        <button class="testimonial-dot" data-index="1" role="tab" aria-selected="false" aria-controls="t1"></button>
+                        <button class="testimonial-dot" data-index="2" role="tab" aria-selected="false" aria-controls="t2"></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Learn More / Footer -->
+    <footer id="contact" role="contentinfo">
+        <div class="container">
+            <div class="footer-content">
+                <div>
+                    <div class="footer-logo">
+                        <img src="logo.png" alt="Ecomom Original Honey Logo" style="width: 7.5rem; height: 7.5rem; object-fit: contain;">
+                        Ecomom Original Honey
+                    </div>
+                    <p class="footer-desc">A mother's promise of pure wild forest honey from tribal communities. Bringing health and healing to families since 2017.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Explore</h4>
+                    <ul class="footer-links">
+                        <li><a href="landingPage.html">Home</a></li>
+                        <li><a href="Product_Listing_Page.html">Shop Honey</a></li>
+                        <li><a href="aboutUs.html">About Us</a></li>
+                        <li><a href="honeyBlog.html">Blog</a></li>
+                        <li><a href="contactUs.html">Contact Us</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Support</h4>
+                    <ul class="footer-links">
+                        <li><a href="#">Shipping &amp; Returns</a></li>
+                        <li><a href="#">FAQs</a></li>
+                        <li><a href="#">Quality Promise</a></li>
+                        <li><a href="#">Learn More Us</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Join Our Healing Community</h4>
+                    <form class="newsletter" onsubmit="event.preventDefault(); alert('Thanks for subscribing!')">
+                        <label for="email" class="sr-only">Email</label>
+                        <input id="email" type="email" placeholder="Your email for healing stories" required aria-label="Email address">
+                        <button type="submit" class="cta-btn" style="padding:0.6rem 1rem;">Join Our Journey</button>
+                    </form>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                © <span id="year"></span> Ecomom Original Honey. A mother's promise of purity, health, and honesty since 2017.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Integrated Carousel Script
+        class ImageCarousel {
+            constructor() {
+                this.images = [
+                    'IMG-20250929-WA0004.jpg',
+                    'IMG-20250929-WA0005.jpg',
+                    'IMG-20250929-WA0006.jpg',
+                    'IMG-20250929-WA0007.jpg',
+                    'IMG-20250929-WA0008.jpg',
+                    'IMG-20250929-WA0009.jpg',
+                    'IMG-20250929-WA0010.jpg'
+                ];
+                
+                this.currentIndex = 0;
+                this.intervalId = null;
+                
+                this.carousel = document.getElementById('carousel');
+                this.indicators = document.getElementById('indicators');
+                
+                this.init();
+            }
+            
+            init() {
+                this.createCarouselItems();
+                this.createIndicators();
+                this.setupEventListeners();
+                this.updateCarousel();
+                this.startAutoplay();
+            }
+            
+            createCarouselItems() {
+                this.carousel.innerHTML = '';
+                
+                for (let i = 0; i < 3; i++) {
+                    const item = document.createElement('div');
+                    item.className = 'carousel-item';
+                    
+                    const img = document.createElement('img');
+                    img.alt = `Featured Honey Image ${i + 1}`;
+                    
+                    item.appendChild(img);
+                    this.carousel.appendChild(item);
+                }
+            }
+            
+            createIndicators() {
+                this.indicators.innerHTML = '';
+                
+                this.images.forEach((_, index) => {
+                    const indicator = document.createElement('div');
+                    indicator.className = 'indicator';
+                    indicator.addEventListener('click', () => this.goToSlide(index));
+                    this.indicators.appendChild(indicator);
+                });
+            }
+            
+            setupEventListeners() {
+                // Add keyboard navigation
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        this.prev();
+                    }
+                    if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        this.next();
+                    }
+                });
+
+                // Pause on hover, resume on leave
+                this.carousel.addEventListener('mouseenter', () => this.pause());
+                this.carousel.addEventListener('mouseleave', () => this.resume());
+            }
+            
+            updateCarousel() {
+                const items = this.carousel.querySelectorAll('.carousel-item');
+                const indicators = this.indicators.querySelectorAll('.indicator');
+                
+                // Update indicators
+                indicators.forEach((indicator, index) => {
+                    indicator.classList.toggle('active', index === this.currentIndex);
+                });
+                
+                // Calculate indices for left, main, and right images
+                const leftIndex = (this.currentIndex - 1 + this.images.length) % this.images.length;
+                const rightIndex = (this.currentIndex + 1) % this.images.length;
+                
+                // Update carousel items
+                items.forEach((item, index) => {
+                    const img = item.querySelector('img');
+                    
+                    switch (index) {
+                        case 0: // Left
+                            item.className = 'carousel-item left';
+                            img.src = this.images[leftIndex];
+                            item.onclick = () => this.prev();
+                            break;
+                        case 1: // Main
+                            item.className = 'carousel-item main';
+                            img.src = this.images[this.currentIndex];
+                            item.onclick = null;
+                            break;
+                        case 2: // Right
+                            item.className = 'carousel-item right';
+                            img.src = this.images[rightIndex];
+                            item.onclick = () => this.next();
+                            break;
+                    }
+                });
+            }
+            
+            next() {
+                this.currentIndex = (this.currentIndex + 1) % this.images.length;
+                this.updateCarousel();
+            }
+            
+            prev() {
+                this.currentIndex = (this.currentIndex - 1 + this.images.length) % this.images.length;
+                this.updateCarousel();
+            }
+            
+            goToSlide(index) {
+                this.currentIndex = index;
+                this.updateCarousel();
+            }
+            
+            startAutoplay() {
+                this.intervalId = setInterval(() => {
+                    this.next();
+                }, 4000); // Slower for better viewing
+            }
+            
+            pause() {
+                if (this.intervalId) {
+                    clearInterval(this.intervalId);
+                    this.intervalId = null;
+                }
+            }
+            
+            resume() {
+                if (!this.intervalId) {
+                    this.startAutoplay();
+                }
+            }
+        }
+
+        // Initialize carousel when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new ImageCarousel();
+        });
+
+        // Utility: Smooth scroll for in-page anchors
+        document.querySelectorAll('a[href^="#"]').forEach(a => {
+            a.addEventListener('click', e => {
+                const id = a.getAttribute('href');
+                if (id.length > 1) {
+                    const el = document.querySelector(id);
+                    if (el) {
+                        e.preventDefault();
+                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }
+            });
+        });
+
+        // Header scroll effect
+        const header = document.getElementById('header');
+        const onScroll = () => {
+            if (window.scrollY > 10) header.classList.add('header-scrolled');
+            else header.classList.remove('header-scrolled');
+        };
+        window.addEventListener('scroll', onScroll);
+        onScroll();
+
+        // Intersection Observer for fade-ins
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('visible');
+            });
+        }, { threshold: 0.2 });
+        document.querySelectorAll('.fade-in').forEach(el => io.observe(el));
+
+        // Testimonials dots
+        const testimonials = Array.from(document.querySelectorAll('.testimonial'));
+        const dots = Array.from(document.querySelectorAll('.testimonial-dot'));
+        function showTestimonial(index) {
+            testimonials.forEach((t, i) => t.classList.toggle('active', i === index));
+            dots.forEach((d, i) => {
+                d.classList.toggle('active', i === index);
+                d.setAttribute('aria-selected', i === index ? 'true' : 'false');
+            });
+        }
+        dots.forEach(d => {
+            d.addEventListener('click', () => showTestimonial(parseInt(d.dataset.index, 10)));
+            d.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    showTestimonial(parseInt(d.dataset.index, 10));
+                }
+            });
+        });
+
+        // Process steps toggle
+        document.querySelectorAll('.process-step').forEach(step => {
+            const activate = () => {
+                document.querySelectorAll('.process-step').forEach(s => s.classList.remove('active'));
+                step.classList.add('active');
+            };
+            step.addEventListener('click', activate);
+            step.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
+            });
+        });
+
+        // Flavor wheel interactions
+        const center = document.getElementById('wheelCenter');
+        document.querySelectorAll('.flavor-segment').forEach(seg => {
+            const txt = seg.dataset.flavor;
+            seg.addEventListener('mouseenter', () => { center.querySelector('span').textContent = txt; });
+            seg.addEventListener('mouseleave', () => { center.querySelector('span').textContent = 'Tap flavors'; });
+            seg.addEventListener('click', () => {
+                center.querySelector('span').textContent = txt + ' ✓';
+                center.animate([{ transform: 'translate(-50%, -50%) scale(1)' }, { transform: 'translate(-50%, -50%) scale(1.08)' }, { transform: 'translate(-50%, -50%) scale(1)' }], { duration: 300 });
+            });
+        });
+
+        // Honey jar click: sparkle particles (updated for multiple jars)
+        const jars = document.querySelectorAll('.honey-jar');
+        jars.forEach(jar => {
+            function spawnParticle(x, y) {
+                const p = document.createElement('span');
+                p.className = 'honey-particle';
+                p.style.left = x + 'px';
+                p.style.top = y + 'px';
+                p.style.opacity = '1';
+                p.style.transform = 'translate(-50%, -50%)';
+                jar.appendChild(p);
+                const dx = (Math.random() - 0.5) * 80;
+                const dy = - (Math.random() * 80 + 40);
+                p.animate([
+                    { transform: 'translate(-50%, -50%) translate(0,0)', opacity: 1 },
+                    { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px)`, opacity: 0 }
+                ], { duration: 1200, easing: 'ease-out' }).onfinish = () => p.remove();
+            }
+            ['click','keydown'].forEach(evt => {
+                jar.addEventListener(evt, e => {
+                    if (evt === 'keydown' && !(e.key === 'Enter' || e.key === ' ')) return;
+                    const rect = jar.getBoundingClientRect();
+                    for (let i = 0; i < 8; i++) {
+                        const x = Math.random() * rect.width;
+                        const y = Math.random() * rect.height;
+                        spawnParticle(x, y);
+                    }
+                });
+            });
+        });
+
+        // Inventory counter (playful decrement)
+        const inv = document.getElementById('inventory-count');
+        let currentInv = parseInt(inv.textContent, 10) || 23;
+        function tickInventory() {
+            if (currentInv > 8) {
+                currentInv -= Math.random() < 0.4 ? 1 : 0;
+                inv.textContent = currentInv;
+            }
+        }
+        setInterval(tickInventory, 5000);
+
+        // Year
+        document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
+    <div class="fixed-contacts" role="group" aria-label="Quick contact buttons">
+    <!-- Call button: replace with your phone number in E.164 format -->
+    <a class="btn-call" href="tel:+919876543210" aria-label="Call us">
+        <!-- Phone icon (SVG) -->
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.11.37 2.31.57 3.58.57a1 1 0 011 1V21a1 1 0 01-1 1C10.4 22 2 13.6 2 3a1 1 0 011-1h3.5a1 1 0 011 1c0 1.27.2 2.47.57 3.58a1 1 0 01-.24 1.01l-2.2 2.2z"/>
+        </svg>
+    </a>
+
+    <!-- WhatsApp button: replace the number (no + or spaces). Optional prefilled text. -->
+    <a class="btn-wa"
+        href="https://wa.me/919876543210?text=Hi%20team%2C%20I%27d%20like%20to%20know%20more."
+        target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+        <!-- WhatsApp icon (SVG) -->
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M19.11 17.06c-.3-.16-1.78-.87-2.06-.97-.27-.1-.47-.16-.68.16-.2.3-.78.96-.95 1.16-.17.2-.35.22-.65.08-.3-.16-1.27-.47-2.42-1.5-.9-.8-1.5-1.78-1.68-2.08-.17-.3-.02-.46.13-.62.13-.13.3-.35.46-.52.16-.18.21-.3.32-.5.1-.2.05-.38-.03-.54-.08-.16-.68-1.63-.93-2.23-.24-.6-.48-.5-.66-.5h-.56c-.2 0-.52.08-.8.38-.27.3-1.05 1.02-1.05 2.48 0 1.46 1.08 2.87 1.23 3.07.16.2 2.13 3.25 5.16 4.55 3.03 1.3 3.03.87 3.58.82.55-.05 1.78-.72 2.03-1.43.25-.7.25-1.3.17-1.43-.09-.12-.27-.2-.57-.36zM16.02 3.2c-6.99 0-12.66 5.67-12.66 12.66 0 2.23.58 4.33 1.6 6.16L3.2 28.8l7-1.83a12.59 12.59 0 005.82 1.48c6.99 0 12.66-5.67 12.66-12.66S23.01 3.2 16.02 3.2zm0 22.86a10.15 10.15 0 01-5.17-1.44l-.37-.22-4.16 1.1 1.11-4.05-.24-.41a10.16 10.16 0 1118.83-5.05 10.16 10.16 0 01-10 10.07z"/>
+        </svg>
+    </a>
+    </div>
+    <!-- Ecomom Original Honey Honey API Integration -->
+    <script src="/static/js/alpine-api.js"></script>
+    <script src="/static/js/page-integrations.js"></script>
+    
+    <!-- Enhanced Integration Script -->
+    <script>
+        // Cart display updates
+        window.addEventListener('alpine:cartUpdated', function(event) {
+            var cart = event.detail;
+            
+            // Update cart count elements
+            var countElements = document.querySelectorAll('.cart-count, [data-cart-count], .cart-badge');
+            for (var i = 0; i < countElements.length; i++) {
+                var el = countElements[i];
+                el.textContent = cart.item_count || 0;
+                el.style.display = cart.item_count > 0 ? 'inline' : 'none';
+            }
+            
+            // Update cart totals
+            var totalElements = document.querySelectorAll('.cart-total, [data-cart-total]');
+            for (var i = 0; i < totalElements.length; i++) {
+                totalElements[i].textContent = window.alpineAPI.formatCurrency(cart.subtotal || 0);
+            }
+        });
+        
+        // Authentication display updates
+        window.addEventListener('alpine:authenticated', function(event) {
+            var user = event.detail;
+            
+            // Show auth-required elements
+            var authElements = document.querySelectorAll('[data-auth-required]');
+            for (var i = 0; i < authElements.length; i++) {
+                authElements[i].style.display = 'block';
+            }
+            
+            // Hide guest-only elements
+            var guestElements = document.querySelectorAll('[data-guest-only]');
+            for (var i = 0; i < guestElements.length; i++) {
+                guestElements[i].style.display = 'none';
+            }
+            
+            // Update user name displays
+            var nameElements = document.querySelectorAll('[data-user-name], .user-name');
+            for (var i = 0; i < nameElements.length; i++) {
+                nameElements[i].textContent = user.first_name + ' ' + user.last_name;
+            }
+        });
+        
+        // Handle logout events
+        window.addEventListener('alpine:logout', function() {
+            // Show guest-only elements
+            var guestElements = document.querySelectorAll('[data-guest-only]');
+            for (var i = 0; i < guestElements.length; i++) {
+                guestElements[i].style.display = 'block';
+            }
+            
+            // Hide auth-required elements
+            var authElements = document.querySelectorAll('[data-auth-required]');
+            for (var i = 0; i < authElements.length; i++) {
+                authElements[i].style.display = 'none';
+            }
+        });
+        
+        // Enhanced add-to-cart functionality
+        document.addEventListener('click', function(event) {
+            var addToCartBtn = event.target.closest('.add-to-cart-btn, [data-add-to-cart]');
+            if (!addToCartBtn) return;
+            
+            event.preventDefault();
+            
+            var productId = addToCartBtn.dataset.productId || 
+                           addToCartBtn.getAttribute('data-product-id');
+            
+            if (!productId) {
+                var productCard = addToCartBtn.closest('[data-product-id]');
+                if (productCard) {
+                    productId = productCard.dataset.productId;
+                }
+            }
+            
+            if (!productId) {
+                console.warn('No product ID found for add to cart button');
+                return;
+            }
+            
+            var originalText = addToCartBtn.textContent;
+            addToCartBtn.disabled = true;
+            addToCartBtn.textContent = 'Adding...';
+            
+            window.alpineAPI.addToCart(parseInt(productId), 1).then(function() {
+                addToCartBtn.textContent = 'Added!';
+                addToCartBtn.style.background = '#10b981';
+                
+                setTimeout(function() {
+                    addToCartBtn.textContent = originalText;
+                    addToCartBtn.style.background = '';
+                    addToCartBtn.disabled = false;
+                }, 2000);
+                
+            }).catch(function(error) {
+                addToCartBtn.textContent = originalText;
+                addToCartBtn.disabled = false;
+                window.alpineAPI.showNotification(error.message, 'error');
+            });
+        });
+        
+        // Enhanced form submissions
+        document.addEventListener('submit', function(event) {
+            // Newsletter form
+            var newsletterForm = event.target.closest('.newsletter-form, #newsletter-form');
+            if (newsletterForm) {
+                event.preventDefault();
+                
+                var emailInput = newsletterForm.querySelector('input[type="email"]');
+                if (!emailInput) return;
+                
+                var submitBtn = newsletterForm.querySelector('button[type="submit"], input[type="submit"]');
+                var originalText = submitBtn ? (submitBtn.textContent || submitBtn.value) : '';
+                
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    if (submitBtn.textContent !== undefined) {
+                        submitBtn.textContent = 'Subscribing...';
+                    } else {
+                        submitBtn.value = 'Subscribing...';
+                    }
+                }
+                
+                window.alpineAPI.request('/newsletter/subscribe', {
+                    method: 'POST',
+                    body: JSON.stringify({ email: emailInput.value })
+                }).then(function() {
+                    window.alpineAPI.showNotification('Thank you for subscribing! 🍯', 'success');
+                    newsletterForm.reset();
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = 'Join Our Journeyd!';
+                        } else {
+                            submitBtn.value = 'Join Our Journeyd!';
+                        }
+                        
+                        setTimeout(function() {
+                            if (submitBtn.textContent !== undefined) {
+                                submitBtn.textContent = originalText;
+                            } else {
+                                submitBtn.value = originalText;
+                            }
+                            submitBtn.disabled = false;
+                        }, 3000);
+                    }
+                }).catch(function(error) {
+                    window.alpineAPI.showNotification(error.message || 'Newsletter signup failed', 'error');
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = originalText;
+                        } else {
+                            submitBtn.value = originalText;
+                        }
+                        submitBtn.disabled = false;
+                    }
+                });
+                return;
+            }
+            
+            // Learn More form
+            var contactForm = event.target.closest('.contact-form, #contact-form');
+            if (contactForm) {
+                event.preventDefault();
+                
+                var submitBtn = contactForm.querySelector('button[type="submit"], input[type="submit"]');
+                var originalText = submitBtn ? (submitBtn.textContent || submitBtn.value) : '';
+                
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    if (submitBtn.textContent !== undefined) {
+                        submitBtn.textContent = 'Sending...';
+                    } else {
+                        submitBtn.value = 'Sending...';
+                    }
+                }
+                
+                // Simulate contact form submission
+                setTimeout(function() {
+                    window.alpineAPI.showNotification('Thank you for your message! We will get back to you soon. 🍯', 'success');
+                    contactForm.reset();
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = 'Message Sent!';
+                        } else {
+                            submitBtn.value = 'Message Sent!';
+                        }
+                        
+                        setTimeout(function() {
+                            if (submitBtn.textContent !== undefined) {
+                                submitBtn.textContent = originalText;
+                            } else {
+                                submitBtn.value = originalText;
+                            }
+                            submitBtn.disabled = false;
+                        }, 3000);
+                    }
+                }, 1000);
+            }
+        });
+        
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add smooth transitions to all buttons
+            var buttons = document.querySelectorAll('button, input[type="submit"]');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].style.transition = 'all 0.3s ease';
+            }
+            
+            // Enhance form inputs with focus styles
+            var inputs = document.querySelectorAll('input, textarea, select');
+            for (var i = 0; i < inputs.length; i++) {
+                inputs[i].addEventListener('focus', function() {
+                    this.style.borderColor = '#d4a574';
+                    this.style.boxShadow = '0 0 0 3px rgba(212,165,116,0.1)';
+                });
+                
+                inputs[i].addEventListener('blur', function() {
+                    this.style.borderColor = '';
+                    this.style.boxShadow = '';
+                });
+            }
+        });
+    </script>
+</body>
+</html>

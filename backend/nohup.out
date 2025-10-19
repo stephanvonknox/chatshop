@@ -1,0 +1,13 @@
+nohup: ignoring input
+[2025-10-17 01:57:56 +0200] [1003300] [INFO] Starting gunicorn 21.2.0
+[2025-10-17 01:57:56 +0200] [1003300] [ERROR] Connection in use: ('127.0.0.1', 5000)
+[2025-10-17 01:57:56 +0200] [1003300] [ERROR] Retrying in 1 second.
+[2025-10-17 01:57:57 +0200] [1003300] [ERROR] Connection in use: ('127.0.0.1', 5000)
+[2025-10-17 01:57:57 +0200] [1003300] [ERROR] Retrying in 1 second.
+[2025-10-17 01:57:58 +0200] [1003300] [ERROR] Connection in use: ('127.0.0.1', 5000)
+[2025-10-17 01:57:58 +0200] [1003300] [ERROR] Retrying in 1 second.
+[2025-10-17 01:57:59 +0200] [1003300] [ERROR] Connection in use: ('127.0.0.1', 5000)
+[2025-10-17 01:57:59 +0200] [1003300] [ERROR] Retrying in 1 second.
+[2025-10-17 01:58:00 +0200] [1003300] [ERROR] Connection in use: ('127.0.0.1', 5000)
+[2025-10-17 01:58:00 +0200] [1003300] [ERROR] Retrying in 1 second.
+[2025-10-17 01:58:01 +0200] [1003300] [ERROR] Can't connect to ('127.0.0.1', 5000)
