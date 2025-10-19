@@ -1,22 +1,12 @@
 // Lightweight shim for alpine-api.js
 // Purpose: avoid console 404s for pages that include /static/js/alpine-api.js
-// This intercepts fetch calls to /api/cart and returns an empty-success JSON
-// so pages don't log errors while a proper backend or proxy is enabled.
+// CART INTERCEPTION DISABLED - Real backend is now active!
+// Carousel shim kept for landing page compatibility
 (function () {
   if (window.__ALPINE_API_SHIM_LOADED__) return;
   window.__ALPINE_API_SHIM_LOADED__ = true;
 
   const originalFetch = window.fetch.bind(window);
-
-  function isCartUrl(url) {
-    try {
-      // handle Request objects and strings
-      const u = typeof url === 'string' ? url : (url && url.url) || '';
-      return u.startsWith('/api/cart') || u.indexOf('/api/cart') !== -1;
-    } catch (e) {
-      return false;
-    }
-  }
 
   function isCarouselUrl(url) {
     try {
@@ -30,12 +20,9 @@
 
   window.fetch = function (input, init) {
     try {
-      if (isCartUrl(input)) {
-        const body = JSON.stringify({ success: true, items: [] });
-        const headers = new Headers({ 'Content-Type': 'application/json' });
-        const response = new Response(body, { status: 200, headers });
-        return Promise.resolve(response);
-      } else if (isCarouselUrl(input)) {
+      // CART INTERCEPTION REMOVED - Let requests go to real backend
+      // Only intercept carousel requests now
+      if (isCarouselUrl(input)) {
         // Return mock carousel data for landing page
         const body = JSON.stringify({
           success: true,
@@ -54,17 +41,9 @@
     return originalFetch(input, init);
   };
 
-  // Also provide a no-op global API expected by some pages (if any)
+  // Cart API no-ops REMOVED - Use CartAPI class from cart-api.js instead
+  // Carousel global API kept for compatibility
   window.alpineApi = window.alpineApi || {};
-  window.alpineApi.getCart = window.alpineApi.getCart || function () {
-    return Promise.resolve({ success: true, items: [] });
-  };
-  window.alpineApi.addToCart = window.alpineApi.addToCart || function () {
-    return Promise.resolve({ success: true });
-  };
-  window.alpineApi.removeFromCart = window.alpineApi.removeFromCart || function () {
-    return Promise.resolve({ success: true });
-  };
 })();
 /**
  * Alpine Gold Honey - Professional API Integration System

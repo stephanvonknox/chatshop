@@ -2332,12 +2332,21 @@ def add_to_cart():
                 return jsonify({'error': 'Insufficient stock'}), 400
             existing_item.quantity = new_quantity
         else:
+            # Get the correct variant price
+            variant_price = product.price  # Default to product price
+            if variant_sku and product.variants:
+                # product.variants is a JSON array, iterate through it
+                for variant in product.variants:
+                    if variant.get('sku') == variant_sku:
+                        variant_price = variant.get('price', product.price)
+                        break
+            
             # Add new item
             cart_item = CartItem(
                 cart_id=cart.id,
                 product_id=product_id,
                 quantity=quantity,
-                price=product.price,
+                price=variant_price,  # Use variant-specific price
                 variant_sku=variant_sku,
                 variant_name=variant_name
             )
@@ -2352,7 +2361,9 @@ def add_to_cart():
         
     except Exception as e:
         logger.error(f"Error adding to cart: {str(e)}")
-        return jsonify({'error': 'Failed to add item to cart'}), 500
+        import traceback
+        logger.error(traceback.format_exc())
+        return jsonify({'error': 'Failed to add item to cart', 'details': str(e)}), 500
 
 @app.route('/api/cart/update', methods=['PUT'])
 def update_cart_item():
