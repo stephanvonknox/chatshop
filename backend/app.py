@@ -3415,7 +3415,7 @@ def get_promo_code_stats():
 def get_promo_codes():
     """Get all promo codes"""
     try:
-        # Temporarily disable auth check for debugging
+        # Temporarily disable auth check for easier access
         # user_id = session.get('user_id')
         # if not user_id:
         #     return jsonify({'error': 'Authentication required'}), 401
@@ -3453,7 +3453,7 @@ def get_promo_codes():
 def create_promo_code():
     """Create new promo code"""
     try:
-        # Temporarily disable auth check for debugging
+        # Temporarily disable auth check for easier access
         # user_id = session.get('user_id')
         # if not user_id:
         #     return jsonify({'error': 'Authentication required'}), 401
@@ -3501,7 +3501,7 @@ def create_promo_code():
 def update_promo_code(promo_id):
     """Update existing promo code"""
     try:
-        # Temporarily disable auth check for debugging
+        # Temporarily disable auth check for easier access
         # user_id = session.get('user_id')
         # if not user_id:
         #     return jsonify({'error': 'Authentication required'}), 401
@@ -3554,7 +3554,7 @@ def update_promo_code(promo_id):
 def delete_promo_code(promo_id):
     """Delete promo code"""
     try:
-        # Temporarily disable auth check for debugging
+        # Temporarily disable auth check for easier access
         # user_id = session.get('user_id')
         # if not user_id:
         #     return jsonify({'error': 'Authentication required'}), 401
@@ -4306,6 +4306,10 @@ def serve_logo():
 def serve_project_files(filename):
     """Catch-all route to serve any file from the project directory"""
     try:
+        # Don't intercept API routes
+        if filename.startswith('api/'):
+            return jsonify({'error': 'API endpoint not found'}), 404
+        
         # Only serve safe file types
         safe_extensions = ['.html', '.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.txt']
         if any(filename.lower().endswith(ext) for ext in safe_extensions):
