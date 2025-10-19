@@ -1136,7 +1136,7 @@
           
           <div class="price" data-price-display>
             <span class="now" data-current-price>₹${Number(defaultVariant.price).toFixed(2)}</span>
-            ${defaultVariant.compare_at_price ? `<span class="mrp" data-compare-price>₹${Number(defaultVariant.compare_at_price).toFixed(2)}</span>` : ''}
+            ${defaultVariant.compare_at_price && Number(defaultVariant.compare_at_price) > Number(defaultVariant.price) ? `<span class="mrp" data-compare-price>₹${Number(defaultVariant.compare_at_price).toFixed(2)}</span>` : ''}
           </div>
           ${product.stock_quantity > 0 && product.stock_quantity < 10 ? `<p class="micro" style="color:#ffc107;font-weight:600;">Only ${product.stock_quantity} left in stock!</p>` : ''}
           <div class="cta">
@@ -1207,14 +1207,17 @@
         priceDisplay.textContent = `₹${Number(newPrice).toFixed(2)}`;
       }
       
-      // Update or remove compare price
+      // Update or remove compare price (only show if compare_at_price > price)
       const priceContainer = productCard.querySelector('[data-price-display]');
       const comparePriceDisplay = productCard.querySelector('[data-compare-price]');
       
-      if (newComparePrice && priceContainer) {
+      // Validate: only show compare price if it's greater than selling price
+      if (newComparePrice && Number(newComparePrice) > Number(newPrice) && priceContainer) {
         if (comparePriceDisplay) {
           comparePriceDisplay.textContent = `₹${Number(newComparePrice).toFixed(2)}`;
+          comparePriceDisplay.style.display = ''; // Ensure it's visible
         } else {
+          // Create compare price element if it doesn't exist
           const compareSpan = document.createElement('span');
           compareSpan.className = 'mrp';
           compareSpan.dataset.comparePrice = '';
@@ -1222,7 +1225,8 @@
           priceContainer.appendChild(compareSpan);
         }
       } else if (comparePriceDisplay) {
-        comparePriceDisplay.remove();
+        // Hide or remove compare price if validation fails or it doesn't exist
+        comparePriceDisplay.style.display = 'none';
       }
       
       // Update SKU display
