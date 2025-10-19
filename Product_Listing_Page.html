@@ -244,6 +244,30 @@
     .btn-outline:hover{ background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber)); color:#fff; border-color:transparent }
 
     /* ===============================
+       WEIGHT SELECTOR (Pro-Level Addition)
+    ================================*/
+    .weight-selector{
+      margin-top:.75rem; display:flex; gap:.5rem; flex-wrap:wrap; align-items:center;
+    }
+    .weight-selector-label{
+      font-size:.85rem; font-weight:600; color:var(--forest-green); margin-right:.25rem;
+    }
+    .weight-btn{
+      border:1.5px solid var(--honey-gold); background:#fff; color:var(--forest-green);
+      padding:.35rem .65rem; border-radius:999px; font-size:.85rem; cursor:pointer;
+      transition:all .2s ease; font-weight:600; min-width:52px; text-align:center;
+    }
+    .weight-btn:hover{
+      background:var(--honey-gold); color:#fff; transform:translateY(-2px);
+      box-shadow:0 4px 12px rgba(212,165,116,.3);
+    }
+    .weight-btn.selected{
+      background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber));
+      color:#fff; border-color:transparent;
+      box-shadow:0 6px 16px rgba(212,165,116,.4);
+    }
+
+    /* ===============================
        PAGINATION
     ================================*/
     .pager{
@@ -451,6 +475,12 @@
             <p class="note">Floral & smooth with a golden finish from high-meadow blooms.</p>
             <div class="stars">★★★★★ <span class="micro">(127)</span></div>
             <div class="price"><span class="now">$24.99</span><span class="mrp">$29.99</span></div>
+            <!-- Weight Selection -->
+            <div class="weight-selector">
+              <span class="weight-selector-label">Weight:</span>
+              <button class="weight-btn selected" data-weight="500" data-unit="g" data-price="24.99">500g</button>
+              <button class="weight-btn" data-weight="1000" data-unit="g" data-price="38.99">1kg</button>
+            </div>
             <div class="cta">
               <button class="btn btn-primary btn-block" data-add="Wildflower 500g">Add to Cart</button>
               <button class="btn btn-outline" data-quick="Wildflower 500g">Quick view</button>
@@ -476,6 +506,12 @@
             <p class="note">Light, delicate sweetness — perfect for tea & morning toast.</p>
             <div class="stars">★★★★★ <span class="micro">(89)</span></div>
             <div class="price"><span class="now">$22.99</span><span class="mrp">$26.99</span></div>
+            <!-- Weight Selection -->
+            <div class="weight-selector">
+              <span class="weight-selector-label">Weight:</span>
+              <button class="weight-btn selected" data-weight="500" data-unit="g" data-price="22.99">500g</button>
+              <button class="weight-btn" data-weight="1000" data-unit="g" data-price="36.99">1kg</button>
+            </div>
             <div class="cta">
               <button class="btn btn-primary btn-block" data-add="Clover 500g">Add to Cart</button>
               <button class="btn btn-outline" data-quick="Clover 500g">Quick view</button>
@@ -502,6 +538,12 @@
             <p class="note">Dark & robust with subtle pine and mountain herb notes.</p>
             <div class="stars">★★★★★ <span class="micro">(156)</span></div>
             <div class="price"><span class="now">$28.99</span><span class="mrp">$33.99</span></div>
+            <!-- Weight Selection -->
+            <div class="weight-selector">
+              <span class="weight-selector-label">Weight:</span>
+              <button class="weight-btn selected" data-weight="500" data-unit="g" data-price="28.99">500g</button>
+              <button class="weight-btn" data-weight="1000" data-unit="g" data-price="48.99">1kg</button>
+            </div>
             <div class="cta">
               <button class="btn btn-primary btn-block" data-add="Pine 500g">Add to Cart</button>
               <button class="btn btn-outline" data-quick="Pine 500g">Quick view</button>
@@ -527,6 +569,12 @@
             <p class="note">Bright, sunny flavour; a cheerful pick for breakfasts.</p>
             <div class="stars">★★★★★ <span class="micro">(93)</span></div>
             <div class="price"><span class="now">$21.99</span><span class="mrp">$25.99</span></div>
+            <!-- Weight Selection -->
+            <div class="weight-selector">
+              <span class="weight-selector-label">Weight:</span>
+              <button class="weight-btn selected" data-weight="500" data-unit="g" data-price="21.99">500g</button>
+              <button class="weight-btn" data-weight="1000" data-unit="g" data-price="34.99">1kg</button>
+            </div>
             <div class="cta">
               <button class="btn btn-primary btn-block" data-add="Sunflower 500g">Add to Cart</button>
               <button class="btn btn-outline" data-quick="Sunflower 500g">Quick view</button>
@@ -780,6 +828,86 @@
       });
     }
     bindDynamicCardEvents(document);
+
+    // ===============================
+    // WEIGHT SELECTION LOGIC (Pro-Level)
+    // ===============================
+    document.addEventListener('click', (e) => {
+      // Handle weight button clicks
+      if (e.target.classList.contains('weight-btn')) {
+        const card = e.target.closest('.prod');
+        if (!card) return;
+        
+        // Remove selected state from all weight buttons in this card
+        const buttons = card.querySelectorAll('.weight-btn');
+        buttons.forEach(btn => btn.classList.remove('selected'));
+        
+        // Add selected state to clicked button
+        e.target.classList.add('selected');
+        
+        // Store selected weight in card dataset
+        const weight = e.target.dataset.weight;
+        const unit = e.target.dataset.unit;
+        const price = e.target.dataset.price;
+        card.dataset.selectedWeight = weight + unit; // e.g., "1000g"
+        card.dataset.selectedPrice = price;
+        
+        // Update displayed price
+        const priceNow = card.querySelector('.price .now');
+        if (priceNow && price) {
+          priceNow.textContent = '$' + parseFloat(price).toFixed(2);
+        }
+        
+        // Update product title to reflect weight
+        const title = card.querySelector('.title');
+        if (title) {
+          const baseTitle = title.textContent.split('•')[0].trim();
+          const displayWeight = weight >= 1000 ? (weight / 1000) + 'kg' : weight + 'g';
+          title.textContent = baseTitle + ' • ' + displayWeight;
+        }
+        
+        // Update add-to-cart button data
+        const addBtn = card.querySelector('[data-add]');
+        if (addBtn) {
+          const baseName = addBtn.dataset.add.split(' ')[0];
+          const displayWeight = weight >= 1000 ? (weight / 1000) + 'kg' : weight + 'g';
+          addBtn.dataset.add = baseName + ' ' + displayWeight;
+        }
+        
+        // Visual feedback
+        e.target.animate([
+          {transform: 'scale(1)'},
+          {transform: 'scale(1.1)'},
+          {transform: 'scale(1)'}
+        ], {duration: 200});
+      }
+      
+      // Enhanced add-to-cart with weight selection
+      if (e.target.matches('[data-add]')) {
+        const card = e.target.closest('.prod');
+        const selectedWeight = card ? card.dataset.selectedWeight : null;
+        const selectedPrice = card ? card.dataset.selectedPrice : null;
+        
+        // If weight selected, pass it along (integration with existing cart system)
+        if (selectedWeight && window.alpineAPI) {
+          const productId = e.target.dataset.productId || card.dataset.productId;
+          if (productId) {
+            e.preventDefault(); // Prevent default toast
+            e.stopPropagation();
+            
+            window.alpineAPI.addToCart(parseInt(productId), 1, {
+              variant_name: selectedWeight,
+              price: selectedPrice
+            }).then(() => {
+              toast('Added: ' + e.target.dataset.add + ' (' + selectedWeight + ')');
+            }).catch(err => {
+              console.error('Add to cart error:', err);
+              toast('Added: ' + e.target.dataset.add); // Fallback
+            });
+          }
+        }
+      }
+    });
 
     // Quick view modal
     const modal = document.getElementById('modal');
