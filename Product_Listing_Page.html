@@ -1304,6 +1304,78 @@
       
       console.log(`Variant selected: ${newWeight} (SKU: ${newSku}, Price: ₹${newPrice})`);
     });
+    
+    // ===============================
+    // VARIANT BUTTON PROTECTION - MUTATION OBSERVER
+    // Continuously monitors and fixes variant buttons if external scripts modify them
+    // This solves the issue where buttons show prices or disappear
+    // ===============================
+    function protectVariantButtons() {
+      const fixButton = (btn) => {
+        const weight = btn.dataset.weight;
+        if (weight && btn.textContent.trim() !== weight) {
+          console.warn(`🔧 Auto-fixing button: "${btn.textContent.trim()}" → "${weight}"`);
+          btn.textContent = weight;
+        }
+      };
+      
+      // Fix all existing buttons
+      const fixAllButtons = () => {
+        document.querySelectorAll('.variant-option').forEach(fixButton);
+      };
+      
+      // Initial fix
+      fixAllButtons();
+      
+      // Watch for new buttons being added or existing ones being modified
+      const observer = new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+          // Check if variant buttons were added
+          if (mutation.addedNodes.length) {
+            mutation.addedNodes.forEach((node) => {
+              if (node.nodeType === 1) { // Element node
+                // Check if the node itself is a variant button
+                if (node.classList?.contains('variant-option')) {
+                  fixButton(node);
+                }
+                // Check if variant buttons were added inside this node
+                node.querySelectorAll?.('.variant-option').forEach(fixButton);
+              }
+            });
+          }
+          
+          // Check if a variant button's content was modified
+          if (mutation.type === 'characterData' || mutation.type === 'childList') {
+            const target = mutation.target;
+            const variantBtn = target.nodeType === 1 ? target.closest('.variant-option') : target.parentElement?.closest('.variant-option');
+            if (variantBtn) {
+              fixButton(variantBtn);
+            }
+          }
+        });
+      });
+      
+      // Observe the entire grid for changes
+      const grid = document.getElementById('grid');
+      if (grid) {
+        observer.observe(grid, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+          characterDataOldValue: true
+        });
+        console.log('✅ Variant button protection active - monitoring for external modifications');
+      }
+      
+      // Also run periodic checks (fallback)
+      setInterval(fixAllButtons, 2000);
+    }
+    
+    // Run protection after a short delay to let external scripts load
+    setTimeout(protectVariantButtons, 500);
+    
+    // Also run after page fully loads
+    window.addEventListener('load', protectVariantButtons);
   </script>
     <!-- Alpine Gold Honey API Integration -->
     <script src="/static/js/alpine-api.js"></script>
