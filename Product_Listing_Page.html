@@ -304,6 +304,8 @@
   </style>
     <!-- Alpine Gold Honey API Integration Styles -->
     <link rel="stylesheet" href="/static/css/integration-styles.css">
+    <!-- Cart Drawer Styles -->
+    <link rel="stylesheet" href="/static/css/cart-drawer.css">
 </head>
 <body>
   <!-- ===============================
@@ -757,9 +759,96 @@
         };
       });
       scope.querySelectorAll('[data-add]').forEach(btn=>{
-        btn.onclick = ()=>{
+        btn.onclick = async ()=>{
+          // Animation
           btn.animate([{transform:'translateY(0)'},{transform:'translateY(-3px)'},{transform:'translateY(0)'}],{duration:260});
-          toast('Added: ' + btn.dataset.add);
+          
+          // Get product details from button or parent card
+          const productCard = btn.closest('.prod, [data-product-id]');
+          const productId = btn.dataset.productId || btn.getAttribute('data-product-id') || (productCard ? productCard.dataset.productId : null);
+          const selectedSku = btn.dataset.selectedSku || btn.getAttribute('data-selected-sku');
+          const productName = btn.dataset.add;
+          
+          // Get price from card if available
+          let price = 11.00; // Default fallback
+          
+          // Try to get variant-specific price from button first
+          if (btn.dataset.variantPrice) {
+            price = parseFloat(btn.dataset.variantPrice);
+          } else if (productCard) {
+            const priceElement = productCard.querySelector('[data-current-price], .cost, .price');
+            if (priceElement) {
+              const priceText = priceElement.textContent.replace(/[₹$,]/g, '');
+              price = parseFloat(priceText) || price;
+            }
+          }
+          
+          // Disable button
+          const originalText = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = 'Adding...';
+          
+          try {
+            // Add to cart via CartAPI if available
+            if (window.CartAPI && window.CartAPI.addItem) {
+              // Get variant name from button data attribute or fallback to SKU-based name
+              const variantName = btn.dataset.variantName || (selectedSku !== 'default' ? selectedSku.replace(/-/g, ' ') : 'Standard');
+              
+              // Create product object for CartAPI
+              const product = {
+                id: parseInt(productId) || Math.floor(Math.random() * 10000), // Generate ID if missing
+                name: productName,
+                price: price,
+                variant_sku: selectedSku || 'default',
+                variant_name: variantName,
+                quantity: 1
+              };
+              
+              await window.CartAPI.addItem(product);
+              
+              // Update button state
+              btn.textContent = 'Added!';
+              btn.style.background = '#10b981';
+              
+              // Show toast
+              toast('Added: ' + productName);
+              
+              // Open cart drawer if available
+              if (window.cartDrawer && window.cartDrawer.open) {
+                setTimeout(() => {
+                  window.cartDrawer.open();
+                }, 300);
+              }
+              
+              // Reset button after 2 seconds
+              setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.background = '';
+                btn.disabled = false;
+              }, 2000);
+            } else {
+              // Fallback: just show toast
+              toast('Added: ' + productName);
+              btn.textContent = 'Added!';
+              btn.style.background = '#10b981';
+              
+              setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.background = '';
+                btn.disabled = false;
+              }, 1500);
+              
+              // Try to open drawer anyway
+              if (window.cartDrawer && window.cartDrawer.open) {
+                setTimeout(() => window.cartDrawer.open(), 300);
+              }
+            }
+          } catch (error) {
+            console.error('Error adding to cart:', error);
+            toast('Error adding to cart. Please try again.');
+            btn.disabled = false;
+            btn.textContent = originalText;
+          }
         };
       });
       scope.querySelectorAll('[data-compare]').forEach(btn=>{
@@ -991,21 +1080,25 @@
       
       // Build variant selector if variants exist
       const variants = product.variants || [];
-      const hasVariants = variants.length > 0;
-      
-      // Get default variant or use product price
-      const defaultVariant = hasVariants 
-        ? variants.find(v => v.is_default) || variants[0]
+      // Keep all variants (including 250g) for listing page so customers can
+      // choose 250g on the PLP just like 500g and 1kg on the PDP.
+      // Previously we filtered out 250g here; allow all variants through.
+      const visibleVariants = variants.slice();
+      const hasVariants = visibleVariants.length > 0;
+
+      // Get default variant from visible variants or use product price
+      const defaultVariant = hasVariants
+        ? (visibleVariants.find(v => v.is_default) || visibleVariants[0])
         : { price: product.price, compare_at_price: product.compare_at_price, weight: null, stock_quantity: product.stock_quantity };
-      
-      // Build variant selector HTML
+
+      // Build variant selector HTML (only render when there are multiple visible variants)
       let variantSelector = '';
-      if (hasVariants && variants.length > 1) {
+      if (hasVariants && visibleVariants.length > 1) {
         variantSelector = `
           <div class="variant-selector" style="margin:0.75rem 0;">
             <label style="font-size:0.85rem;color:#4a7c59;font-weight:600;display:block;margin-bottom:0.4rem;">Select Weight:</label>
             <div class="variant-options" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-              ${variants.map((v, idx) => `
+              ${visibleVariants.map((v, idx) => `
                 <button class="variant-option ${v.is_default ? 'active' : ''}" 
                         data-variant-index="${idx}"
                         data-price="${v.price}"
@@ -1018,7 +1111,7 @@
                                border-radius:8px;cursor:pointer;font-size:0.85rem;font-weight:600;
                                transition:all 0.2s ease;">
                   ${v.weight}
-                  <span style="display:block;font-size:0.75rem;opacity:0.9;">$${Number(v.price).toFixed(2)}</span>
+                  <span style="display:block;font-size:0.75rem;opacity:0.9;">₹${Number(v.price).toFixed(2)}</span>
                 </button>
               `).join('')}
             </div>
@@ -1042,12 +1135,12 @@
           ${variantSelector}
           
           <div class="price" data-price-display>
-            <span class="now" data-current-price>$${Number(defaultVariant.price).toFixed(2)}</span>
-            ${defaultVariant.compare_at_price ? `<span class="mrp" data-compare-price>$${Number(defaultVariant.compare_at_price).toFixed(2)}</span>` : ''}
+            <span class="now" data-current-price>₹${Number(defaultVariant.price).toFixed(2)}</span>
+            ${defaultVariant.compare_at_price ? `<span class="mrp" data-compare-price>₹${Number(defaultVariant.compare_at_price).toFixed(2)}</span>` : ''}
           </div>
           ${product.stock_quantity > 0 && product.stock_quantity < 10 ? `<p class="micro" style="color:#ffc107;font-weight:600;">Only ${product.stock_quantity} left in stock!</p>` : ''}
           <div class="cta">
-            <button class="btn btn-primary btn-block" data-add="${product.name}" data-product-id="${product.id}" data-selected-sku="${defaultVariant.sku || product.sku}" ${!product.is_in_stock || product.stock_quantity === 0 ? 'disabled' : ''}>
+            <button class="btn btn-primary btn-block" data-add="${product.name}" data-product-id="${product.id}" data-selected-sku="${defaultVariant.sku || product.sku}" data-variant-name="${defaultVariant.weight || 'Standard'}" data-variant-price="${defaultVariant.price || product.price}" ${!product.is_in_stock || product.stock_quantity === 0 ? 'disabled' : ''}>
               ${product.is_in_stock && product.stock_quantity > 0 ? 'Add to Cart' : 'Out of Stock'}
             </button>
             <button class="btn btn-outline" data-quick="${product.name}">Quick view</button>
@@ -1060,79 +1153,149 @@
         </div>
       `;
       
-      // Add variant switching functionality if variants exist
-      if (hasVariants && variants.length > 1) {
-        setTimeout(() => {
-          const variantButtons = article.querySelectorAll('.variant-option');
-          const priceDisplay = article.querySelector('[data-current-price]');
-          const comparePriceDisplay = article.querySelector('[data-compare-price]');
-          const priceContainer = article.querySelector('[data-price-display]');
-          const skuDisplay = article.querySelector('[data-sku-display]');
-          const addToCartBtn = article.querySelector('[data-add]');
-          
-          variantButtons.forEach(btn => {
-            btn.addEventListener('click', (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              
-              // Remove active class from all buttons
-              variantButtons.forEach(b => {
-                b.classList.remove('active');
-                b.style.border = '2px solid #e9ecef';
-                b.style.background = '#fff';
-                b.style.color = '#333';
-              });
-              
-              // Add active class to clicked button
-              btn.classList.add('active');
-              btn.style.border = '2px solid #d4a574';
-              btn.style.background = '#d4a574';
-              btn.style.color = '#fff';
-              
-              // Update price display
-              const newPrice = btn.dataset.price;
-              const newComparePrice = btn.dataset.comparePrice;
-              const newSku = btn.dataset.sku;
-              
-              if (priceDisplay) {
-                priceDisplay.textContent = `$${Number(newPrice).toFixed(2)}`;
-              }
-              
-              // Update or remove compare price
-              if (newComparePrice && priceContainer) {
-                if (comparePriceDisplay) {
-                  comparePriceDisplay.textContent = `$${Number(newComparePrice).toFixed(2)}`;
-                } else {
-                  const compareSpan = document.createElement('span');
-                  compareSpan.className = 'mrp';
-                  compareSpan.dataset.comparePrice = '';
-                  compareSpan.textContent = `$${Number(newComparePrice).toFixed(2)}`;
-                  priceContainer.appendChild(compareSpan);
-                }
-              } else if (comparePriceDisplay) {
-                comparePriceDisplay.remove();
-              }
-              
-              // Update SKU display
-              if (skuDisplay && newSku) {
-                skuDisplay.textContent = `SKU: ${newSku}`;
-              }
-              
-              // Update add to cart button with selected SKU
-              if (addToCartBtn) {
-                addToCartBtn.dataset.selectedSku = newSku;
-              }
-            });
-          });
-        }, 0);
+      // Store variants data on the article for event delegation
+      if (hasVariants && visibleVariants.length > 1) {
+        article.dataset.hasVariants = 'true';
+        article.variantsData = visibleVariants; // Store for later reference
       }
       
       return article;
     }
+    
+    // ===============================
+    // VARIANT BUTTON EVENT DELEGATION
+    // Handles all variant button clicks (250g, 500g, 1kg) with event delegation
+    // ===============================
+    document.addEventListener('click', function(event) {
+      const variantBtn = event.target.closest('.variant-option');
+      if (!variantBtn) return;
+      
+      event.preventDefault();
+      event.stopPropagation();
+      
+      // Find the product card
+      const productCard = variantBtn.closest('.prod');
+      if (!productCard) return;
+      
+      // Get all variant buttons in this card
+      const allVariantButtons = productCard.querySelectorAll('.variant-option');
+      
+      // Remove active state from all buttons
+      allVariantButtons.forEach(btn => {
+        btn.classList.remove('active');
+        btn.style.border = '2px solid #e9ecef';
+        btn.style.background = '#fff';
+        btn.style.color = '#333';
+      });
+      
+      // Set clicked button as active
+      variantBtn.classList.add('active');
+      variantBtn.style.border = '2px solid #d4a574';
+      variantBtn.style.background = '#d4a574';
+      variantBtn.style.color = '#fff';
+      
+      // Get variant data from button
+      const newPrice = variantBtn.dataset.price;
+      const newComparePrice = variantBtn.dataset.comparePrice;
+      const newSku = variantBtn.dataset.sku;
+      const newWeight = variantBtn.dataset.weight;
+      const newStock = variantBtn.dataset.stock;
+      
+      // Update price display
+      const priceDisplay = productCard.querySelector('[data-current-price]');
+      if (priceDisplay) {
+        priceDisplay.textContent = `₹${Number(newPrice).toFixed(2)}`;
+      }
+      
+      // Update or remove compare price
+      const priceContainer = productCard.querySelector('[data-price-display]');
+      const comparePriceDisplay = productCard.querySelector('[data-compare-price]');
+      
+      if (newComparePrice && priceContainer) {
+        if (comparePriceDisplay) {
+          comparePriceDisplay.textContent = `₹${Number(newComparePrice).toFixed(2)}`;
+        } else {
+          const compareSpan = document.createElement('span');
+          compareSpan.className = 'mrp';
+          compareSpan.dataset.comparePrice = '';
+          compareSpan.textContent = `₹${Number(newComparePrice).toFixed(2)}`;
+          priceContainer.appendChild(compareSpan);
+        }
+      } else if (comparePriceDisplay) {
+        comparePriceDisplay.remove();
+      }
+      
+      // Update SKU display
+      const skuDisplay = productCard.querySelector('[data-sku-display]');
+      if (skuDisplay && newSku) {
+        skuDisplay.textContent = `SKU: ${newSku}`;
+      }
+      
+      // Update add to cart button with selected variant data
+      const addToCartBtn = productCard.querySelector('[data-add]');
+      if (addToCartBtn) {
+        // Update dataset properties
+        addToCartBtn.dataset.selectedSku = newSku;
+        addToCartBtn.dataset.variantName = newWeight;
+        addToCartBtn.dataset.variantPrice = newPrice;
+        
+        // Also set attributes for legacy compatibility
+        addToCartBtn.setAttribute('data-selected-sku', newSku);
+        addToCartBtn.setAttribute('data-variant-name', newWeight);
+        addToCartBtn.setAttribute('data-variant-price', newPrice);
+        
+        // Update button state based on stock
+        if (newStock && parseInt(newStock) === 0) {
+          addToCartBtn.disabled = true;
+          addToCartBtn.textContent = 'Out of Stock';
+        } else {
+          addToCartBtn.disabled = false;
+          addToCartBtn.textContent = 'Add to Cart';
+        }
+      }
+      
+      // Update stock warning if present
+      const stockWarning = productCard.querySelector('.micro[style*="color:#ffc107"]');
+      if (newStock && parseInt(newStock) > 0 && parseInt(newStock) < 10) {
+        if (stockWarning) {
+          stockWarning.textContent = `Only ${newStock} left in stock!`;
+          stockWarning.style.display = 'block';
+        } else {
+          // Create stock warning if it doesn't exist
+          const warningEl = document.createElement('p');
+          warningEl.className = 'micro';
+          warningEl.style.color = '#ffc107';
+          warningEl.style.fontWeight = '600';
+          warningEl.textContent = `Only ${newStock} left in stock!`;
+          const ctaDiv = productCard.querySelector('.cta');
+          if (ctaDiv) {
+            ctaDiv.parentNode.insertBefore(warningEl, ctaDiv);
+          }
+        }
+      } else if (stockWarning) {
+        stockWarning.style.display = 'none';
+      }
+      
+      // Visual feedback - pulse animation
+      variantBtn.animate([
+        { transform: 'scale(1)' },
+        { transform: 'scale(1.05)' },
+        { transform: 'scale(1)' }
+      ], {
+        duration: 200,
+        easing: 'ease-out'
+      });
+      
+      console.log(`Variant selected: ${newWeight} (SKU: ${newSku}, Price: ₹${newPrice})`);
+    });
   </script>
     <!-- Alpine Gold Honey API Integration -->
     <script src="/static/js/alpine-api.js"></script>
     <script src="/static/js/page-integrations.js"></script>
+    
+    <!-- Cart System Integration -->
+    <script src="/static/js/cart-api.js"></script>
+    <script src="/static/js/cart-drawer.js"></script>
     
     <!-- Enhanced Integration Script -->
     <script>
@@ -1195,8 +1358,11 @@
         
         // Enhanced add-to-cart functionality
         document.addEventListener('click', function(event) {
-            var addToCartBtn = event.target.closest('.add-to-cart-btn, [data-add-to-cart]');
+            var addToCartBtn = event.target.closest('.add-to-cart-btn, [data-add-to-cart], [data-add]');
             if (!addToCartBtn) return;
+            
+            // Skip if already handled by bindDynamicCardEvents
+            if (addToCartBtn.hasAttribute('data-add') && addToCartBtn.onclick) return;
             
             event.preventDefault();
             
@@ -1219,21 +1385,98 @@
             addToCartBtn.disabled = true;
             addToCartBtn.textContent = 'Adding...';
             
-            window.alpineAPI.addToCart(parseInt(productId), 1).then(function() {
-                addToCartBtn.textContent = 'Added!';
-                addToCartBtn.style.background = '#10b981';
+            // Get product name and price
+            var productCard = addToCartBtn.closest('[data-product-id], .prod');
+            var productName = addToCartBtn.dataset.productName || (productCard ? productCard.querySelector('.title, h3, h2')?.textContent : 'Product');
+            var price = 11.00;
+            
+            // Try to get variant-specific price from button first
+            if (addToCartBtn.dataset.variantPrice) {
+                price = parseFloat(addToCartBtn.dataset.variantPrice);
+            } else if (productCard) {
+                var priceElement = productCard.querySelector('[data-current-price], .cost, .price');
+                if (priceElement) {
+                    var priceText = priceElement.textContent.replace(/[₹$,]/g, '');
+                    price = parseFloat(priceText) || price;
+                }
+            }
+            
+            // Try CartAPI first
+            if (window.CartAPI && window.CartAPI.addItem) {
+        var selectedSku = addToCartBtn.dataset.selectedSku || addToCartBtn.getAttribute('data-selected-sku') || 'default';
+        var variantName = addToCartBtn.dataset.variantName || addToCartBtn.getAttribute('data-variant-name') || (selectedSku !== 'default' ? selectedSku.replace(/-/g, ' ') : 'Standard');
+
+        // Ensure data-* attributes exist for legacy code that reads attributes
+        try {
+          addToCartBtn.setAttribute('data-selected-sku', selectedSku);
+          addToCartBtn.setAttribute('data-variant-name', variantName);
+          // store price as attribute with a raw numeric value
+          addToCartBtn.setAttribute('data-variant-price', String(price));
+        } catch (e) {
+          // Non-fatal: some elements may not allow attributes to be set
+          console.debug('Could not set data-* attributes on addToCartBtn', e);
+        }
+
+        var product = {
+          id: parseInt(productId),
+          name: productName,
+          price: price,
+          variant_sku: selectedSku,
+          variant_name: variantName,
+          quantity: 1
+        };
                 
-                setTimeout(function() {
+                window.CartAPI.addItem(product).then(function() {
+                    addToCartBtn.textContent = 'Added!';
+                    addToCartBtn.style.background = '#10b981';
+                    
+                    // Open cart drawer
+                    if (window.cartDrawer && window.cartDrawer.open) {
+                        setTimeout(function() {
+                            window.cartDrawer.open();
+                        }, 300);
+                    }
+                    
+                    setTimeout(function() {
+                        addToCartBtn.textContent = originalText;
+                        addToCartBtn.style.background = '';
+                        addToCartBtn.disabled = false;
+                    }, 2000);
+                }).catch(function(error) {
+                    console.error('CartAPI error:', error);
                     addToCartBtn.textContent = originalText;
-                    addToCartBtn.style.background = '';
                     addToCartBtn.disabled = false;
-                }, 2000);
-                
-            }).catch(function(error) {
+                });
+            } else if (window.alpineAPI) {
+                // Fallback to alpineAPI
+                window.alpineAPI.addToCart(parseInt(productId), 1).then(function() {
+                    addToCartBtn.textContent = 'Added!';
+                    addToCartBtn.style.background = '#10b981';
+                    
+                    // Try to open drawer
+                    if (window.cartDrawer && window.cartDrawer.open) {
+                        setTimeout(function() {
+                            window.cartDrawer.open();
+                        }, 300);
+                    }
+                    
+                    setTimeout(function() {
+                        addToCartBtn.textContent = originalText;
+                        addToCartBtn.style.background = '';
+                        addToCartBtn.disabled = false;
+                    }, 2000);
+                    
+                }).catch(function(error) {
+                    addToCartBtn.textContent = originalText;
+                    addToCartBtn.disabled = false;
+                    window.alpineAPI.showNotification(error.message, 'error');
+                });
+            } else {
+                // No API available
                 addToCartBtn.textContent = originalText;
                 addToCartBtn.disabled = false;
-                window.alpineAPI.showNotification(error.message, 'error');
-            });
+                console.error('No cart API available');
+            }
         });
         
         // Enhanced form submissions
