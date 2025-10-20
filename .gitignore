@@ -74,3 +74,6 @@ out/
 
 # Static files (if generated)
 # static/
+.env
+*.env
+**/.env

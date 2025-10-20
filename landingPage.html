@@ -12,6 +12,13 @@
     <link rel="apple-touch-icon" href="Logo.png" sizes="64x64">
     <meta name="description" content="Pure wild honey from tribal communities - A mother's promise of health and purity, collected from forest cliffs.">
     
+    <!-- Google Identity Services for OAuth -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+        // Google OAuth Client ID
+        window.GOOGLE_CLIENT_ID = '***REMOVED-CLIENT-ID***';
+    </script>
+    
     <!-- Elfsight Google Reviews Widget Script -->
     <script src="https://elfsightcdn.com/platform.js" async></script>
     
@@ -147,6 +154,36 @@
             justify-content: center;
         }
         .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(212, 165, 116, 0.4); }
+        
+        /* Google Sign In Button */
+        .google-signin-btn {
+            background: white;
+            color: #757575;
+            padding: 0.65rem 1.5rem;
+            border: 1px solid #dadce0;
+            border-radius: 50px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+            touch-action: manipulation;
+            min-height: 44px;
+        }
+        .google-signin-btn:hover {
+            background: #f8f9fa;
+            border-color: #d2d3d4;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            transform: translateY(-1px);
+        }
+        .google-signin-btn:active {
+            background: #f1f3f4;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            transform: translateY(0);
+        }
         
         @media (hover: none) and (pointer: coarse) {
             .cta-btn:active { transform: scale(0.98); }
@@ -1022,7 +1059,18 @@
                 <li><a href="#testimonials">Reviews</a></li>
                 <li><a href="#contact">Learn More</a></li>
             </ul>
-            <a href="Product_Listing_Page.html" class="cta-btn" aria-label="Shop Ecomom Honey">Shop Now</a>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <button class="google-signin-btn" id="googleSignInBtn" style="display: none;" aria-label="Sign in with Google">
+                    <svg width="18" height="18" viewBox="0 0 18 18" style="margin-right: 0.5rem;">
+                        <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+                        <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/>
+                        <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707 0-.593.102-1.167.282-1.707V4.96H.957C.347 6.175 0 7.55 0 9s.348 2.825.957 4.04l3.007-2.333z"/>
+                        <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+                    </svg>
+                    Sign in
+                </button>
+                <a href="Product_Listing_Page.html" class="cta-btn" aria-label="Shop Ecomom Honey">Shop Now</a>
+            </div>
         </nav>
     </header>
 
@@ -1927,6 +1975,36 @@
         
         // Initialize when DOM is ready
         document.addEventListener('DOMContentLoaded', function() {
+            // Google Sign In button visibility control
+            var googleSignInBtn = document.getElementById('googleSignInBtn');
+            
+            // Show Google Sign In button only if user is not authenticated
+            window.addEventListener('alpine:authenticated', function() {
+                if (googleSignInBtn) googleSignInBtn.style.display = 'none';
+            });
+            
+            window.addEventListener('alpine:logout', function() {
+                if (googleSignInBtn) googleSignInBtn.style.display = 'inline-flex';
+            });
+            
+            // Check initial auth state
+            var authToken = localStorage.getItem('alpine_auth_token');
+            if (googleSignInBtn) {
+                googleSignInBtn.style.display = authToken ? 'none' : 'inline-flex';
+            }
+            
+            // Handle Google Sign In button click
+            if (googleSignInBtn) {
+                googleSignInBtn.addEventListener('click', function() {
+                    if (window.alpineAPI && typeof window.alpineAPI.handleGoogleSignIn === 'function') {
+                        window.alpineAPI.handleGoogleSignIn();
+                    } else {
+                        // Fallback to regular login page
+                        window.location.href = '/login.html';
+                    }
+                });
+            }
+            
             // Add smooth transitions to all buttons
             var buttons = document.querySelectorAll('button, input[type="submit"]');
             for (var i = 0; i < buttons.length; i++) {

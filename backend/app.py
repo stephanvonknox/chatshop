@@ -49,12 +49,27 @@ class User(db.Model):
     """User model for customer accounts"""
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(120), unique=True, nullable=False, index=True)
-    password_hash = db.Column(db.String(128), nullable=False)
+    password_hash = db.Column(db.String(128), nullable=True)  # Nullable for OAuth users
     first_name = db.Column(db.String(50), nullable=False)
     last_name = db.Column(db.String(50), nullable=False)
     phone = db.Column(db.String(20))
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # OAuth provider IDs
+    google_id = db.Column(db.String(255), unique=True, nullable=True, index=True)
+    facebook_id = db.Column(db.String(255), unique=True, nullable=True, index=True)
+    apple_id = db.Column(db.String(255), unique=True, nullable=True, index=True)
+    
+    # Auth tracking
+    auth_provider = db.Column(db.String(50), default='email')  # 'email', 'google', 'facebook', 'apple'
+    profile_picture = db.Column(db.String(500), nullable=True)
+    email_verified = db.Column(db.Boolean, default=False)
+    
+    # Security fields
+    failed_login_attempts = db.Column(db.Integer, default=0)
+    locked_until = db.Column(db.DateTime, nullable=True)
+    last_login = db.Column(db.DateTime, nullable=True)
     
     # Relationships
     addresses = db.relationship('Address', backref='user', lazy=True, cascade='all, delete-orphan')
@@ -68,7 +83,30 @@ class User(db.Model):
 
     def check_password(self, password: str) -> bool:
         """Check if provided password matches hash"""
+        if not self.password_hash:
+            return False
         return check_password_hash(self.password_hash, password)
+    
+    def can_login(self) -> bool:
+        """Check if user can login (not locked)"""
+        if self.locked_until and self.locked_until > datetime.utcnow():
+            return False
+        return self.is_active
+    
+    def increment_failed_login(self) -> None:
+        """Track failed login attempts"""
+        self.failed_login_attempts += 1
+        if self.failed_login_attempts >= 5:
+            # Lock account for 15 minutes
+            self.locked_until = datetime.utcnow() + timedelta(minutes=15)
+        db.session.commit()
+    
+    def reset_failed_login(self) -> None:
+        """Reset failed login counter on successful login"""
+        self.failed_login_attempts = 0
+        self.locked_until = None
+        self.last_login = datetime.utcnow()
+        db.session.commit()
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert user to dictionary"""
@@ -78,8 +116,12 @@ class User(db.Model):
             'first_name': self.first_name,
             'last_name': self.last_name,
             'phone': self.phone,
+            'profile_picture': self.profile_picture,
+            'auth_provider': self.auth_provider,
+            'email_verified': self.email_verified,
             'created_at': self.created_at.isoformat()
         }
+
 
 class Address(db.Model):
     """Address model for shipping/billing addresses"""
@@ -4481,6 +4523,150 @@ def serve_project_files(filename):
     except Exception as e:
         logger.error(f"Error serving file {filename}: {str(e)}")
         return jsonify({'error': 'File not found'}), 404
+
+# =============================================================================
+# GOOGLE OAUTH AUTHENTICATION
+# =============================================================================
+
+@app.route('/api/auth/google', methods=['POST'])
+def google_oauth_login():
+    """
+    Google OAuth login endpoint (self-hosted)
+    Supports both ID token and OAuth 2.0 popup flow
+    
+    Request Body (Option 1 - ID Token):
+        {
+            "id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
+        }
+    
+    Request Body (Option 2 - OAuth 2.0 popup):
+        {
+            "user_info": {
+                "email": "user@gmail.com",
+                "email_verified": true,
+                "sub": "google_user_id",
+                "name": "John Doe",
+                "picture": "https://...",
+                "given_name": "John",
+                "family_name": "Doe"
+            },
+            "access_token": "ya29.xxx",
+            "auth_method": "oauth2_popup"
+        }
+    
+    Response:
+        {
+            "success": true,
+            "token": "session_token_here",
+            "user": { user_data }
+        }
+    """
+    try:
+        from services.google_auth import GoogleAuthService
+        
+        # Get request data
+        data = request.get_json()
+        if not data:
+            logger.warning(f"❌ Google login attempt without data from IP: {request.remote_addr}")
+            return jsonify({
+                'success': False,
+                'error': 'No data provided'
+            }), 400
+        
+        # Log attempt
+        logger.info(f"🔐 Google login attempt from IP: {request.remote_addr}")
+        
+        # Check which auth method is being used
+        if 'user_info' in data and 'auth_method' in data:
+            # OAuth 2.0 popup flow - user info already verified by Google
+            logger.info(f"📱 Using OAuth 2.0 popup flow")
+            google_user_info = data['user_info']
+            
+            # Validate user info has required fields
+            if not google_user_info.get('email') or not google_user_info.get('sub'):
+                logger.warning(f"❌ Invalid user info from IP {request.remote_addr}")
+                return jsonify({
+                    'success': False,
+                    'error': 'Invalid user information'
+                }), 400
+            
+            # Check email is verified
+            if not google_user_info.get('email_verified', False):
+                logger.warning(f"❌ Unverified email from IP {request.remote_addr}: {google_user_info.get('email')}")
+                return jsonify({
+                    'success': False,
+                    'error': 'Email not verified by Google'
+                }), 403
+            
+        elif 'id_token' in data:
+            # Traditional ID token flow
+            logger.info(f"🔐 Using ID token flow")
+            id_token_str = data['id_token']
+            
+            # Get Google Client ID from environment
+            client_id = os.environ.get('GOOGLE_CLIENT_ID')
+            if not client_id:
+                logger.error("❌ GOOGLE_CLIENT_ID not configured in environment!")
+                return jsonify({
+                    'success': False,
+                    'error': 'Google Sign-In not configured'
+                }), 500
+            
+            # Verify token with Google's servers
+            try:
+                google_user_info = GoogleAuthService.verify_token(id_token_str, client_id)
+            except ValueError as e:
+                logger.warning(f"❌ Invalid Google token from IP {request.remote_addr}: {str(e)}")
+                return jsonify({
+                    'success': False,
+                    'error': 'Invalid token'
+                }), 401
+        else:
+            logger.warning(f"❌ No valid auth method from IP: {request.remote_addr}")
+            return jsonify({
+                'success': False,
+                'error': 'No valid authentication method provided'
+            }), 400
+        
+        # Find or create user
+        user = GoogleAuthService.find_or_create_user(google_user_info, User, db)
+        
+        # Check if user can login (not locked)
+        if not user.can_login():
+            logger.warning(f"🔒 Locked account login attempt: {user.email}")
+            return jsonify({
+                'success': False,
+                'error': 'Account temporarily locked. Please try again later.'
+            }), 403
+        
+        # Reset failed login attempts on successful login
+        user.reset_failed_login()
+        
+        # Create session
+        session['user_id'] = user.id
+        session['user_email'] = user.email
+        session['auth_provider'] = 'google'
+        
+        # Generate simple token (you can use JWT if needed)
+        token = generate_auth_token(user.id)
+        
+        # Log successful login
+        logger.info(f"✅ Google login successful for user: {user.email} (ID: {user.id})")
+        
+        # Return success response
+        return jsonify({
+            'success': True,
+            'token': token,
+            'user': user.to_dict()
+        }), 200
+        
+    except Exception as e:
+        # Log unexpected errors
+        logger.error(f"💥 Google auth error: {str(e)}", exc_info=True)
+        return jsonify({
+            'success': False,
+            'error': 'Authentication failed. Please try again.'
+        }), 500
 
 # =============================================================================
 # APPLICATION STARTUP

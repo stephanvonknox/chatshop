@@ -11,8 +11,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
-    <!-- PWA Manifest -->
-    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIkVjb21vbSBIb25leSIsCiAgInNob3J0X25hbWUiOiAiRWNvbW9tIEhvbmV5IiwKICAiZGVzY3JpcHRpb24iOiAiUHVyZSBtb3VudGFpbiBob25leSBmcm9tIGFscGluZSBtZWFkb3dzIiwKICAic3RhcnRfdXJsIjogIi8iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJ0aGVtZV9jb2xvciI6ICIjMkQ1MDE2IiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjRkVGOUU3IiwKICAiaWNvbnMiOiBbCiAgICB7CiAgICAgICJzcmMiOiAiZGF0YTppbWFnZS9zdmcreG1sO2Jhc2U2NCxQSE4yWnlCOWFXUjBhRDBpTVRJNElpQm9aV2xuYUhROU9UWWlJSFpwWlhkQ2IzZzlJakFnTUNBNE1EQWdOREF3SWlCbWFXeHNQU0lqUkRSQk5UYzBJaUIxYm14dWN6MGlhSFIwY0RvdkwzZDNkeTUzTXk1dmNtY3ZNakF3TUM5emRtY2lQZzBLUEhCdmJIbG5iMjRnY0c5cGJuUnpQU0kwTUN3eU1DQTJNREEzTUM0MVBLRG1hV3hzUFNKdWIyNWxJaUJ6ZEhKdmEyVTlJaU5FTkVFMU56UWlJSE4wY205clpTMTNhV1IwYUQwaUlpOCtEUW84ZEhWelpYUWdjMmw2WlQwaUlqTWlQZzBLUEM5emRtYysifSwKICAgICAgInNpemVzIjogIjEyOHgxMjgiLAogICAgICAidHlwZSI6ICJpbWFnZS9zdmcreG1sIgogICAgfQogIF0KfQ==">
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="Logo.png" sizes="64x64">
+    <link rel="apple-touch-icon" href="Logo.png" sizes="64x64">
+    
+    <!-- Google Identity Services for OAuth -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+        // Google OAuth Client ID
+        window.GOOGLE_CLIENT_ID = '***REMOVED-CLIENT-ID***';
+    </script>
     
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
@@ -998,16 +1006,41 @@
             observer.observe(el);
         });
 
-        // Social login handlers
+        // Social login handlers - Integrated with Alpine API
         document.querySelectorAll('.social-btn').forEach(btn => {
-            btn.addEventListener('click', function() {
+            btn.addEventListener('click', function(event) {
+                // Prevent event bubbling and multiple triggers
+                event.preventDefault();
+                event.stopPropagation();
+                
+                // Prevent double-click
+                if (this.disabled) return;
+                this.disabled = true;
+                setTimeout(() => { this.disabled = false; }, 2000);
+                
                 const platform = this.querySelector('svg').closest('button') === this ? 
                     (this.innerHTML.includes('15.545') ? 'Google' :
                      this.innerHTML.includes('8 0C3.58') ? 'GitHub' : 'Apple') : 'Unknown';
                 
                 console.log(`Social login with ${platform}`);
-                // In a real app, you'd handle OAuth here
-                alert(`Social login with ${platform} would be implemented here`);
+                
+                // Handle Google Sign In via Alpine API
+                if (platform === 'Google') {
+                    if (window.alpineAPI && typeof window.alpineAPI.handleGoogleSignIn === 'function') {
+                        window.alpineAPI.handleGoogleSignIn();
+                    } else {
+                        // Fallback if API not loaded
+                        console.warn('Alpine API not loaded');
+                        if (window.alpineAPI && typeof window.alpineAPI.showNotification === 'function') {
+                            window.alpineAPI.showNotification('Google Sign In coming soon! Please use email login.', 'info');
+                        } else {
+                            alert('Google Sign In coming soon! Please use email login for now.');
+                        }
+                    }
+                } else {
+                    // Other social platforms
+                    alert(`${platform} login coming soon! Please use email login for now.`);
+                }
             });
         });
 
@@ -1025,37 +1058,17 @@
             });
         });
 
-        // Service Worker Registration (for PWA)
+        // Service Worker Registration - Disabled (not needed for current functionality)
+        // Re-enable when implementing offline support with proper service worker file
+        /*
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                const swCode = `
-                    const CACHE_NAME = 'ecomom-honey-v1';
-                    const urlsToCache = [
-                        '/',
-                        '/signin.html',
-                        '/styles.css',
-                        '/script.js'
-                    ];
-                    self.addEventListener('install', event => {
-                        event.waitUntil(
-                            caches.open(CACHE_NAME)
-                                .then(cache => cache.addAll(urlsToCache))
-                        );
-                    });
-                    self.addEventListener('fetch', event => {
-                        event.respondWith(
-                            caches.match(event.request)
-                                .then(response => response || fetch(event.request))
-                        );
-                    });
-                `;
-                const blob = new Blob([swCode], { type: 'application/javascript' });
-                const swUrl = URL.createObjectURL(blob);
-                navigator.serviceWorker.register(swUrl)
+                navigator.serviceWorker.register('/service-worker.js')
                     .then(registration => console.log('SW registered'))
-                    .catch(error => console.log('SW registration failed'));
+                    .catch(error => console.warn('SW registration failed:', error));
             });
         }
+        */
 
         // Keyboard navigation improvements
         document.addEventListener('keydown', function(e) {

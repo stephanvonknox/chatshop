@@ -256,6 +256,303 @@ class AlpineAPI {
     }
     
     /**
+     * Google OAuth Integration
+     * Production implementation using OAuth 2.0 popup flow (more reliable than One Tap)
+     */
+    async handleGoogleSignIn() {
+        try {
+            // Check if Google library loaded
+            if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+                throw new Error('Google Sign In library not loaded. Please refresh the page.');
+            }
+            
+            // Get Client ID from page config
+            const CLIENT_ID = window.GOOGLE_CLIENT_ID;
+            if (!CLIENT_ID) {
+                throw new Error('Google Client ID not configured');
+            }
+            
+            console.log('🔐 Initializing Google Sign-In via OAuth popup...');
+            
+            // Show loading notification
+            this.showNotification('Opening Google Sign-In...', 'info', 0);
+            
+            // Use OAuth 2.0 popup flow (more reliable than One Tap)
+            const client = google.accounts.oauth2.initTokenClient({
+                client_id: CLIENT_ID,
+                scope: 'email profile openid',
+                callback: async (response) => {
+                    // Close loading notification
+                    document.querySelector('.alpine-notification')?.remove();
+                    
+                    if (response.access_token) {
+                        console.log('✅ Got access token, fetching user info...');
+                        this.showNotification('Signing you in...', 'info', 0);
+                        
+                        try {
+                            // Get user info from Google
+                            const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                                headers: {
+                                    'Authorization': `Bearer ${response.access_token}`
+                                }
+                            });
+                            
+                            const userInfo = await userInfoResponse.json();
+                            console.log('📧 User info received:', userInfo.email);
+                            
+                            // Create an ID token equivalent for backend
+                            // Since we have user info, we'll send it to backend differently
+                            await this.handleGoogleUserInfo(userInfo, response.access_token);
+                            
+                        } catch (error) {
+                            console.error('❌ Error fetching user info:', error);
+                            document.querySelector('.alpine-notification')?.remove();
+                            this.showNotification('Failed to get user information. Please try again.', 'error');
+                        }
+                    } else if (response.error) {
+                        console.error('❌ OAuth error:', response.error);
+                        document.querySelector('.alpine-notification')?.remove();
+                        
+                        if (response.error === 'popup_closed_by_user') {
+                            this.showNotification('Sign-in cancelled. Click the button to try again.', 'info');
+                        } else {
+                            this.showNotification('Sign-in failed. Please try email login.', 'error');
+                        }
+                    }
+                },
+            });
+            
+            // Request access token - this opens popup
+            client.requestAccessToken();
+            
+        } catch (error) {
+            console.error('❌ Google Sign In error:', error);
+            
+            // Close any loading notifications
+            document.querySelector('.alpine-notification')?.remove();
+            
+            // Show user-friendly error
+            this.showNotification(
+                error.message || 'Google Sign-In temporarily unavailable. Please use email login.',
+                'error'
+            );
+        }
+    }
+    
+    /**
+     * Handle Google user info from OAuth 2.0 flow
+     * @param {Object} userInfo - User info from Google API
+     * @param {string} accessToken - OAuth access token
+     */
+    async handleGoogleUserInfo(userInfo, accessToken) {
+        try {
+            console.log('🔍 Sending user info to backend...');
+            
+            // Send user info to backend for verification
+            const response = await fetch('/api/auth/google', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    // Send user info instead of ID token
+                    user_info: {
+                        email: userInfo.email,
+                        email_verified: userInfo.email_verified,
+                        sub: userInfo.sub,
+                        name: userInfo.name,
+                        picture: userInfo.picture,
+                        given_name: userInfo.given_name,
+                        family_name: userInfo.family_name
+                    },
+                    access_token: accessToken,
+                    auth_method: 'oauth2_popup'
+                })
+            });
+            
+            const data = await response.json();
+            
+            // Close loading notification
+            document.querySelector('.alpine-notification')?.remove();
+            
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Authentication failed');
+            }
+            
+            console.log('✅ Backend authentication successful');
+            
+            // Store authentication data
+            this.authToken = data.token;
+            this.currentUser = data.user;
+            this.isAuthenticated = true;
+            
+            localStorage.setItem('alpine_auth_token', data.token);
+            localStorage.setItem('alpine_user', JSON.stringify(data.user));
+            
+            // Show success notification
+            this.showNotification('Successfully signed in with Google!', 'success');
+            
+            // Load user's cart
+            await this.loadCart();
+            
+            // Trigger authentication event
+            window.dispatchEvent(new CustomEvent('alpine:authenticated', {
+                detail: data.user
+            }));
+            
+            // Wait a moment for user to see success message
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            // Handle redirect
+            const returnUrl = localStorage.getItem('alpine_return_url');
+            
+            if (returnUrl && this.isSafeRedirect(returnUrl)) {
+                console.log('↩️ Redirecting to:', returnUrl);
+                localStorage.removeItem('alpine_return_url');
+                window.location.href = returnUrl;
+            } else {
+                // Default redirect to home page
+                console.log('🏠 Redirecting to home page');
+                window.location.href = '/landingPage.html';
+            }
+            
+        } catch (error) {
+            console.error('❌ Authentication error:', error);
+            
+            document.querySelector('.alpine-notification')?.remove();
+            this.showNotification(
+                `Sign in failed: ${error.message}. Please try email login.`,
+                'error'
+            );
+        }
+    }
+    
+    /**
+     * Handle Google OAuth response
+     * @param {Object} response - Google credential response
+     */
+    async handleGoogleResponse(response) {
+        try {
+            console.log('📧 Google response received');
+            
+            if (!response.credential) {
+                throw new Error('No credential received from Google');
+            }
+            
+            // Show loading state
+            this.showNotification('Signing in with Google...', 'info', 0);
+            
+            // Send ID token to backend for verification
+            const result = await this.verifyGoogleToken(response.credential);
+            
+            // Close loading notification
+            document.querySelector('.alpine-notification')?.remove();
+            
+            if (result.success) {
+                console.log('✅ Google authentication successful');
+                
+                // Show success notification
+                this.showNotification('Successfully signed in with Google!', 'success');
+                
+                // Wait a moment for user to see success message
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // The verifyGoogleToken method already handles redirect
+                // So we don't need to do anything else here
+            } else {
+                throw new Error(result.error || 'Authentication failed');
+            }
+            
+        } catch (error) {
+            console.error('❌ Google response handling error:', error);
+            
+            // Close any existing notifications
+            document.querySelector('.alpine-notification')?.remove();
+            
+            // Show error to user
+            this.showNotification(
+                `Sign in failed: ${error.message}. Please try email login.`,
+                'error'
+            );
+            
+            // Redirect to email login after error
+            setTimeout(() => {
+                window.location.href = '/login.html';
+            }, 3000);
+        }
+    }
+    
+    /**
+     * Verify Google ID token with backend
+     * @param {string} idToken - Google ID token from OAuth response
+     * @returns {Promise<Object>} Authentication result
+     */
+    async verifyGoogleToken(idToken) {
+        try {
+            console.log('🔍 Verifying Google token with backend...');
+            
+            // Send token to backend for server-side verification
+            const response = await fetch('/api/auth/google', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    id_token: idToken
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || 'Token verification failed');
+            }
+            
+            if (data.success) {
+                console.log('✅ Token verified, user authenticated');
+                
+                // Store authentication data
+                this.authToken = data.token;
+                this.currentUser = data.user;
+                this.isAuthenticated = true;
+                
+                localStorage.setItem('alpine_auth_token', data.token);
+                localStorage.setItem('alpine_user', JSON.stringify(data.user));
+                
+                // Load user's cart
+                await this.loadCart();
+                
+                // Trigger authentication event for other components
+                window.dispatchEvent(new CustomEvent('alpine:authenticated', {
+                    detail: data.user
+                }));
+                
+                // Handle redirect
+                const returnUrl = localStorage.getItem('alpine_return_url');
+                
+                if (returnUrl && this.isSafeRedirect(returnUrl)) {
+                    console.log('↩️ Redirecting to:', returnUrl);
+                    localStorage.removeItem('alpine_return_url');
+                    window.location.href = returnUrl;
+                } else {
+                    // Default redirect to home page
+                    console.log('🏠 Redirecting to home page');
+                    window.location.href = '/landingPage.html';
+                }
+            }
+            
+            return data;
+            
+        } catch (error) {
+            console.error('❌ Token verification error:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+    
+    /**
      * Product Methods
      */
     async getProducts(params = {}) {
@@ -692,7 +989,9 @@ class AlpineAPI {
         const authRequiredPages = [
             'admin.html',
             'clientManagementTool.html',
-            'Carousel-landing_page_admin.html'
+            'Carousel-landing_page_admin.html',
+            'cart.html',
+            'honeyCart.html'
         ];
         
         return authRequiredPages.some(page => href.includes(page));

@@ -17,8 +17,38 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
+  <!-- Google Identity Services for OAuth -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    // Google OAuth Client ID
+    window.GOOGLE_CLIENT_ID = '***REMOVED-CLIENT-ID***';
+  </script>
+
   <!-- Cart API -->
   <script src="/static/js/cart-api.js?v=2.0.1"></script>
+
+  <!-- Authentication Guard - Executes immediately before page renders -->
+  <script>
+    (function() {
+      // Check if user is authenticated
+      const authToken = localStorage.getItem('alpine_auth_token');
+      const storedUser = localStorage.getItem('alpine_user');
+      
+      // If no auth credentials found, redirect to login immediately
+      if (!authToken || !storedUser) {
+        // Store intended destination for post-login redirect
+        const currentPath = window.location.pathname + window.location.search;
+        try {
+          localStorage.setItem('alpine_return_url', currentPath);
+        } catch (e) {
+          console.warn('Could not store return URL', e);
+        }
+        
+        // Redirect to login page
+        window.location.href = '/login.html';
+      }
+    })();
+  </script>
 
   <style>
     /* ===================================
