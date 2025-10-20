@@ -534,7 +534,7 @@ class ProductListingIntegration {
     }
     
     renderProducts(products) {
-        const container = document.querySelector('#products-grid, .products-grid');
+        const container = document.querySelector('#products-grid, .products-grid, #grid, .grid');
         if (!container) return;
         
         if (products.length === 0) {
@@ -547,48 +547,75 @@ class ProductListingIntegration {
             return;
         }
         
-        const productsHTML = products.map(product => `
-            <div class="product-card" data-product-id="${product.id}">
-                <div class="product-image">
-                    <img src="${product.image_url || '/static/images/honey-placeholder.jpg'}" 
-                         alt="${product.name}" 
-                         loading="lazy">
-                    ${product.is_featured ? '<div class="featured-badge">Featured</div>' : ''}
-                    ${product.stock_quantity === 0 ? '<div class="out-of-stock-badge">Out of Stock</div>' : ''}
-                </div>
-                <div class="product-info">
-                    <h3 class="product-name">
-                        <a href="/Product_Detail_Page.html?product=${product.slug}">${product.name}</a>
-                    </h3>
-                    <p class="product-description">${product.short_description || ''}</p>
-                    <div class="product-meta">
-                        ${product.weight ? `<span class="product-weight">${product.weight}g</span>` : ''}
-                        ${product.harvest_location ? `<span class="product-origin">${product.harvest_location}</span>` : ''}
+        // Use the createProductCard function if it exists (from Product_Listing_Page.html)
+        // Otherwise fall back to simple rendering
+        if (typeof window.createProductCard === 'function') {
+            // Clear existing products
+            container.innerHTML = '';
+            
+            // Use the page's existing createProductCard function
+            products.forEach((product, index) => {
+                const productElement = window.createProductCard(product, index);
+                container.appendChild(productElement);
+            });
+        } else {
+            // Fallback rendering with links to product detail page
+            const productsHTML = products.map((product, index) => `
+                <article class="prod" data-product-id="${product.id}" data-visible="1" 
+                         data-notes="${(product.floral_notes || []).join(' ')}"
+                         data-texture="Smooth"
+                         data-alt="${product.harvest_altitude || 3000}ft"
+                         data-price="${product.price || 0}"
+                         style="animation:pop .5s ease ${index*.08}s backwards">
+                    ${product.is_featured ? '<span class="badge">Featured</span>' : ''}
+                    ${product.stock_quantity === 0 ? '<span class="badge badge-danger">Out of Stock</span>' : ''}
+                    <button class="wish" aria-pressed="false" aria-label="Add to wishlist">♡</button>
+                    <a href="/Product_Detail_Page.html?product=${product.slug}" style="text-decoration:none;color:inherit;display:block;">
+                        <figure class="media" aria-label="${product.name}">
+                            ${product.image_url ? 
+                                `<img src="${product.image_url}" alt="${product.name}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;">` :
+                                `<div class="jar">
+                                    <div class="lid"></div>
+                                    <div class="body"></div>
+                                    <div class="label">${product.name.split(' ')[0] || 'Honey'}</div>
+                                </div>`
+                            }
+                        </figure>
+                    </a>
+                    <div class="content">
+                        <h3 class="title">
+                            <a href="/Product_Detail_Page.html?product=${product.slug}" style="text-decoration:none;color:inherit;">
+                                ${product.name}
+                            </a>
+                        </h3>
+                        <p class="note">${product.short_description || product.description || 'Premium honey'}</p>
+                        <div class="stars">${'★'.repeat(Math.round(product.average_rating || 5))} <span class="micro">(${product.review_count || 0})</span></div>
+                        <div class="price">
+                            <span class="now">₹${Number(product.price).toFixed(2)}</span>
+                            ${product.compare_at_price ? `<span class="mrp">₹${Number(product.compare_at_price).toFixed(2)}</span>` : ''}
+                        </div>
+                        <div class="cta">
+                            <button class="btn btn-primary btn-block" data-add="${product.name}" data-product-id="${product.id}" ${!product.is_in_stock || product.stock_quantity === 0 ? 'disabled' : ''}>
+                                ${product.is_in_stock && product.stock_quantity > 0 ? 'Add to Cart' : 'Out of Stock'}
+                            </button>
+                            <button class="btn btn-outline" data-quick="${product.name}">Quick view</button>
+                        </div>
                     </div>
-                    <div class="product-rating">
-                        ${this.renderStars(product.average_rating)}
-                        <span class="review-count">(${product.review_count} reviews)</span>
+                    <div class="hoverbar">
+                        <span class="micro">🌿 Organic</span>
+                        ${product.sku ? `<span class="micro">SKU: ${product.sku}</span>` : ''}
+                        <button class="btn btn-outline" data-compare="${product.name}">Detailed View</button>
                     </div>
-                    <div class="product-price">
-                        ${product.compare_at_price ? `<span class="original-price">${this.api.formatCurrency(product.compare_at_price)}</span>` : ''}
-                        <span class="current-price">${this.api.formatCurrency(product.price)}</span>
-                    </div>
-                </div>
-                <div class="product-actions">
-                    <button class="btn btn-primary add-to-cart-btn" 
-                            onclick="productListingIntegration.addToCart(${product.id})"
-                            ${product.stock_quantity === 0 ? 'disabled' : ''}>
-                        ${product.stock_quantity === 0 ? 'Out of Stock' : 'Add to Cart'}
-                    </button>
-                    <button class="btn btn-secondary quick-view-btn" 
-                            onclick="productListingIntegration.quickView(${product.id})">
-                        Quick View
-                    </button>
-                </div>
-            </div>
-        `).join('');
+                </article>
+            `).join('');
+            
+            container.innerHTML = productsHTML;
+        }
         
-        container.innerHTML = productsHTML;
+        // Re-bind dynamic events for newly created products
+        if (typeof window.bindDynamicCardEvents === 'function') {
+            window.bindDynamicCardEvents(container);
+        }
     }
     
     renderStars(rating) {
@@ -646,7 +673,7 @@ class ProductListingIntegration {
         this.loadProducts();
         
         // Scroll to top of products
-        const container = document.querySelector('#products-grid, .products-grid');
+        const container = document.querySelector('#products-grid, .products-grid, #grid, .grid');
         if (container) {
             container.scrollIntoView({ behavior: 'smooth' });
         }

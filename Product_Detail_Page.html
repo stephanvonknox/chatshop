@@ -1138,3 +1138,105 @@
     </script>
 </body>
 </html>
+
+<!-- Dynamic Product Loading -->
+<script>
+    // ===============================
+    // DYNAMIC PRODUCT LOADING
+    // ===============================
+    document.addEventListener('DOMContentLoaded', async function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const productSlug = urlParams.get('product');
+        
+        if (!productSlug) {
+            console.warn('No product slug in URL, showing default product');
+            return;
+        }
+        
+        console.log('🍯 Loading product:', productSlug);
+        
+        try {
+            // Fetch product from API
+            const response = await fetch(`/api/products/${productSlug}`);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            
+            const data = await response.json();
+            const product = data.product;
+            
+            console.log('🍯 Product loaded:', product.name);
+            
+            // Update page title
+            document.title = `${product.name} — Ecomom Original Honey`;
+            
+            // Update main product title
+            const titleElement = document.querySelector('.pdp-hero .title, h1.title');
+            if (titleElement) {
+                titleElement.textContent = product.name;
+            }
+            
+            // Update description
+            const subElement = document.querySelector('.pdp-hero .sub, p.sub');
+            if (subElement) {
+                subElement.textContent = product.description || product.short_description || '';
+            }
+            
+            // Update price
+            const priceElement = document.querySelector('#mainPrice, .price');
+            if (priceElement) {
+                priceElement.textContent = `₹${Number(product.price).toFixed(2)}`;
+            }
+            
+            // Update compare price if exists
+            if (product.compare_at_price && product.compare_at_price > product.price) {
+                const mrpElement = document.querySelector('#mainMrp, .mrp');
+                if (mrpElement) {
+                    mrpElement.textContent = `₹${Number(product.compare_at_price).toFixed(2)}`;
+                    mrpElement.style.display = 'block';
+                }
+                
+                // Calculate and show savings
+                const savings = Math.round(((product.compare_at_price - product.price) / product.compare_at_price) * 100);
+                const saveElement = document.querySelector('#saveTag, .save');
+                if (saveElement) {
+                    saveElement.textContent = `Save ${savings}%`;
+                    saveElement.style.display = 'block';
+                }
+            }
+            
+            // Update jar label
+            const jarLabelSmall = document.querySelector('.jar .label small');
+            if (jarLabelSmall) {
+                jarLabelSmall.textContent = product.name;
+            }
+            
+            // Update breadcrumb
+            const breadcrumbSpan = document.querySelector('.crumbs span:not(.badge)');
+            if (breadcrumbSpan) {
+                breadcrumbSpan.textContent = product.name;
+            }
+            
+            // Update cart title in minicart
+            const mcTitle = document.querySelector('.mc-title');
+            if (mcTitle) {
+                mcTitle.textContent = product.name;
+            }
+            
+            // Update meta description
+            const metaDesc = document.querySelector('meta[name="description"]');
+            if (metaDesc && product.description) {
+                metaDesc.content = product.description.substring(0, 160);
+            }
+            
+            console.log('🍯 Product details updated successfully!');
+            
+        } catch (error) {
+            console.error('🍯 Failed to load product:', error);
+            console.warn('🍯 Showing default hardcoded product as fallback');
+        }
+    });
+</script>
+
+</body>
+</html>

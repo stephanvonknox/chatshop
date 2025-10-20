@@ -218,6 +218,8 @@
       position:relative;
     }
     .title{font:700 1.15rem/1.25 "Playfair Display",serif; color:var(--forest-green)}
+    .title a{transition:color 0.2s ease;}
+    .title a:hover{color:var(--honey-amber);}
     .note{ color:var(--forest-light); font-size:.93rem; margin-top:.25rem; min-height:2.6em }
     .stars{ color:var(--honey-amber); margin:.5rem 0 .25rem; font-size:.95rem }
     .price{ display:flex; align-items:baseline; gap:.5rem; margin:.25rem 0 1rem }
@@ -979,6 +981,7 @@
     loadProductsFromAPI();
 
     async function loadProductsFromAPI(){
+      console.log('🍯 Loading products from API...');
       try{
         // Fetch all products across all pages
         let allProducts = [];
@@ -986,10 +989,15 @@
         let hasMore = true;
         
         while (hasMore) {
+          console.log(`🍯 Fetching page ${page}...`);
           const response = await fetch(`/api/products?page=${page}&per_page=50`);
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          }
           const data = await response.json();
           const products = Array.isArray(data) ? data : (data.products || []);
           
+          console.log(`🍯 Received ${products.length} products from page ${page}`);
           allProducts = allProducts.concat(products);
           
           // Check if there are more pages
@@ -1001,14 +1009,30 @@
           }
         }
         
+        console.log(`🍯 Total products loaded: ${allProducts.length}`);
+        
         if (allProducts.length > 0) {
           // Clear existing static products
+          console.log('🍯 Clearing static products and rendering dynamic ones...');
           grid.innerHTML = '';
           
           allProducts.forEach((product, index) => {
             const article = createProductCard(product, index);
             grid.appendChild(article);
+            
+            // Debug: Log first product's links
+            if (index === 0) {
+              const links = article.querySelectorAll('a[href*="Product_Detail_Page.html"]');
+              console.log(`🍯 First product has ${links.length} links to detail page`);
+              if (links.length > 0) {
+                console.log(`🍯 Example link: ${links[0].href}`);
+              } else {
+                console.warn('🍯 WARNING: No links found in product card!');
+              }
+            }
           });
+          
+          console.log('🍯 Products rendered successfully!');
           
           // Update allProducts array for filtering
           window.allProducts = [...document.querySelectorAll('.prod')];
@@ -1019,9 +1043,14 @@
           
           // Update pagination
           paginate(1);
+          
+          console.log('🍯 Product links are clickable - try clicking a product title or image!');
+        } else {
+          console.warn('🍯 No products returned from API');
         }
       } catch(error) {
-        console.error('Failed to load products from API:', error);
+        console.error('🍯 Failed to load products from API:', error);
+        console.error('🍯 Keeping static products as fallback');
       }
     }
     
@@ -1120,11 +1149,17 @@
       article.innerHTML = `
         ${badges.join('')}
         <button class="wish" aria-pressed="false" aria-label="Add to wishlist">♡</button>
-        <figure class="media" aria-label="${product.name}">
-          ${imageSection}
-        </figure>
+        <a href="/Product_Detail_Page.html?product=${product.slug}" style="text-decoration:none;color:inherit;display:block;">
+          <figure class="media" aria-label="${product.name}">
+            ${imageSection}
+          </figure>
+        </a>
         <div class="content">
-          <h3 class="title">${product.name}</h3>
+          <h3 class="title">
+            <a href="/Product_Detail_Page.html?product=${product.slug}" style="text-decoration:none;color:inherit;display:block;transition:color 0.2s ease;">
+              ${product.name}
+            </a>
+          </h3>
           ${product.category_name ? `<p class="micro" style="color:#4a7c59;font-weight:600;margin-bottom:0.25rem;">${product.category_name}</p>` : ''}
           <p class="note">${product.short_description || product.description || 'Premium honey with unique flavor profile.'}</p>
           ${locationInfo ? `<p class="micro" style="margin-top:0.25rem;color:#8b6914;">${locationInfo}</p>` : ''}
@@ -1147,7 +1182,7 @@
         <div class="hoverbar">
           <span class="micro">🌿 ${certs}</span>
           ${product.sku ? `<span class="micro" style="opacity:0.7;" data-sku-display>SKU: ${defaultVariant.sku || product.sku}</span>` : ''}
-          <button class="btn btn-outline" data-compare="${product.name}">Detailed View</button>
+          <a href="/Product_Detail_Page.html?product=${product.slug}" class="btn btn-outline" style="text-decoration:none;">Detailed View</a>
         </div>
       `;
       
@@ -1377,12 +1412,12 @@
     window.addEventListener('load', protectVariantButtons);
   </script>
     <!-- Alpine Gold Honey API Integration -->
-    <script src="/static/js/alpine-api.js"></script>
-    <script src="/static/js/page-integrations.js"></script>
+    <script src="/static/js/alpine-api.js?v=2.0.3"></script>
+    <script src="/static/js/page-integrations.js?v=2.0.3"></script>
     
     <!-- Cart System Integration -->
-    <script src="/static/js/cart-api.js"></script>
-    <script src="/static/js/cart-drawer.js"></script>
+    <script src="/static/js/cart-api.js?v=2.0.3"></script>
+    <script src="/static/js/cart-drawer.js?v=2.0.3"></script>
     
     <!-- Enhanced Integration Script -->
     <script>
