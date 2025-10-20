@@ -3,10 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Alpine Gold — Admin Dashboard</title>
-  <meta name="description" content="Manage your honey products, orders, and inventory with Alpine Gold's admin dashboard.">
+  <title>Ecomom Honey — Admin Dashboard</title>
+  <meta name="description" content="Manage your honey products, orders, and inventory with Ecomom Honey's admin dashboard.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    // Check authentication before page loads
+    (function() {
+      // Check if user is logged in
+      const isLoggedIn = sessionStorage.getItem('admin_logged_in') === 'true';
+
+      if (!isLoggedIn) {
+        // Redirect to login page if not authenticated
+        window.location.href = '/superadmin.html';
+      }
+    })();
+  </script>
   <style>
     /* ===============================
        DESIGN TOKENS — SAME LANGUAGE
@@ -319,14 +331,14 @@
   ================================== -->
   <header>
     <div class="nav">
-      <a class="logo" href="/honey/landingPage.html">Alpine Gold</a>
+      <a class="logo" href="/honey/landingPage.html">Ecomom Honey</a>
       <div class="nav-right">
         <span class="admin-badge">Admin Panel</span>
         <a class="btn btn-ghost btn-sm" href="/ProductsAdmin.html" role="button">📦 Products Admin</a>
         <a class="btn btn-ghost btn-sm" href="/promocode-admin.html" role="button">🎫 Promo Codes</a>
         <a class="btn btn-ghost btn-sm" href="/blogLogin.html" role="button">📝 Blog Login</a>
         <a class="btn btn-ghost btn-sm" href="/honey/Product_Listing_Page.html" role="button">View Store</a>
-        <a class="btn btn-primary btn-sm" href="#" role="button">Logout</a>
+        <button class="btn btn-primary btn-sm" onclick="logout()" role="button">Logout</button>
       </div>
     </div>
   </header>
@@ -408,7 +420,7 @@
               <div class="stat-icon">💰</div>
               <span class="stat-trend trend-up">+12%</span>
             </div>
-            <div class="stat-value">$2,847</div>
+            <div class="stat-value">₹2,847</div>
             <div class="stat-label">Today's Revenue</div>
           </div>
           <div class="stat-card">
@@ -459,7 +471,7 @@
                 <td>Sarah Johnson<br><small>sarah@example.com</small></td>
                 <td>Sep 26, 2025<br><small>2:34 PM</small></td>
                 <td>3 items</td>
-                <td><strong>$67.98</strong></td>
+                <td><strong>₹67.98</strong></td>
                 <td><span class="status-badge status-active">Processing</span></td>
                 <td>
                   <button class="btn btn-ghost btn-sm">View</button>
@@ -471,7 +483,7 @@
                 <td>Mike Chen<br><small>mike@example.com</small></td>
                 <td>Sep 26, 2025<br><small>10:15 AM</small></td>
                 <td>1 item</td>
-                <td><strong>$64.99</strong></td>
+                <td><strong>₹64.99</strong></td>
                 <td><span class="status-badge status-active">Shipped</span></td>
                 <td>
                   <button class="btn btn-ghost btn-sm">View</button>
@@ -483,7 +495,7 @@
                 <td>Emma Wilson<br><small>emma@example.com</small></td>
                 <td>Sep 25, 2025<br><small>4:22 PM</small></td>
                 <td>1 item</td>
-                <td><strong>$22.99</strong></td>
+                <td><strong>₹22.99</strong></td>
                 <td><span class="status-badge status-active">Delivered</span></td>
                 <td>
                   <button class="btn btn-ghost btn-sm">View</button>
@@ -532,9 +544,9 @@
           <div class="stat-card">
             <div class="stat-header">
               <div class="stat-icon">💎</div>
-              <span class="stat-trend trend-up">$2.4k</span>
+              <span class="stat-trend trend-up">₹2.4k</span>
             </div>
-            <div class="stat-value">$8.2k</div>
+            <div class="stat-value">₹8.2k</div>
             <div class="stat-label">Inventory Value</div>
           </div>
         </div>
@@ -642,7 +654,7 @@
               <div class="stat-icon">💰</div>
               <span class="stat-trend trend-up">+18%</span>
             </div>
-            <div class="stat-value">$12.4k</div>
+            <div class="stat-value">₹12.4k</div>
             <div class="stat-label">This Month Revenue</div>
           </div>
           <div class="stat-card">
@@ -658,7 +670,7 @@
               <div class="stat-icon">📈</div>
               <span class="stat-trend trend-up">+15%</span>
             </div>
-            <div class="stat-value">$79.49</div>
+            <div class="stat-value">₹79.49</div>
             <div class="stat-label">Avg Order Value</div>
           </div>
           <div class="stat-card">
@@ -709,7 +721,7 @@
           <div class="form-grid">
             <div class="form-group">
               <label class="form-label">Store Name</label>
-              <input class="form-input" value="Alpine Gold" />
+              <input class="form-input" value="Ecomom Honey" />
             </div>
             <div class="form-row">
               <div class="form-group">
@@ -729,7 +741,7 @@
               <div class="form-group">
                 <label class="form-label">Currency</label>
                 <select class="form-select">
-                  <option>USD ($)</option>
+                  <option>INR (₹)</option>
                   <option>EUR (€)</option>
                   <option>GBP (£)</option>
                 </select>
@@ -878,7 +890,7 @@
                 <td><strong>#ALG-2024-001</strong><br><small>2 hours ago</small></td>
                 <td>Sarah Johnson<br><small>sarah@example.com</small></td>
                 <td>Wildflower Honey (2x)<br><small>+ 1 more item</small></td>
-                <td><strong>$67.98</strong></td>
+                <td><strong>₹67.98</strong></td>
                 <td><span class="status-badge status-active">Processing</span></td>
                 <td>
                   <button class="btn btn-ghost btn-sm">View</button>
@@ -888,7 +900,7 @@
                 <td><strong>#ALG-2024-002</strong><br><small>4 hours ago</small></td>
                 <td>Mike Chen<br><small>mike@example.com</small></td>
                 <td>Gift Set Trio<br><small>1 item</small></td>
-                <td><strong>$64.99</strong></td>
+                <td><strong>₹64.99</strong></td>
                 <td><span class="status-badge status-active">Shipped</span></td>
                 <td>
                   <button class="btn btn-ghost btn-sm">View</button>
@@ -898,7 +910,7 @@
                 <td><strong>#ALG-2024-003</strong><br><small>6 hours ago</small></td>
                 <td>Emma Wilson<br><small>emma@example.com</small></td>
                 <td>Clover Blossom (1x)<br><small>1 item</small></td>
-                <td><strong>$22.99</strong></td>
+                <td><strong>₹22.99</strong></td>
                 <td><span class="status-badge status-active">Delivered</span></td>
                 <td>
                   <button class="btn btn-ghost btn-sm">View</button>
@@ -943,7 +955,7 @@
                 <td>Sarah Johnson</td>
                 <td>sarah@example.com</td>
                 <td>5</td>
-                <td>$210.45</td>
+                <td>₹210.45</td>
                 <td>Today</td>
                 <td><button class="btn btn-ghost btn-sm">View</button></td>
               </tr>
@@ -951,7 +963,7 @@
                 <td>Mike Chen</td>
                 <td>mike@example.com</td>
                 <td>3</td>
-                <td>$142.98</td>
+                <td>₹142.98</td>
                 <td>Yesterday</td>
                 <td><button class="btn btn-ghost btn-sm">View</button></td>
               </tr>
@@ -959,7 +971,7 @@
                 <td>Emma Wilson</td>
                 <td>emma@example.com</td>
                 <td>7</td>
-                <td>$312.77</td>
+                <td>₹312.77</td>
                 <td>2 days ago</td>
                 <td><button class="btn btn-ghost btn-sm">View</button></td>
               </tr>
@@ -1390,6 +1402,12 @@
     }
     function adjustStock(sku) {
       toast(`Adjust stock for: ${sku}`, 'info');
+    }
+
+    // Logout function
+    function logout() {
+      sessionStorage.removeItem('admin_logged_in');
+      window.location.href = '/superadmin.html';
     }
 
     // Initialize dashboard on load
