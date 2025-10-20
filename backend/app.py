@@ -2863,6 +2863,168 @@ def get_order(order_number):
         logger.error(f"Error fetching order {order_number}: {str(e)}")
         return jsonify({'error': 'Failed to fetch order'}), 500
 
+
+# -----------------------------------------------------------------------------
+# Transactions API (lightweight wrapper around Order model for admin tools)
+# -----------------------------------------------------------------------------
+
+
+@app.route('/api/transactions', methods=['GET'])
+def list_transactions():
+    """Return a list of transactions (orders) with simple fields for admin UI"""
+    try:
+        # Optional query params: status, start_date, end_date
+        status = request.args.get('status')
+        start_date = request.args.get('start_date')
+        end_date = request.args.get('end_date')
+
+        query = Order.query
+        if status and status != 'all':
+            query = query.filter_by(status=status)
+
+        if start_date:
+            try:
+                sd = datetime.fromisoformat(start_date)
+                query = query.filter(Order.created_at >= sd)
+            except Exception:
+                pass
+        if end_date:
+            try:
+                ed = datetime.fromisoformat(end_date)
+                query = query.filter(Order.created_at <= ed)
+            except Exception:
+                pass
+
+        orders = query.order_by(Order.created_at.desc()).limit(1000).all()
+        results = []
+        for o in orders:
+            results.append({
+                'id': o.order_number,
+                'customerName': o.email,
+                'items': ', '.join([it.product_name for it in o.items]) if o.items else '',
+                'total': float(o.total_amount),
+                'date': o.created_at.isoformat(),
+                'status': o.status,
+                'attendedDate': o.updated_at.isoformat() if o.status == 'attended' else None,
+                'paymentMethod': o.payment_method or ''
+            })
+
+        return jsonify({'transactions': results})
+    except Exception as e:
+        logger.error(f"Error listing transactions: {str(e)}")
+        return jsonify({'error': 'Failed to list transactions'}), 500
+
+
+@app.route('/api/transactions', methods=['POST'])
+def create_transaction():
+    """Create a manual transaction (admin-created) and store as Order"""
+    try:
+        data = request.get_json() or {}
+        required = ['id', 'customerName', 'total', 'date']
+        for r in required:
+            if r not in data:
+                return jsonify({'error': f'Missing field {r}'}), 400
+
+        # Parse the date
+        try:
+            if 'T' in data['date']:
+                created_date = datetime.fromisoformat(data['date'].replace('Z', '+00:00'))
+            else:
+                created_date = datetime.fromisoformat(data['date'] + 'T12:00:00')
+        except Exception as date_err:
+            logger.error(f"Date parsing error: {str(date_err)}, date value: {data['date']}")
+            return jsonify({'error': f'Invalid date format: {str(date_err)}'}), 400
+
+        # Build order
+        order = Order(
+            order_number=data['id'],
+            user_id=None,
+            email=data.get('customerEmail') or data.get('customerName') or 'manual@ecomom.in',
+            status='pending',
+            subtotal=float(data.get('total', 0)),
+            tax_amount=0.0,
+            shipping_amount=0.0,
+            discount_amount=0.0,
+            total_amount=float(data.get('total', 0)),
+            shipping_address={},
+            billing_address={},
+            payment_method=data.get('paymentMethod', 'Cash'),
+            created_at=created_date
+        )
+
+        db.session.add(order)
+        db.session.commit()
+
+        return jsonify({'success': True, 'order': order.to_dict()}), 201
+    except Exception as e:
+        db.session.rollback()
+        
+        # Check for duplicate order number
+        error_msg = str(e)
+        if 'UNIQUE constraint failed: order.order_number' in error_msg or 'Duplicate entry' in error_msg:
+            logger.error(f"Duplicate order number: {data.get('id')}")
+            return jsonify({'error': f'Order ID "{data.get("id")}" already exists. Please use a unique Order ID.'}), 400
+        
+        logger.error(f"Error creating transaction: {str(e)}, type: {type(e).__name__}")
+        import traceback
+        logger.error(f"Traceback: {traceback.format_exc()}")
+        return jsonify({'error': f'Failed to create transaction: {str(e)}'}), 500
+
+
+@app.route('/api/transactions/<order_number>/attend', methods=['PUT'])
+def attend_transaction(order_number):
+    """Mark an order as attended"""
+    try:
+        order = Order.query.filter_by(order_number=order_number).first()
+        if not order:
+            return jsonify({'error': 'Order not found'}), 404
+        order.status = 'attended'
+        order.updated_at = datetime.utcnow()
+        db.session.commit()
+        return jsonify({'success': True, 'order': order.to_dict()})
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error attending transaction: {str(e)}")
+        return jsonify({'error': 'Failed to attend transaction'}), 500
+
+
+@app.route('/api/transactions/stats', methods=['GET'])
+def transactions_stats():
+    """Return simple stats (total_orders, total_revenue, pending_count, attended_count) for a date range"""
+    try:
+        start_date = request.args.get('start_date')
+        end_date = request.args.get('end_date')
+
+        query = Order.query
+        if start_date:
+            try:
+                sd = datetime.fromisoformat(start_date)
+                query = query.filter(Order.created_at >= sd)
+            except Exception:
+                pass
+        if end_date:
+            try:
+                ed = datetime.fromisoformat(end_date)
+                query = query.filter(Order.created_at <= ed)
+            except Exception:
+                pass
+
+        orders = query.all()
+        total_orders = len(orders)
+        total_revenue = sum([float(o.total_amount) for o in orders])
+        pending_count = len([o for o in orders if o.status == 'pending'])
+        attended_count = len([o for o in orders if o.status == 'attended'])
+
+        return jsonify({
+            'total_orders': total_orders,
+            'total_revenue': total_revenue,
+            'pending_orders': pending_count,
+            'attended_orders': attended_count
+        })
+    except Exception as e:
+        logger.error(f"Error computing transactions stats: {str(e)}")
+        return jsonify({'error': 'Failed to compute stats'}), 500
+
 # -----------------------------------------------------------------------------
 # Blog Routes
 # -----------------------------------------------------------------------------

@@ -418,41 +418,41 @@
           <div class="stat-card">
             <div class="stat-header">
               <div class="stat-icon">💰</div>
-              <span class="stat-trend trend-up">+12%</span>
+              <span class="stat-trend trend-up" id="dashboard-revenue-trend">—</span>
             </div>
-            <div class="stat-value">₹2,847</div>
-            <div class="stat-label">Today's Revenue</div>
+            <div id="dashboard-revenue" class="stat-value">₹0</div>
+            <div class="stat-label">This Month's Revenue</div>
           </div>
           <div class="stat-card">
             <div class="stat-header">
               <div class="stat-icon">🛒</div>
-              <span class="stat-trend trend-up">+8%</span>
+              <span class="stat-trend trend-up" id="dashboard-orders-trend">—</span>
             </div>
-            <div class="stat-value">23</div>
-            <div class="stat-label">Orders Today</div>
+            <div id="dashboard-orders" class="stat-value">0</div>
+            <div class="stat-label">Orders This Month</div>
           </div>
           <div class="stat-card">
             <div class="stat-header">
-              <div class="stat-icon">🍯</div>
-              <span class="stat-trend trend-down">-3</span>
+              <div class="stat-icon">⏳</div>
+              <span class="stat-trend trend-down" id="dashboard-pending-trend">—</span>
             </div>
-            <div class="stat-value">47</div>
-            <div class="stat-label">Products</div>
+            <div id="dashboard-pending" class="stat-value">0</div>
+            <div class="stat-label">Pending Orders</div>
           </div>
           <div class="stat-card">
             <div class="stat-header">
-              <div class="stat-icon">👥</div>
-              <span class="stat-trend trend-up">+15</span>
+              <div class="stat-icon">✅</div>
+              <span class="stat-trend trend-up" id="dashboard-attended-trend">—</span>
             </div>
-            <div class="stat-value">1,284</div>
-            <div class="stat-label">Total Customers</div>
+            <div id="dashboard-attended" class="stat-value">0</div>
+            <div class="stat-label">Attended Orders</div>
           </div>
         </div>
         <!-- RECENT ORDERS -->
         <div class="table-container">
           <div class="table-header">
             <h3 class="table-title">Recent Orders</h3>
-            <a href="#orders" class="btn btn-ghost btn-sm" data-tab="orders">View All</a>
+            <a href="/transactions.html" class="btn btn-ghost btn-sm">View All</a>
           </div>
           <table>
             <thead>
@@ -1414,6 +1414,30 @@
     document.addEventListener('DOMContentLoaded', () => {
       // Dashboard is active by default
     });
+  </script>
+  <script>
+    // Fetch transactions stats for this month and update dashboard
+    (async function updateDashboardStats(){
+      try{
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        const end = new Date(now.getFullYear(), now.getMonth()+1, 0,23,59,59).toISOString();
+        const res = await fetch(`/api/transactions/stats?start_date=${encodeURIComponent(start)}&end_date=${encodeURIComponent(end)}`, {
+          credentials: 'include'
+        });
+        if (!res.ok) {
+          console.warn('Failed to fetch dashboard stats');
+          return;
+        }
+        const d = await res.json();
+        document.getElementById('dashboard-revenue').textContent = `₹${(d.total_revenue||0).toFixed(2)}`;
+        document.getElementById('dashboard-orders').textContent = d.total_orders || 0;
+        document.getElementById('dashboard-pending').textContent = d.pending_orders || 0;
+        document.getElementById('dashboard-attended').textContent = d.attended_orders || 0;
+      }catch(e){
+        console.warn('Failed to update dashboard stats', e);
+      }
+    })();
   </script>
 </body>
 </html>
