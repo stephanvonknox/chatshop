@@ -216,9 +216,27 @@ class AlpineAPI {
             // Dispatch logout event
             window.dispatchEvent(new CustomEvent('alpine:logout'));
             
-            // Redirect to login page
-            if (!window.location.pathname.includes('login.html')) {
+            // Define public pages that don't require authentication
+            const publicPages = [
+                'login.html',
+                'landingPage.html',
+                'Product_Listing_Page.html',
+                'Product_Detail_Page.html',
+                'aboutUs.html',
+                'contactUs.html',
+                'blogPublic.html',
+                'honeyBlog.html'
+            ];
+            
+            const currentPath = window.location.pathname;
+            const currentPage = currentPath.substring(currentPath.lastIndexOf('/') + 1) || 'landingPage.html';
+            
+            // Only redirect to login if we're NOT on a public page
+            if (!publicPages.includes(currentPage)) {
+                console.log('🔐 Redirecting to login from protected page');
                 window.location.href = '/login.html';
+            } else {
+                console.log('✅ Staying on public page:', currentPage);
             }
         }
     }

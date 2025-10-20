@@ -1,0 +1,279 @@
+┌─────────────────────────────────────────────────────────────────┐
+│  🛒 CART FUNCTIONALITY TEST - ProductsDetail.html              │
+└─────────────────────────────────────────────────────────────────┘
+
+📍 TEST URL: https://ecomom.in/ProductsDetail.html?product=alpine-squeeze-12oz
+
+┌─────────────────────────────────────────────────────────────────┐
+│  TEST 1: ADD TO CART + DRAWER OPENS                            │
+└─────────────────────────────────────────────────────────────────┘
+
+  1. Open: https://ecomom.in/ProductsDetail.html?product=alpine-squeeze-12oz
+  2. Press Ctrl+Shift+R (force refresh)
+  3. Open Console (F12) → Console tab
+  4. Set quantity to 2 (using + button)
+  5. Click "Add to Cart" button
+
+  ✅ EXPECTED BEHAVIOR:
+  
+  Button Animation:
+  ┌─────────────────┐
+  │  Add to Cart    │  ← Initial
+  └─────────────────┘
+         ↓
+  ┌─────────────────┐
+  │   Adding...     │  ← Loading (disabled)
+  └─────────────────┘
+         ↓
+  ┌─────────────────┐
+  │    Added! ✓     │  ← Success
+  └─────────────────┘
+         ↓ (1.5s delay)
+  ┌─────────────────┐
+  │  Add to Cart    │  ← Reset
+  └─────────────────┘
+  
+  Cart Drawer:
+  ┌────────────────────┐
+  │                    │
+  │  🛒 Your Cart      │
+  │  ───────────────   │
+  │  Alpine Squeeze    │ ← Product appears!
+  │  12oz              │
+  │  Qty: 2            │
+  │  ₹49.98            │
+  │                    │
+  │ [Continue Shopping]│
+  │ [Checkout]         │
+  └────────────────────┘
+       ↑
+       Slides in from right!
+  
+  Console:
+  🛒 Adding to cart: {productId: 5, quantity: 2}
+  🛒 Cart updated: 2 items
+  ✅ Alpine API ready! Cart functionality enabled.
+
+┌─────────────────────────────────────────────────────────────────┐
+│  TEST 2: BUY NOW + REDIRECT TO CART                            │
+└─────────────────────────────────────────────────────────────────┘
+
+  1. Open: https://ecomom.in/ProductsDetail.html?product=clover-blossom-honey-16oz
+  2. Force refresh
+  3. Set quantity to 1
+  4. Click "Buy Now" button
+
+  ✅ EXPECTED BEHAVIOR:
+  
+  Button Animation:
+  ┌─────────────────┐
+  │   Buy Now       │  ← Initial
+  └─────────────────┘
+         ↓
+  ┌─────────────────┐
+  │   Adding...     │  ← Loading
+  └─────────────────┘
+         ↓
+  ┌─────────────────┐
+  │ Redirecting...  │  ← Processing
+  └─────────────────┘
+         ↓ (0.5s delay)
+  
+  [Page redirects to /cart.html]
+  
+  Cart Page Shows:
+  ┌──────────────────────────────────┐
+  │  🛒 Shopping Cart                │
+  │                                  │
+  │  Clover Blossom Honey 16oz       │
+  │  Qty: 1              ₹28.50      │
+  │                                  │
+  │  Subtotal:           ₹28.50      │
+  │  [Proceed to Checkout]           │
+  └──────────────────────────────────┘
+
+  Console:
+  🛒 Buy Now - Adding to cart: {productId: X, quantity: 1}
+  [Redirect to cart page]
+
+┌─────────────────────────────────────────────────────────────────┐
+│  TEST 3: QUANTITY CHANGES                                      │
+└─────────────────────────────────────────────────────────────────┘
+
+  Quantity Controls:
+  ┌─────────────────────┐
+  │  [−]  │  5  │  [+]  │
+  └─────────────────────┘
+  
+  1. Click [+] button 4 times (quantity = 5)
+  2. Click "Add to Cart"
+  
+  ✅ EXPECTED:
+  - Cart drawer shows: Qty: 5
+  - Total price = Base price × 5
+  - Cart count badge: 5
+
+┌─────────────────────────────────────────────────────────────────┐
+│  TEST 4: VISUAL FEEDBACK COMPARISON                            │
+└─────────────────────────────────────────────────────────────────┘
+
+  ❌ BEFORE (Not Working):
+  
+  Click "Add to Cart"
+    ↓
+  Toast: "Added 2 jar(s) to cart"
+    ↓
+  Nothing happens
+    ↓
+  Cart still empty ❌
+  
+  
+  ✅ AFTER (Working):
+  
+  Click "Add to Cart"
+    ↓
+  Button: "Adding..."
+    ↓
+  Toast: "Added 2 jar(s) to cart ✓"
+    ↓
+  Cart drawer slides open →
+    ↓
+  Product appears in drawer ✅
+    ↓
+  Cart count updates: 2 items ✅
+
+┌─────────────────────────────────────────────────────────────────┐
+│  TEST 5: MULTIPLE PRODUCTS                                     │
+└─────────────────────────────────────────────────────────────────┘
+
+  Step 1: Add Product A
+  URL: /ProductsDetail.html?product=alpine-squeeze-12oz
+  Action: Add 2 to cart
+  
+  Step 2: Add Product B
+  URL: /ProductsDetail.html?product=clover-blossom-honey-16oz
+  Action: Add 1 to cart
+  
+  ✅ EXPECTED CART:
+  ┌──────────────────────────────────┐
+  │  🛒 Your Cart (3 items)          │
+  │  ───────────────────────────     │
+  │  Alpine Squeeze 12oz             │
+  │  Qty: 2             ₹49.98       │
+  │  ───────────────────────────     │
+  │  Clover Blossom 16oz             │
+  │  Qty: 1             ₹28.50       │
+  │  ───────────────────────────     │
+  │  Subtotal:          ₹78.48       │
+  └──────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────┐
+│  SUCCESS INDICATORS                                            │
+└─────────────────────────────────────────────────────────────────┘
+
+  ✓ Button shows loading states
+  ✓ Button is disabled during process
+  ✓ Toast notifications appear
+  ✓ Cart drawer slides in from right
+  ✓ Product appears in cart drawer
+  ✓ Correct quantity shown
+  ✓ Correct price calculated
+  ✓ "Buy Now" redirects to cart page
+  ✓ Cart persists across pages
+  ✓ No console errors
+  ✓ Mobile responsive
+
+┌─────────────────────────────────────────────────────────────────┐
+│  ERROR SCENARIOS                                               │
+└─────────────────────────────────────────────────────────────────┘
+
+  Scenario 1: API Not Loaded Yet
+  
+  Click "Add to Cart" immediately on page load
+  
+  ✅ Should show:
+  Toast: "Cart system is loading... Please try again."
+  Button: Not disabled, can retry
+  
+  
+  Scenario 2: Network Error
+  
+  Simulate offline mode
+  Click "Add to Cart"
+  
+  ✅ Should show:
+  Toast: "Error: Failed to add to cart"
+  Button: Resets to "Add to Cart"
+  Console: ❌ Add to cart error: [error details]
+
+┌─────────────────────────────────────────────────────────────────┐
+│  CONSOLE LOG VERIFICATION                                      │
+└─────────────────────────────────────────────────────────────────┘
+
+  ✅ Success Flow:
+  
+  🍯 Loading product: alpine-squeeze-12oz
+  ✅ Product loaded: Alpine Squeeze 12oz
+  🆔 Product ID stored: 5
+  ✅ Product details updated successfully!
+  🎿 Waiting for Alpine API to initialize...
+  ✅ Alpine API ready! Cart functionality enabled.
+  🛒 Adding to cart: {productId: 5, quantity: 2}
+  🛒 Cart updated: 2 items
+  
+  ❌ Error Flow:
+  
+  🍯 Loading product: alpine-squeeze-12oz
+  ✅ Product loaded: Alpine Squeeze 12oz
+  🛒 Adding to cart: {productId: 5, quantity: 1}
+  ❌ Add to cart error: Error: Network request failed
+
+┌─────────────────────────────────────────────────────────────────┐
+│  BACKEND DEPENDENCY CHECK                                      │
+└─────────────────────────────────────────────────────────────────┘
+
+  If buttons don't work, verify backend is running:
+  
+  Test 1: Check API
+  curl http://localhost:5000/api/cart/items
+  
+  ✅ Should return: {"items": [...], "total": ...}
+  ❌ If fails: Backend not running
+  
+  Test 2: Start Backend (if needed)
+  cd /var/www/html/honey/backend
+  source venv/bin/activate
+  python app.py
+  
+  Test 3: Verify scripts loaded
+  Open Console → Network tab
+  Look for:
+  - alpine-api.js → Status 200
+  - cart-drawer.js → Status 200
+  - page-integrations.js → Status 200
+
+┌─────────────────────────────────────────────────────────────────┐
+│  DEPLOYMENT VERIFICATION                                       │
+└─────────────────────────────────────────────────────────────────┘
+
+  Check deployed file has new code:
+  
+  grep -n "alpineAPI.addToCart" /var/www/ecomom.in/ProductsDetail.html
+  
+  ✅ Should show line numbers with function calls
+  
+  Check scripts are referenced:
+  
+  grep -n "alpine-api.js" /var/www/ecomom.in/ProductsDetail.html
+  
+  ✅ Should show script tag
+
+═══════════════════════════════════════════════════════════════════
+🎉 CART FUNCTIONALITY COMPLETE!
+═══════════════════════════════════════════════════════════════════
+
+QUICK TEST:
+1. Click "Add to Cart" → Drawer opens ✅
+2. Click "Buy Now" → Redirects to cart ✅
+
+Test now: https://ecomom.in/ProductsDetail.html?product=alpine-squeeze-12oz

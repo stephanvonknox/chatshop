@@ -637,6 +637,26 @@
   </dialog>
 
   <script>
+    // ============================================
+    // CRITICAL: Clear old auth tokens on public pages
+    // This prevents redirect loops to login.html
+    // ============================================
+    (function() {
+      try {
+        const hasOldToken = localStorage.getItem('alpine_auth_token');
+        const hasOldUser = localStorage.getItem('alpine_user');
+        
+        if (hasOldToken || hasOldUser) {
+          console.log('🧹 Clearing old authentication data from public page...');
+          localStorage.removeItem('alpine_auth_token');
+          localStorage.removeItem('alpine_user');
+          console.log('✅ Authentication data cleared - page will load normally');
+        }
+      } catch (error) {
+        console.warn('Could not clear localStorage:', error);
+      }
+    })();
+    
     // ===============================
     // MICRO-INTERACTIONS & FILTER LOGIC
     // ===============================
@@ -853,7 +873,10 @@
         };
       });
       scope.querySelectorAll('[data-compare]').forEach(btn=>{
-        btn.onclick = ()=> toast('Queued for compare: ' + btn.dataset.compare);
+        btn.onclick = ()=> {
+          // Redirect to ProductsDetail.html
+          window.location.href = '/ProductsDetail.html';
+        };
       });
       scope.querySelectorAll('[data-quick]').forEach(btn=>{
         btn.onclick = ()=>{
@@ -1022,7 +1045,7 @@
             
             // Debug: Log first product's links
             if (index === 0) {
-              const links = article.querySelectorAll('a[href*="Product_Detail_Page.html"]');
+              const links = article.querySelectorAll('a[href*="ProductsDetail.html"]');
               console.log(`🍯 First product has ${links.length} links to detail page`);
               if (links.length > 0) {
                 console.log(`🍯 Example link: ${links[0].href}`);
@@ -1149,14 +1172,14 @@
       article.innerHTML = `
         ${badges.join('')}
         <button class="wish" aria-pressed="false" aria-label="Add to wishlist">♡</button>
-        <a href="/Product_Detail_Page.html?product=${product.slug}" style="text-decoration:none;color:inherit;display:block;">
+        <a href="/ProductsDetail.html?product=${product.slug}" style="text-decoration:none;color:inherit;display:block;">
           <figure class="media" aria-label="${product.name}">
             ${imageSection}
           </figure>
         </a>
         <div class="content">
           <h3 class="title">
-            <a href="/Product_Detail_Page.html?product=${product.slug}" style="text-decoration:none;color:inherit;display:block;transition:color 0.2s ease;">
+            <a href="/ProductsDetail.html?product=${product.slug}" style="text-decoration:none;color:inherit;display:block;transition:color 0.2s ease;">
               ${product.name}
             </a>
           </h3>
@@ -1182,7 +1205,7 @@
         <div class="hoverbar">
           <span class="micro">🌿 ${certs}</span>
           ${product.sku ? `<span class="micro" style="opacity:0.7;" data-sku-display>SKU: ${defaultVariant.sku || product.sku}</span>` : ''}
-          <a href="/Product_Detail_Page.html?product=${product.slug}" class="btn btn-outline" style="text-decoration:none;">Detailed View</a>
+          <a href="/ProductsDetail.html?product=${product.slug}" class="btn btn-outline" style="text-decoration:none;">Detailed View</a>
         </div>
       `;
       

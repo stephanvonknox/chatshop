@@ -1,0 +1,113 @@
+┌─────────────────────────────────────────────────────────────────┐
+│  🎯 QUICK TEST GUIDE - "Detailed View" Button Fix             │
+└─────────────────────────────────────────────────────────────────┘
+
+📍 TEST URL: https://ecomom.in/Product_Listing_Page.html
+
+┌─────────────────────────────────────────────────────────────────┐
+│  STEP 1: OPEN THE PAGE                                         │
+└─────────────────────────────────────────────────────────────────┘
+  1. Open https://ecomom.in/Product_Listing_Page.html
+  2. Press Ctrl+Shift+R to force refresh (clear cache)
+
+┌─────────────────────────────────────────────────────────────────┐
+│  STEP 2: TEST HARDCODED PRODUCTS                               │
+└─────────────────────────────────────────────────────────────────┘
+  1. Hover over any product card (Wildflower, Clover, Pine, etc.)
+  2. A hover bar appears at the bottom with:
+     - "🌿 100% Organic" (or similar badge)
+     - [Detailed View] button
+  
+  3. Click "Detailed View"
+  
+  ✅ EXPECTED RESULT:
+     → Redirects to: https://ecomom.in/ProductsDetail.html
+     → Page loads successfully
+     → No console errors
+
+┌─────────────────────────────────────────────────────────────────┐
+│  STEP 3: TEST DYNAMIC API PRODUCTS                             │
+└─────────────────────────────────────────────────────────────────┘
+  1. Scroll down to see products loaded from API
+  2. Hover over any product card
+  3. Click "Detailed View" button
+  
+  ✅ EXPECTED RESULT:
+     → Redirects to: https://ecomom.in/ProductsDetail.html?product=[slug]
+     → URL contains product slug (e.g., "clover-blossom-honey-16oz")
+     → Page loads with product details
+
+┌─────────────────────────────────────────────────────────────────┐
+│  STEP 4: TEST OTHER CLICKABLE AREAS                            │
+└─────────────────────────────────────────────────────────────────┘
+  Each product card has 3 clickable areas:
+  
+  1. ┌─────────────┐
+     │   [Image]   │ ← Click here
+     └─────────────┘
+  
+  2. Product Title ← Click here
+  
+  3. [Detailed View] button ← Click here
+  
+  ✅ ALL THREE should redirect to ProductsDetail.html
+
+┌─────────────────────────────────────────────────────────────────┐
+│  CONSOLE CHECK (Optional)                                      │
+└─────────────────────────────────────────────────────────────────┘
+  Press F12 → Console tab
+  
+  ✅ Look for:
+  🍯 Products loaded: [number]
+  🍯 First product has [X] links to detail page
+  🍯 Example link: https://ecomom.in/ProductsDetail.html?product=...
+  
+  ❌ Should NOT see:
+  × Queued for compare: [product name]
+  × Navigation errors
+  × 404 errors
+
+┌─────────────────────────────────────────────────────────────────┐
+│  SUCCESS INDICATORS                                            │
+└─────────────────────────────────────────────────────────────────┘
+  ✓ All "Detailed View" buttons are clickable
+  ✓ Clicking navigates to ProductsDetail.html
+  ✓ No toast messages about "compare"
+  ✓ Product slug appears in URL (for API products)
+  ✓ ProductsDetail.html page loads successfully
+  ✓ No console errors
+
+┌─────────────────────────────────────────────────────────────────┐
+│  BEFORE vs AFTER                                               │
+└─────────────────────────────────────────────────────────────────┘
+
+  ❌ BEFORE:
+     Click "Detailed View" → Toast: "Queued for compare: Product"
+     (Nothing happens, stays on listing page)
+  
+  ✅ AFTER:
+     Click "Detailed View" → Navigates to ProductsDetail.html
+     (User sees product detail page)
+
+┌─────────────────────────────────────────────────────────────────┐
+│  DEPLOYMENT STATUS                                             │
+└─────────────────────────────────────────────────────────────────┘
+  ✅ Product_Listing_Page.html → DEPLOYED
+  ✅ ProductsDetail.html → DEPLOYED
+  ✅ Nginx → RELOADED
+  ✅ All links updated
+
+┌─────────────────────────────────────────────────────────────────┐
+│  IF SOMETHING DOESN'T WORK                                     │
+└─────────────────────────────────────────────────────────────────┘
+  1. Clear browser cache (Ctrl+Shift+Delete)
+  2. Hard refresh (Ctrl+Shift+R)
+  3. Check console for errors (F12)
+  4. Verify backend is running:
+     curl http://localhost:5000/api/products
+  5. Check nginx status:
+     sudo systemctl status nginx
+
+═══════════════════════════════════════════════════════════════════
+🎉 FIX COMPLETE - All "Detailed View" buttons now work correctly!
+═══════════════════════════════════════════════════════════════════

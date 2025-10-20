@@ -1475,6 +1475,26 @@
     </footer>
 
     <script>
+        // ============================================
+        // CRITICAL: Clear old auth tokens on public pages
+        // This prevents redirect loops to login.html
+        // ============================================
+        (function() {
+          try {
+            const hasOldToken = localStorage.getItem('alpine_auth_token');
+            const hasOldUser = localStorage.getItem('alpine_user');
+            
+            if (hasOldToken || hasOldUser) {
+              console.log('🧹 Clearing old authentication data from public page...');
+              localStorage.removeItem('alpine_auth_token');
+              localStorage.removeItem('alpine_user');
+              console.log('✅ Authentication data cleared - page will load normally');
+            }
+          } catch (error) {
+            console.warn('Could not clear localStorage:', error);
+          }
+        })();
+        
         // Integrated Carousel Script
         class ImageCarousel {
             constructor() {
