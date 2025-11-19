@@ -645,8 +645,15 @@ class AlpineAPI {
                 this.cart.item_count = this.cart.total_items;
             }
             
+            // Dispatch Alpine events
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
             window.dispatchEvent(new CustomEvent('alpine:productAdded', { 
+                detail: { productId, quantity, cart: this.cart } 
+            }));
+
+            // Dispatch CartAPI events (for cart-drawer.js compatibility)
+            window.dispatchEvent(new CustomEvent('cart:updated', { detail: this.cart }));
+            window.dispatchEvent(new CustomEvent('cart:item-added', { 
                 detail: { productId, quantity, cart: this.cart } 
             }));
             
@@ -667,7 +674,12 @@ class AlpineAPI {
             if (typeof this.cart.total_items === 'number') {
                 this.cart.item_count = this.cart.total_items;
             }
+            
+            // Dispatch Alpine events
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
+
+            // Dispatch CartAPI events (for cart-drawer.js compatibility)
+            window.dispatchEvent(new CustomEvent('cart:updated', { detail: this.cart }));
             
             return response;
         } catch (error) {
@@ -685,7 +697,12 @@ class AlpineAPI {
             if (typeof this.cart.total_items === 'number') {
                 this.cart.item_count = this.cart.total_items;
             }
+            
+            // Dispatch Alpine events
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
+
+            // Dispatch CartAPI events (for cart-drawer.js compatibility)
+            window.dispatchEvent(new CustomEvent('cart:updated', { detail: this.cart }));
             
             return response;
         } catch (error) {

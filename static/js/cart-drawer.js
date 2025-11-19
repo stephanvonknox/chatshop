@@ -71,9 +71,20 @@
           this.renderCart(this.cart);
         });
 
-        // Load initial cart
+        // Load initial cart (with timeout and graceful fallback)
         if (window.CartAPI) {
-          this.cart = await window.CartAPI.getCart();
+          try {
+            this.cart = await this.promiseWithTimeout(window.CartAPI.getCart(), 4000);
+          } catch (err) {
+            console.warn('[CartDrawer] getCart timeout/error, falling back to local:', err);
+            try {
+              this.cart = await window.CartAPI.getCart(); // attempt again without timeout to allow offline mode to return
+            } catch (err2) {
+              console.error('[CartDrawer] Failed to load cart from API; using local storage or empty cart', err2);
+              // Best-effort fallback: set empty cart if we have nothing
+              this.cart = { items: [], total_items: 0, subtotal: 0 };
+            }
+          }
           this.updateCartBadge();
         }
 
@@ -210,12 +221,35 @@
       if (this.cart) {
         this.renderCart(this.cart);
       } else if (window.CartAPI) {
-        // Load cart data
-        window.CartAPI.getCart().then(cart => {
-          this.cart = cart;
-          this.renderCart(cart);
-        });
+        // Load cart data but timeout if the backend doesn't respond quickly
+        this.promiseWithTimeout(window.CartAPI.getCart(), 4000)
+          .then(cart => {
+            this.cart = cart;
+            this.renderCart(cart);
+          })
+          .catch(async (err) => {
+            console.warn('[CartDrawer] getCart timed out or failed on open:', err);
+            // Try a best-effort fallback to local storage
+            try {
+              const cart = await window.CartAPI.getCart();
+              this.cart = cart;
+              this.renderCart(cart);
+            } catch (err2) {
+              console.error('[CartDrawer] Failed to load cart on open, showing empty state', err2);
+              this.cart = { items: [], total_items: 0, subtotal: 0 };
+              this.renderCart(this.cart);
+            }
+          });
       }
+    }
+
+    // Small utility to add a timeout to promises
+    promiseWithTimeout(promise, ms = 3000) {
+      let timeout;
+      const timeoutPromise = new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error('Timeout')), ms);
+      });
+      return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timeout));
     }
 
     /**
@@ -434,7 +468,13 @@
         const item = this.cart.items.find(i => i.id === itemId);
         if (!item) return;
         
-        const newQty = Math.max(1, item.quantity - 1);
+        // If quantity is 1, remove the item
+        if (item.quantity <= 1) {
+            await this.removeItem(itemId);
+            return;
+        }
+        
+        const newQty = item.quantity - 1;
         this.cart = await window.CartAPI.updateItem(itemId, newQty);
         this.renderCart(this.cart);
         this.showToast('Quantity updated!');

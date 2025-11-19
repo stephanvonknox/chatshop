@@ -1459,12 +1459,12 @@
             // Update main image
             const mainImage = document.querySelector('.jar img') || document.querySelector('.product-image img');
             if (mainImage) {
-                mainImage.src = imageUrl;
-                mainImage.alt = product.name;
                 mainImage.onerror = function() {
                     this.onerror = null;
                     this.src = placeholderImg;
                 };
+                mainImage.src = imageUrl;
+                mainImage.alt = product.name;
             } else {
                 // If using the CSS jar, try to find where to put the image or update background
                 // For the CSS jar structure in this template:
@@ -1475,16 +1475,16 @@
                     
                     // Create and add the image
                     const img = document.createElement('img');
+                    img.onerror = function() {
+                        this.onerror = null;
+                        this.src = placeholderImg;
+                    };
                     img.src = imageUrl;
                     img.alt = product.name;
                     img.style.width = '100%';
                     img.style.height = '100%';
                     img.style.objectFit = 'contain';
                     img.style.borderRadius = '22px';
-                    img.onerror = function() {
-                        this.onerror = null;
-                        this.src = placeholderImg;
-                    };
                     
                     jar.appendChild(img);
                     
@@ -1502,9 +1502,6 @@
         }
     });
 </script>
-
-<!-- Cart Drawer Integration -->
-<script src="/static/js/cart-drawer.js?v=1.0.2"></script>
 
 </body>
 </html>

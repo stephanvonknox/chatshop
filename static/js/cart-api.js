@@ -54,6 +54,20 @@
     }
 
     /**
+     * Get headers with auth token
+     */
+    getHeaders() {
+      const headers = {
+        'Content-Type': 'application/json'
+      };
+      const token = localStorage.getItem('alpine_auth_token');
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      return headers;
+    }
+
+    /**
      * Check backend health
      */
     async checkBackendHealth() {
@@ -64,6 +78,7 @@
         const response = await fetch(`${CONFIG.API_BASE_URL}`, {
           method: 'GET',
           credentials: 'include',
+          headers: this.getHeaders(),
           signal: controller.signal
         });
         clearTimeout(timeoutId);
@@ -99,9 +114,7 @@
       const response = await fetch(`${CONFIG.API_BASE_URL}`, {
         method: 'GET',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        headers: this.getHeaders()
       });
 
       if (!response.ok) {
@@ -151,9 +164,7 @@
         const response = await fetch(`${CONFIG.API_BASE_URL}/add`, {
           method: 'POST',
           credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json'
-          },
+          headers: this.getHeaders(),
           body: JSON.stringify({
             product_id: product.id,
             quantity: quantity,
@@ -240,9 +251,7 @@
         const response = await fetch(`${CONFIG.API_BASE_URL}/update`, {
           method: 'PUT',
           credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json'
-          },
+          headers: this.getHeaders(),
           body: JSON.stringify({
             item_id: itemId,
             quantity: quantity
@@ -316,10 +325,23 @@
         const response = await fetch(`${CONFIG.API_BASE_URL}/remove/${itemId}`, {
           method: 'DELETE',
           credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json'
-          }
+          headers: this.getHeaders()
         });
+
+        // Handle 404 (Item already gone) as success
+        if (response.status === 404) {
+            console.warn('[CartAPI] Item not found on server, removing locally:', itemId);
+            try {
+                return this.updateItemLocal(itemId, 0);
+            } catch (e) {
+                // Item not found locally either, which is fine - it's gone.
+                // Return current cart state
+                const cart = this.getFromLocalStorage();
+                this.emit('cart:updated', cart);
+                this.emit('cart:item-removed', { itemId, cart });
+                return cart;
+            }
+        }
 
         if (!response.ok) {
           const errorData = await response.json();
@@ -338,7 +360,8 @@
         console.error('[CartAPI] Remove item failed:', error);
         
         if (!this.offlineMode) {
-          this.offlineMode = true;
+          // Don't switch to offline mode for simple errors, just try local update
+          // this.offlineMode = true; 
           return this.updateItemLocal(itemId, 0);
         }
         
@@ -358,9 +381,7 @@
         const response = await fetch(`${CONFIG.API_BASE_URL}/clear`, {
           method: 'DELETE',
           credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json'
-          }
+          headers: this.getHeaders()
         });
 
         if (!response.ok) {

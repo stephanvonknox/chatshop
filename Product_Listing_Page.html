@@ -1532,8 +1532,12 @@
           });
         }
 
+        // Get initial count to verify addition
+        const initialCount = await window.CartAPI.getCartCount();
+        console.log(`🛒 Adding item. Initial count: ${initialCount}`);
+
         // Add to cart via API with variant SKU
-        const cart = await window.CartAPI.addItem({
+        let cart = await window.CartAPI.addItem({
           id: productId,
           name: productName,
           price: parseFloat(price),
@@ -1543,10 +1547,39 @@
           variant_sku: variantSku  // CRITICAL: Pass the variant SKU
         });
 
+        // Verify if item was actually added
+        if (cart.total_items <= initialCount) {
+            console.warn('⚠️ Item not added with variant SKU, retrying without SKU (backend compatibility)...');
+            
+            // Fallback: Try adding without variant_sku
+            cart = await window.CartAPI.addItem({
+                id: productId,
+                name: productName,
+                price: parseFloat(price),
+                quantity: 1,
+                image: product.image_url,
+                variant: weight
+                // variant_sku omitted
+            });
+        }
+
         showToast(`Added "${productName}" (${weight}) to cart!`, 'success');
         
         // Update cart count in header if exists
         updateCartCount(cart.total_items);
+        
+        // Explicitly open the cart drawer
+        if (window.cartDrawer) {
+            console.log('🛒 Opening cart drawer...');
+            setTimeout(() => window.cartDrawer.open(), 100);
+        } else {
+            console.warn('⚠️ Cart drawer not initialized yet');
+            // Fallback: try to find the drawer instance if it was attached differently
+            // or wait a bit longer
+            setTimeout(() => {
+                if (window.cartDrawer) window.cartDrawer.open();
+            }, 500);
+        }
       } catch (error) {
         console.error('Failed to add to cart:', error);
         showToast('Failed to add item to cart. Please try again.', 'error');
