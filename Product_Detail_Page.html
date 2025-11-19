@@ -1342,7 +1342,8 @@
     // ===============================
     document.addEventListener('DOMContentLoaded', async function() {
         const urlParams = new URLSearchParams(window.location.search);
-        const productSlug = urlParams.get('product');
+        // Check for 'slug' first, then 'product'
+        const productSlug = urlParams.get('slug') || urlParams.get('product');
         
         // Set default product ID for buttons (fallback)
         const defaultProductId = '9'; // Moringa Hill Honey
