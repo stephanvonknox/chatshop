@@ -1459,25 +1459,25 @@
                 } else {
                     // If using the CSS jar, try to find where to put the image or update background
                     // For the CSS jar structure in this template:
-                    const jarBody = document.querySelector('.jar-body');
-                    if (jarBody) {
-                        // Check if we should replace CSS jar with image or add image inside
-                        // Let's try to add an image inside if it doesn't exist
-                        let img = jarBody.querySelector('img');
-                        if (!img) {
-                            img = document.createElement('img');
-                            img.style.width = '100%';
-                            img.style.height = '100%';
-                            img.style.objectFit = 'cover';
-                            img.style.borderRadius = 'inherit';
-                            jarBody.appendChild(img);
-                        }
+                    const jar = document.querySelector('.jar');
+                    if (jar) {
+                        // Clear the jar content to remove CSS honey elements
+                        jar.innerHTML = '';
+                        
+                        // Create and add the image
+                        const img = document.createElement('img');
                         img.src = product.image_url;
                         img.alt = product.name;
+                        img.style.width = '100%';
+                        img.style.height = '100%';
+                        img.style.objectFit = 'contain';
+                        img.style.borderRadius = '22px';
                         
-                        // Remove the "fill" div if it exists as it might block the image
-                        const fill = jarBody.querySelector('.fill');
-                        if (fill) fill.style.display = 'none';
+                        jar.appendChild(img);
+                        
+                        // Remove background from jar container to show image clearly
+                        jar.style.background = 'transparent';
+                        jar.style.boxShadow = 'none';
                     }
                 }
             }
