@@ -135,34 +135,19 @@
      * Add item to cart
      */
     async addItem(product) {
-      // Declare quantity at function scope so it's available in catch block
-      let quantity;
-      
       try {
-        console.log('[CartAPI] addItem called with:', product);
-        
         // Validate input
         if (!product || !product.id) {
           throw new Error('Invalid product data');
         }
 
-        quantity = product.quantity || 1;
-        console.log('[CartAPI] Quantity:', quantity, 'Offline mode:', this.offlineMode);
+        const quantity = product.quantity || 1;
 
         if (this.offlineMode) {
-          console.log('[CartAPI] Using offline mode');
           return this.addItemLocal(product, quantity);
         }
 
         // Call backend API
-        console.log('[CartAPI] Calling backend API');
-        console.log('[CartAPI] Request body:', {
-          product_id: product.id,
-          quantity: quantity,
-          variant_sku: product.variant_sku || null,
-          variant_name: product.variant_name || null
-        });
-        
         const response = await fetch(`${CONFIG.API_BASE_URL}/add`, {
           method: 'POST',
           credentials: 'include',
@@ -173,22 +158,17 @@
             product_id: product.id,
             quantity: quantity,
             variant_sku: product.variant_sku || null,  // Pass variant SKU
-            variant_name: product.variant_name || null  // Pass variant display name
+            variant_name: product.variant || null  // Pass variant display name
           })
         });
 
-        console.log('[CartAPI] Response status:', response.status);
-
         if (!response.ok) {
           const errorData = await response.json();
-          console.error('[CartAPI] Backend error:', errorData);
           throw new Error(errorData.error || 'Failed to add item');
         }
 
         const data = await response.json();
-        console.log('[CartAPI] Backend response:', data);
         const cart = data.cart;
-        console.log('[CartAPI] Cart from backend:', cart);
 
         // Update localStorage backup
         this.saveToLocalStorage(cart);
@@ -200,7 +180,6 @@
         return cart;
       } catch (error) {
         console.error('[CartAPI] Add item failed:', error);
-        console.error('[CartAPI] Error stack:', error.stack);
         
         // Fallback to local storage
         if (!this.offlineMode) {
@@ -217,35 +196,24 @@
      * Add item to local storage (offline mode)
      */
     addItemLocal(product, quantity) {
-      console.log('[CartAPI] addItemLocal called - product:', product, 'quantity:', quantity);
-      
-      if (!quantity) {
-        throw new Error('quantity is not defined');
-      }
-      
       const cart = this.getFromLocalStorage();
-      console.log('[CartAPI] Current cart:', cart);
       
-      // Check if item exists (match by product ID AND variant SKU for unique line items)
+      // Check if item exists
       const existingItemIndex = cart.items.findIndex(item => 
-        item.product && item.product.id === product.id &&
-        item.product.variant_sku === product.variant_sku
+        item.product && item.product.id === product.id
       );
 
       if (existingItemIndex >= 0) {
         // Update quantity
         cart.items[existingItemIndex].quantity += quantity;
-        cart.items[existingItemIndex].total_price = cart.items[existingItemIndex].price * cart.items[existingItemIndex].quantity;
       } else {
-        // Add new item with variant info
+        // Add new item
         cart.items.push({
           id: Date.now(), // Temporary ID
           product: product,
           quantity: quantity,
           price: product.price,
-          total_price: product.price * quantity,
-          variant_sku: product.variant_sku,
-          variant_name: product.variant_name
+          total_price: product.price * quantity
         });
       }
 

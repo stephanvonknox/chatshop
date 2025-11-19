@@ -35,9 +35,14 @@ class LoginPageIntegration {
                 submitBtn.textContent = 'Signing in...';
                 
                 const formData = new FormData(loginForm);
-                const email = formData.get('email');
+                const email = formData.get('email')?.trim();
                 const password = formData.get('password');
                 const rememberMe = formData.get('remember-me') === 'on';
+                
+                // Validate required fields
+                if (!email || !password) {
+                    throw new Error('Please enter both email and password');
+                }
                 
                 await this.api.login(email, password);
                 
@@ -45,17 +50,22 @@ class LoginPageIntegration {
                 
                 // Redirect to intended page
                 // Validate stored return URL to prevent open redirect vulnerabilities
-                let returnUrl = localStorage.getItem('alpine_return_url') || '/landingPage.html';
+                let returnUrl = localStorage.getItem('alpine_return_url') || '/admin.html';
                 try { localStorage.removeItem('alpine_return_url'); } catch (e) { /* ignore */ }
+
+                // Check if admin user and redirect to admin dashboard
+                if (this.api.currentUser && this.api.currentUser.email === 'admin@alpinegold.com') {
+                    returnUrl = '/admin.html';
+                }
 
                 // Only allow same-origin .html pages
                 try {
                     const url = new URL(returnUrl, window.location.origin);
                     if (!(url.origin === window.location.origin && url.pathname.endsWith('.html'))) {
-                        returnUrl = '/landingPage.html';
+                        returnUrl = '/admin.html';
                     }
                 } catch (e) {
-                    returnUrl = '/landingPage.html';
+                    returnUrl = '/admin.html';
                 }
 
                 setTimeout(() => {
@@ -524,7 +534,7 @@ class ProductListingIntegration {
     }
     
     renderProducts(products) {
-        const container = document.querySelector('#products-grid, .products-grid');
+        const container = document.querySelector('#products-grid, .products-grid, #grid, .grid');
         if (!container) return;
         
         if (products.length === 0) {
@@ -537,48 +547,75 @@ class ProductListingIntegration {
             return;
         }
         
-        const productsHTML = products.map(product => `
-            <div class="product-card" data-product-id="${product.id}">
-                <div class="product-image">
-                    <img src="${product.image_url || '/static/images/honey-placeholder.jpg'}" 
-                         alt="${product.name}" 
-                         loading="lazy">
-                    ${product.is_featured ? '<div class="featured-badge">Featured</div>' : ''}
-                    ${product.stock_quantity === 0 ? '<div class="out-of-stock-badge">Out of Stock</div>' : ''}
-                </div>
-                <div class="product-info">
-                    <h3 class="product-name">
-                        <a href="/Product_Detail_Page.html?product=${product.slug}">${product.name}</a>
-                    </h3>
-                    <p class="product-description">${product.short_description || ''}</p>
-                    <div class="product-meta">
-                        ${product.weight ? `<span class="product-weight">${product.weight}g</span>` : ''}
-                        ${product.harvest_location ? `<span class="product-origin">${product.harvest_location}</span>` : ''}
+        // Use the createProductCard function if it exists (from Product_Listing_Page.html)
+        // Otherwise fall back to simple rendering
+        if (typeof window.createProductCard === 'function') {
+            // Clear existing products
+            container.innerHTML = '';
+            
+            // Use the page's existing createProductCard function
+            products.forEach((product, index) => {
+                const productElement = window.createProductCard(product, index);
+                container.appendChild(productElement);
+            });
+        } else {
+            // Fallback rendering with links to product detail page
+            const productsHTML = products.map((product, index) => `
+                <article class="prod" data-product-id="${product.id}" data-visible="1" 
+                         data-notes="${(product.floral_notes || []).join(' ')}"
+                         data-texture="Smooth"
+                         data-alt="${product.harvest_altitude || 3000}ft"
+                         data-price="${product.price || 0}"
+                         style="animation:pop .5s ease ${index*.08}s backwards">
+                    ${product.is_featured ? '<span class="badge">Featured</span>' : ''}
+                    ${product.stock_quantity === 0 ? '<span class="badge badge-danger">Out of Stock</span>' : ''}
+                    <button class="wish" aria-pressed="false" aria-label="Add to wishlist">♡</button>
+                    <a href="/Product_Detail_Page.html?product=${product.slug}" style="text-decoration:none;color:inherit;display:block;">
+                        <figure class="media" aria-label="${product.name}">
+                            ${product.image_url ? 
+                                `<img src="${product.image_url}" alt="${product.name}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;">` :
+                                `<div class="jar">
+                                    <div class="lid"></div>
+                                    <div class="body"></div>
+                                    <div class="label">${product.name.split(' ')[0] || 'Honey'}</div>
+                                </div>`
+                            }
+                        </figure>
+                    </a>
+                    <div class="content">
+                        <h3 class="title">
+                            <a href="/Product_Detail_Page.html?product=${product.slug}" style="text-decoration:none;color:inherit;">
+                                ${product.name}
+                            </a>
+                        </h3>
+                        <p class="note">${product.short_description || product.description || 'Premium honey'}</p>
+                        <div class="stars">${'★'.repeat(Math.round(product.average_rating || 5))} <span class="micro">(${product.review_count || 0})</span></div>
+                        <div class="price">
+                            <span class="now">₹${Number(product.price).toFixed(2)}</span>
+                            ${product.compare_at_price ? `<span class="mrp">₹${Number(product.compare_at_price).toFixed(2)}</span>` : ''}
+                        </div>
+                        <div class="cta">
+                            <button class="btn btn-primary btn-block" data-add="${product.name}" data-product-id="${product.id}" ${!product.is_in_stock || product.stock_quantity === 0 ? 'disabled' : ''}>
+                                ${product.is_in_stock && product.stock_quantity > 0 ? 'Add to Cart' : 'Out of Stock'}
+                            </button>
+                            <button class="btn btn-outline" data-quick="${product.name}">Quick view</button>
+                        </div>
                     </div>
-                    <div class="product-rating">
-                        ${this.renderStars(product.average_rating)}
-                        <span class="review-count">(${product.review_count} reviews)</span>
+                    <div class="hoverbar">
+                        <span class="micro">🌿 Organic</span>
+                        ${product.sku ? `<span class="micro">SKU: ${product.sku}</span>` : ''}
+                        <button class="btn btn-outline" data-compare="${product.name}">Detailed View</button>
                     </div>
-                    <div class="product-price">
-                        ${product.compare_at_price ? `<span class="original-price">${this.api.formatCurrency(product.compare_at_price)}</span>` : ''}
-                        <span class="current-price">${this.api.formatCurrency(product.price)}</span>
-                    </div>
-                </div>
-                <div class="product-actions">
-                    <button class="btn btn-primary add-to-cart-btn" 
-                            onclick="productListingIntegration.addToCart(${product.id})"
-                            ${product.stock_quantity === 0 ? 'disabled' : ''}>
-                        ${product.stock_quantity === 0 ? 'Out of Stock' : 'Add to Cart'}
-                    </button>
-                    <button class="btn btn-secondary quick-view-btn" 
-                            onclick="productListingIntegration.quickView(${product.id})">
-                        Quick View
-                    </button>
-                </div>
-            </div>
-        `).join('');
+                </article>
+            `).join('');
+            
+            container.innerHTML = productsHTML;
+        }
         
-        container.innerHTML = productsHTML;
+        // Re-bind dynamic events for newly created products
+        if (typeof window.bindDynamicCardEvents === 'function') {
+            window.bindDynamicCardEvents(container);
+        }
     }
     
     renderStars(rating) {
@@ -636,7 +673,7 @@ class ProductListingIntegration {
         this.loadProducts();
         
         // Scroll to top of products
-        const container = document.querySelector('#products-grid, .products-grid');
+        const container = document.querySelector('#products-grid, .products-grid, #grid, .grid');
         if (container) {
             container.scrollIntoView({ behavior: 'smooth' });
         }
@@ -1058,9 +1095,300 @@ class BlogPageIntegration {
     }
     
     init() {
-        this.loadBlogPosts();
+        // Wait for API to be ready before loading blog posts
+        if (window.alpineAPI && window.alpineAPI.initialized) {
+            this.loadBlogPosts();
+        } else {
+            // Wait for API initialization
+            window.addEventListener('alpine:apiReady', () => {
+                this.loadBlogPosts();
+            });
+        }
+        
+        // Setup real-time sync listeners
+        this.setupSyncListeners();
+        
         this.setupSearch();
         this.setupTagFilter();
+    }
+    
+    /**
+     * Setup real-time synchronization listeners
+     */
+    setupSyncListeners() {
+        // Listen for post creation (optimistic + confirmed)
+        window.addEventListener('blogSync:post:creating', (e) => {
+            this.handleOptimisticCreate(e.detail);
+        });
+        
+        window.addEventListener('blogSync:post:created', (e) => {
+            this.handlePostCreated(e.detail);
+        });
+        
+        window.addEventListener('blogSync:post:create-failed', (e) => {
+            this.handleCreateFailed(e.detail);
+        });
+        
+        // Listen for post updates
+        window.addEventListener('blogSync:post:updating', (e) => {
+            this.handleOptimisticUpdate(e.detail);
+        });
+        
+        window.addEventListener('blogSync:post:updated', (e) => {
+            this.handlePostUpdated(e.detail);
+        });
+        
+        window.addEventListener('blogSync:post:update-failed', (e) => {
+            this.handleUpdateFailed(e.detail);
+        });
+        
+        window.addEventListener('blogSync:post:update-rollback', (e) => {
+            this.handleUpdateRollback(e.detail);
+        });
+        
+        // Listen for post deletion
+        window.addEventListener('blogSync:post:deleting', (e) => {
+            this.handleOptimisticDelete(e.detail);
+        });
+        
+        window.addEventListener('blogSync:post:deleted', (e) => {
+            this.handlePostDeleted(e.detail);
+        });
+        
+        window.addEventListener('blogSync:post:delete-failed', (e) => {
+            this.handleDeleteFailed(e.detail);
+        });
+        
+        window.addEventListener('blogSync:post:delete-rollback', (e) => {
+            this.handleDeleteRollback(e.detail);
+        });
+        
+        // Listen for bulk sync
+        window.addEventListener('blogSync:posts:synced', (e) => {
+            this.handlePostsSynced(e.detail);
+        });
+        
+        // Network status
+        window.addEventListener('blogSync:network:online', () => {
+            this.api.showNotification('🌐 Back online - syncing latest posts', 'success');
+            this.loadBlogPosts();
+        });
+        
+        window.addEventListener('blogSync:network:offline', () => {
+            this.api.showNotification('📵 You are offline - changes will sync when back online', 'info');
+        });
+    }
+    
+    /**
+     * Handle optimistic post creation (immediate UI update)
+     */
+    handleOptimisticCreate(post) {
+        console.log('Optimistic create:', post);
+        this.prependOptimisticPost(post);
+    }
+    
+    /**
+     * Handle confirmed post creation
+     */
+    handlePostCreated(post) {
+        console.log('Post created:', post);
+        this.api.showNotification(`✅ Post "${post.title}" published successfully!`, 'success');
+        this.replaceOptimisticPost(post);
+    }
+    
+    /**
+     * Handle create failure
+     */
+    handleCreateFailed(data) {
+        this.api.showNotification(`❌ Failed to create post: ${data.error}`, 'error');
+        this.removeOptimisticPost(data.operationId);
+    }
+    
+    /**
+     * Handle optimistic post update
+     */
+    handleOptimisticUpdate(post) {
+        console.log('Optimistic update:', post);
+        this.updatePostInUI(post);
+    }
+    
+    /**
+     * Handle confirmed post update
+     */
+    handlePostUpdated(post) {
+        console.log('Post updated:', post);
+        this.api.showNotification(`✅ Post "${post.title}" updated successfully!`, 'success');
+        this.updatePostInUI(post);
+    }
+    
+    /**
+     * Handle update failure
+     */
+    handleUpdateFailed(data) {
+        this.api.showNotification(`❌ Failed to update post: ${data.error}`, 'error');
+    }
+    
+    /**
+     * Handle update rollback
+     */
+    handleUpdateRollback(post) {
+        console.log('Rolling back update:', post);
+        this.updatePostInUI(post);
+    }
+    
+    /**
+     * Handle optimistic post deletion
+     */
+    handleOptimisticDelete(data) {
+        console.log('Optimistic delete:', data);
+        this.removePostFromUI(data.id);
+    }
+    
+    /**
+     * Handle confirmed post deletion
+     */
+    handlePostDeleted(data) {
+        console.log('Post deleted:', data);
+        this.api.showNotification('✅ Post deleted successfully!', 'success');
+        this.removePostFromUI(data.id);
+    }
+    
+    /**
+     * Handle delete failure
+     */
+    handleDeleteFailed(data) {
+        this.api.showNotification(`❌ Failed to delete post: ${data.error}`, 'error');
+    }
+    
+    /**
+     * Handle delete rollback
+     */
+    handleDeleteRollback(post) {
+        console.log('Rolling back delete:', post);
+        this.prependOptimisticPost(post);
+    }
+    
+    /**
+     * Handle bulk posts sync
+     */
+    handlePostsSynced(response) {
+        console.log('Posts synced:', response.posts.length, 'posts');
+        // Optionally reload if on first page
+        if (this.currentPage === 1) {
+            this.renderBlogPosts(response.posts);
+            this.renderPagination(response.pagination);
+        }
+    }
+    
+    /**
+     * Prepend optimistic post to UI
+     */
+    prependOptimisticPost(post) {
+        const container = document.querySelector('#blog-posts-container, .blog-posts-container');
+        if (!container) return;
+        
+        const postHTML = this.createPostHTML(post);
+        container.insertAdjacentHTML('afterbegin', postHTML);
+        
+        // Add visual indicator for optimistic posts
+        const postElement = container.querySelector(`[data-post-id="${post.id}"]`);
+        if (postElement) {
+            postElement.classList.add('optimistic-post');
+            postElement.style.opacity = '0.7';
+        }
+    }
+    
+    /**
+     * Replace optimistic post with real data
+     */
+    replaceOptimisticPost(post) {
+        const container = document.querySelector('#blog-posts-container, .blog-posts-container');
+        if (!container) return;
+        
+        // Find and remove optimistic posts (they have temporary IDs)
+        const optimisticPosts = container.querySelectorAll('.optimistic-post');
+        optimisticPosts.forEach(el => el.remove());
+        
+        // Reload to get proper data
+        this.loadBlogPosts();
+    }
+    
+    /**
+     * Remove optimistic post
+     */
+    removeOptimisticPost(operationId) {
+        const container = document.querySelector('#blog-posts-container, .blog-posts-container');
+        if (!container) return;
+        
+        const postElement = container.querySelector(`[data-post-id="${operationId}"]`);
+        if (postElement) {
+            postElement.style.transition = 'opacity 0.3s';
+            postElement.style.opacity = '0';
+            setTimeout(() => postElement.remove(), 300);
+        }
+    }
+    
+    /**
+     * Update post in UI
+     */
+    updatePostInUI(post) {
+        const container = document.querySelector('#blog-posts-container, .blog-posts-container');
+        if (!container) return;
+        
+        const postElement = container.querySelector(`[data-post-id="${post.id}"]`);
+        if (postElement) {
+            const newPostHTML = this.createPostHTML(post);
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = newPostHTML;
+            postElement.replaceWith(tempDiv.firstElementChild);
+        }
+    }
+    
+    /**
+     * Remove post from UI
+     */
+    removePostFromUI(postId) {
+        const container = document.querySelector('#blog-posts-container, .blog-posts-container');
+        if (!container) return;
+        
+        const postElement = container.querySelector(`[data-post-id="${postId}"]`);
+        if (postElement) {
+            postElement.style.transition = 'opacity 0.3s';
+            postElement.style.opacity = '0';
+            setTimeout(() => postElement.remove(), 300);
+        }
+    }
+    
+    /**
+     * Create post HTML (extracted for reuse)
+     */
+    createPostHTML(post) {
+        return `
+            <article class="blog-post-card ${post._optimistic ? 'optimistic-post' : ''}" data-post-id="${post.id}">
+                <div class="post-image">
+                    <img src="${post.image_url || '/static/images/blog-placeholder.svg'}" 
+                         alt="${post.title}" 
+                         loading="lazy">
+                    ${post._optimistic ? '<div class="optimistic-badge">Saving...</div>' : ''}
+                </div>
+                <div class="post-content">
+                    <div class="post-meta">
+                        <span class="post-date">${new Date(post.published_at || post.created_at).toLocaleDateString()}</span>
+                        <span class="post-author">By ${post.author}</span>
+                    </div>
+                    <h2 class="post-title">
+                        <a href="/blog-post.html?post=${post.slug || post.id}">${post.title}</a>
+                    </h2>
+                    <p class="post-excerpt">${post.excerpt || ''}</p>
+                    <div class="post-tags">
+                        ${post.tags ? post.tags.map(tag => 
+                            `<span class="tag" onclick="blogPageIntegration.filterByTag('${tag}')">${tag}</span>`
+                        ).join('') : ''}
+                    </div>
+                    <a href="/blog-post.html?post=${post.slug || post.id}" class="read-more-btn">Read More</a>
+                </div>
+            </article>
+        `;
     }
     
     async loadBlogPosts(filters = {}) {
@@ -1095,32 +1423,7 @@ class BlogPageIntegration {
             return;
         }
         
-        const postsHTML = posts.map(post => `
-            <article class="blog-post-card">
-                <div class="post-image">
-                    <img src="${post.image_url || '/static/images/blog-placeholder.jpg'}" 
-                         alt="${post.title}" 
-                         loading="lazy">
-                </div>
-                <div class="post-content">
-                    <div class="post-meta">
-                        <span class="post-date">${new Date(post.published_at).toLocaleDateString()}</span>
-                        <span class="post-author">By ${post.author}</span>
-                    </div>
-                    <h2 class="post-title">
-                        <a href="/blog-post.html?post=${post.slug}">${post.title}</a>
-                    </h2>
-                    <p class="post-excerpt">${post.excerpt}</p>
-                    <div class="post-tags">
-                        ${post.tags ? post.tags.map(tag => 
-                            `<span class="tag" onclick="blogPageIntegration.filterByTag('${tag}')">${tag}</span>`
-                        ).join('') : ''}
-                    </div>
-                    <a href="/blog-post.html?post=${post.slug}" class="read-more-btn">Read More</a>
-                </div>
-            </article>
-        `).join('');
-        
+        const postsHTML = posts.map(post => this.createPostHTML(post)).join('');
         container.innerHTML = postsHTML;
     }
     
@@ -1319,31 +1622,38 @@ class PromoCodeAdminIntegration {
 }
 
 // Initialize page-specific integrations based on current page
-function initializePageIntegrations() {
-    const currentPage = window.alpineAPI.getCurrentPageName();
-    
+/**
+ * Initialize page integrations using the provided API client.
+ * This function is safe to call only after `window.alpineAPI` is available.
+ */
+function initializePageIntegrations(api) {
+    // defensive: require an api instance
+    if (!api) return;
+
+    var currentPage = (typeof api.getCurrentPageName === 'function') ? api.getCurrentPageName() : window.location.pathname.split('/').pop();
+
     // Store integration instances globally for access from onclick handlers
     switch (currentPage) {
         case 'login.html':
-            window.loginIntegration = new LoginPageIntegration(window.alpineAPI);
+            window.loginIntegration = new LoginPageIntegration(api);
             break;
         case 'admin.html':
-            window.adminIntegration = new AdminDashboardIntegration(window.alpineAPI);
+            window.adminIntegration = new AdminDashboardIntegration(api);
             break;
         case 'honeyCart.html':
-            window.cartIntegration = new CartPageIntegration(window.alpineAPI);
+            window.cartIntegration = new CartPageIntegration(api);
             break;
         case 'Product_Listing_Page.html':
-            window.productListingIntegration = new ProductListingIntegration(window.alpineAPI);
+            window.productListingIntegration = new ProductListingIntegration(api);
             break;
         case 'Product_Detail_Page.html':
-            window.productDetailIntegration = new ProductDetailIntegration(window.alpineAPI);
+            window.productDetailIntegration = new ProductDetailIntegration(api);
             break;
         case 'honeyBlog.html':
-            window.blogPageIntegration = new BlogPageIntegration(window.alpineAPI);
+            window.blogPageIntegration = new BlogPageIntegration(api);
             break;
         case 'promocodeadmin.html':
-            window.promoCodeAdminIntegration = new PromoCodeAdminIntegration(window.alpineAPI);
+            window.promoCodeAdminIntegration = new PromoCodeAdminIntegration(api);
             break;
     }
 }
@@ -1351,20 +1661,75 @@ function initializePageIntegrations() {
 // Global function for updating order status (called from admin dashboard)
 async function updateOrderStatus(orderId, status) {
     try {
-        await window.alpineAPI.updateOrderStatus(orderId, status);
-        window.alpineAPI.showNotification('Order status updated successfully', 'success');
-        
+        // Use safe wrapper if available
+        if (window.safeAlpineCall) {
+            await window.safeAlpineCall(function(api){
+                return api.updateOrderStatus(orderId, status);
+            });
+            if (window.safeShowNotification) {
+                window.safeShowNotification('Order status updated successfully', 'success');
+            }
+        } else if (window.alpineAPI && typeof window.alpineAPI.updateOrderStatus === 'function') {
+            await window.alpineAPI.updateOrderStatus(orderId, status);
+            window.alpineAPI.showNotification('Order status updated successfully', 'success');
+        } else {
+            throw new Error('Order API not available');
+        }
+
         if (window.adminIntegration) {
-            window.adminIntegration.loadDashboardData();
+            if (typeof window.adminIntegration.loadDashboardData === 'function') {
+                window.adminIntegration.loadDashboardData();
+            }
         }
     } catch (error) {
-        window.alpineAPI.showNotification(error.message, 'error');
+        if (window.safeShowNotification) {
+            window.safeShowNotification(error.message, 'error');
+        } else if (window.alpineAPI && typeof window.alpineAPI.showNotification === 'function') {
+            window.alpineAPI.showNotification(error.message, 'error');
+        } else {
+            console.error('updateOrderStatus error:', error);
+        }
     }
 }
 
 // Initialize when DOM is ready
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initializePageIntegrations);
-} else {
-    initializePageIntegrations();
+// Initialize when DOM is ready and when alpine API is available.
+function whenDomReady(callback){
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', callback);
+    } else {
+        callback();
+    }
 }
+
+whenDomReady(function(){
+    // If alpineAPI already present, initialize immediately
+    if (window.alpineAPI) {
+        initializePageIntegrations(window.alpineAPI);
+        return;
+    }
+
+    // Otherwise wait for the cart-error-fix or alpine-api to dispatch readiness
+    var onReady = function(){
+        if (window.alpineAPI) {
+            initializePageIntegrations(window.alpineAPI);
+        }
+        window.removeEventListener('alpine:api-ready', onReady);
+    };
+
+    window.addEventListener('alpine:api-ready', onReady);
+
+    // Fallback: if alpineAPI doesn't appear after some time, poll briefly
+    var pollCount = 0;
+    var pollMax = 50; // ~5 seconds
+    var pollInterval = setInterval(function(){
+        pollCount++;
+        if (window.alpineAPI) {
+            clearInterval(pollInterval);
+            initializePageIntegrations(window.alpineAPI);
+        } else if (pollCount >= pollMax) {
+            clearInterval(pollInterval);
+            console.warn('initializePageIntegrations: alpineAPI not available after timeout');
+        }
+    }, 100);
+});

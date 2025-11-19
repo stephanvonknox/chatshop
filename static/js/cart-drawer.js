@@ -58,7 +58,6 @@
         
         // Listen for cart updates
         window.addEventListener('cart:updated', (event) => {
-          console.log('[CartDrawer] cart:updated event:', event.detail);
           this.cart = event.detail;
           if (this.isOpen) {
             this.renderCart(this.cart);
@@ -67,7 +66,6 @@
         });
 
         window.addEventListener('cart:item-added', (event) => {
-          console.log('[CartDrawer] cart:item-added event:', event.detail);
           this.cart = event.detail.cart;
           this.open();
           this.renderCart(this.cart);
@@ -198,31 +196,25 @@
     }
 
     /**
-     * Open the cart drawer
+     * Open the drawer
      */
-    async open() {
-      console.log('[CartDrawer] Opening drawer');
-      
-      // Refresh cart data before opening
-      if (window.CartAPI) {
-        try {
-          this.cart = await window.CartAPI.getCart();
-          console.log('[CartDrawer] Refreshed cart before opening:', this.cart);
-        } catch (error) {
-          console.error('[CartDrawer] Error refreshing cart:', error);
-        }
-      }
+    open() {
+      if (!this.drawer || !this.overlay) return;
       
       this.isOpen = true;
-      if (this.drawer && this.overlay) {
-        this.overlay.classList.add('active');
-        this.drawer.classList.add('open');
-        document.body.style.overflow = 'hidden';
-        
-        // Render cart
+      this.overlay.classList.add('active');
+      this.drawer.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      
+      // Render cart if we have data
+      if (this.cart) {
         this.renderCart(this.cart);
-      } else {
-        console.error('[CartDrawer] Drawer or overlay not found');
+      } else if (window.CartAPI) {
+        // Load cart data
+        window.CartAPI.getCart().then(cart => {
+          this.cart = cart;
+          this.renderCart(cart);
+        });
       }
     }
 
@@ -253,18 +245,12 @@
      * Render cart items
      */
     renderCart(cart) {
-      console.log('[CartDrawer] renderCart called with:', cart);
       const body = document.getElementById('cartDrawerBody');
-      if (!body) {
-        console.error('[CartDrawer] cartDrawerBody element not found!');
-        return;
-      }
+      if (!body) return;
 
       const items = cart?.items || [];
-      console.log('[CartDrawer] Cart has', items.length, 'items');
 
       if (items.length === 0) {
-        console.log('[CartDrawer] Rendering empty cart');
         body.innerHTML = this.renderEmptyCart();
         this.updateTotals(cart);
         return;

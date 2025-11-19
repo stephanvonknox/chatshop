@@ -18,23 +18,23 @@ NC='\033[0m' # No Color
 
 # Function to print colored output
 print_status() {
-    echo -e "₹{GREEN}✓₹{NC} ₹1"
+    echo -e "${GREEN}✓${NC} $1"
 }
 
 print_warning() {
-    echo -e "₹{YELLOW}⚠₹{NC} ₹1"
+    echo -e "${YELLOW}⚠${NC} $1"
 }
 
 print_error() {
-    echo -e "₹{RED}✗₹{NC} ₹1"
+    echo -e "${RED}✗${NC} $1"
 }
 
 print_info() {
-    echo -e "₹{BLUE}ℹ₹{NC} ₹1"
+    echo -e "${BLUE}ℹ${NC} $1"
 }
 
 # Check if running as root
-if [[ ₹EUID -ne 0 ]]; then
+if [[ $EUID -ne 0 ]]; then
    print_error "This script must be run as root (use sudo)"
    exit 1
 fi
@@ -43,43 +43,52 @@ print_info "Starting deployment for ecomom.in..."
 
 # Create web directory
 WEB_DIR="/var/www/ecomom.in"
-if [ ! -d "₹WEB_DIR" ]; then
-    print_info "Creating web directory: ₹WEB_DIR"
-    mkdir -p "₹WEB_DIR"
-    mkdir -p "₹WEB_DIR/static"
-    mkdir -p "₹WEB_DIR/uploads"
+if [ ! -d "$WEB_DIR" ]; then
+    print_info "Creating web directory: $WEB_DIR"
+    mkdir -p "$WEB_DIR"
+    mkdir -p "$WEB_DIR/static"
+    mkdir -p "$WEB_DIR/uploads"
 fi
 
 print_status "Web directory created/verified"
 
-# Copy the landing page
-if [ -f "/root/honey/landingPage.html" ]; then
-    print_info "Copying landingPage.html to web directory..."
-    cp "/root/honey/landingPage.html" "₹WEB_DIR/"
-    print_status "Landing page copied"
-else
-    print_error "landingPage.html not found in /root/honey/"
-    exit 1
+# Copy all HTML files
+print_info "Copying HTML files to web directory..."
+find /root/honey -maxdepth 1 -name "*.html" -exec cp {} "$WEB_DIR/" \;
+print_status "HTML files copied"
+
+# Copy admin-frontend directory if it exists
+if [ -d "/root/honey/admin-frontend" ]; then
+    print_info "Copying admin-frontend..."
+    cp -r /root/honey/admin-frontend "$WEB_DIR/"
+    print_status "Admin frontend copied"
+fi
+
+# Copy customer-frontend directory if it exists
+if [ -d "/root/honey/customer-frontend" ]; then
+    print_info "Copying customer-frontend..."
+    cp -r /root/honey/customer-frontend "$WEB_DIR/"
+    print_status "Customer frontend copied"
 fi
 
 # Copy static assets if they exist
 if [ -d "/root/honey/static" ]; then
     print_info "Copying static assets..."
-    cp -r /root/honey/static/* "₹WEB_DIR/static/" 2>/dev/null || true
+    cp -r /root/honey/static/* "$WEB_DIR/static/" 2>/dev/null || true
     print_status "Static assets copied"
 fi
 
 # Copy uploads if they exist
 if [ -d "/root/honey/uploads" ]; then
     print_info "Copying uploads..."
-    cp -r /root/honey/uploads/* "₹WEB_DIR/uploads/" 2>/dev/null || true
+    cp -r /root/honey/uploads/* "$WEB_DIR/uploads/" 2>/dev/null || true
     print_status "Uploads copied"
 fi
 
 # Set proper permissions
 print_info "Setting file permissions..."
-chown -R www-data:www-data "₹WEB_DIR"
-chmod -R 755 "₹WEB_DIR"
+chown -R www-data:www-data "$WEB_DIR"
+chmod -R 755 "$WEB_DIR"
 print_status "Permissions set"
 
 # Install nginx if not installed
@@ -139,4 +148,4 @@ print_info "Your site should now be available at:"
 print_info "- http://ecomom.in"
 print_info "- http://www.ecomom.in"
 print_info ""
-print_info "Local test: http://₹(curl -s ifconfig.me)"
+print_info "Local test: http://$(curl -s ifconfig.me)"

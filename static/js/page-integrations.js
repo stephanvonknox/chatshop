@@ -1641,7 +1641,9 @@ function initializePageIntegrations(api) {
             window.adminIntegration = new AdminDashboardIntegration(api);
             break;
         case 'honeyCart.html':
-            window.cartIntegration = new CartPageIntegration(api);
+            // Disabled - honeyCart.html has its own custom cart rendering
+            // window.cartIntegration = new CartPageIntegration(api);
+            console.log('🛒 Cart page integration disabled - using custom rendering');
             break;
         case 'Product_Listing_Page.html':
             window.productListingIntegration = new ProductListingIntegration(api);

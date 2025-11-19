@@ -111,7 +111,7 @@ Result: ✅ Text restored, button shows "250g"
 ✅ **No side effects:** Only modifies button textContent when needed
 ✅ **Handles edge cases:** Empty text, extra spans, wrong text
 ✅ **Idempotent:** Running multiple times produces same result
-✅ **Self-healing:** Cleans up on every click
+✅ **Self-repair:** Cleans up on every click
 
 ---
 

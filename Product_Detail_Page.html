@@ -813,7 +813,10 @@
       });
       document.body.appendChild(addedToast);
       addedToast.animate([{opacity:0,translate:'0 -8px'},{opacity:1,translate:'0 0'}],{duration:200});
-      setTimeout(()=>addedToast?.animate([{opacity:1},{opacity:0}],{duration:260}).onfinish=()=>addedToast.remove(),1200);
+      setTimeout(()=>{
+        const anim = addedToast?.animate([{opacity:1},{opacity:0}],{duration:260});
+        if (anim) anim.onfinish = () => addedToast.remove();
+      }, 1200);
     }
     function busy(btn, on){ btn.disabled=on; btn.dataset.busy=on? '1':'0'; }
 
@@ -1081,13 +1084,21 @@
         (function() {
           console.log('🎿 Alpine API scripts loaded, checking initialization...');
           
+          let retryCount = 0;
+          const maxRetries = 50; // Maximum 5 seconds (50 * 100ms)
+          
           // Wait for Alpine API to be fully ready
           const checkAndInit = function() {
             if (window.alpineAPI && window.alpineAPI.addToCart && typeof initializeCartButtons === 'function') {
               console.log('✅ Alpine API ready, initializing cart buttons...');
               initializeCartButtons();
             } else {
-              console.log('⏳ Alpine API not ready yet, retrying...');
+              retryCount++;
+              if (retryCount >= maxRetries) {
+                console.error('❌ Alpine API initialization timeout after', maxRetries * 100, 'ms');
+                return;
+              }
+              console.log('⏳ Alpine API not ready yet, retrying...', retryCount + '/' + maxRetries);
               setTimeout(checkAndInit, 100);
             }
           };

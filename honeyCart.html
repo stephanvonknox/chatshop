@@ -483,6 +483,9 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
+    // CRITICAL: Disable page-integrations cart rendering on this page
+    window.DISABLE_PAGE_INTEGRATIONS_CART = true;
+    
     /* =========================
        UTILITIES / STATE
        ========================= */
@@ -542,6 +545,10 @@
     }
 
     function removeItem(btn){
+      // This function is disabled - server cart handles removals
+      console.log('removeItem called but disabled - use server cart API');
+      return;
+      
       const item = btn.closest('.cart-item');
       item.style.animation = 'fadeOut .5s ease forwards';
       setTimeout(()=>{
@@ -552,19 +559,11 @@
       }, 480);
     }
 
-    $('#clearCartBtn').addEventListener('click', ()=>{
-      if(!confirm('Remove all items from your cart?')) return;
-      const items = $$('.cart-item');
-      items.forEach((it,i)=>{
-        setTimeout(()=>{
-          it.style.animation = 'fadeOut .45s ease forwards';
-          setTimeout(()=> it.remove(), 440);
-        }, i*90);
-      });
-      setTimeout(()=>{
-        showEmptyCart();
-        showToast('Cart cleared!','error');
-      }, items.length*90 + 500);
+    // Disable old clear cart handler - server-synced version will override
+    $('#clearCartBtn').addEventListener('click', (e)=>{
+      console.log('Old clearCart handler - will be overridden by server version');
+      // e.preventDefault();
+      // Removed old logic - server version handles this
     });
 
     /* =========================
@@ -991,8 +990,12 @@
 
         // Override showEmptyCart with a version that links back to shop
         window.showEmptyCart = function(){
-          const itemsPanel = document.querySelector('#main').firstElementChild; // section.panel
-          itemsPanel.querySelectorAll('.cart-item').forEach(el => el.remove());
+          const section = document.querySelector('section.panel[aria-labelledby="cart-heading"]');
+          if (!section) {
+            console.error('❌ Could not find cart section for showEmptyCart!');
+            return;
+          }
+          section.querySelectorAll('.cart-item').forEach(el => el.remove());
           const empty = document.createElement('div');
           empty.className = 'empty-cart';
           empty.innerHTML = `
@@ -1001,22 +1004,27 @@
             <p>Looks like you haven't added any delicious honey yet.</p>
             <a class="continue-shopping" href="/honey/Product_Listing_Page.html">Continue Shopping</a>
           `;
-          itemsPanel.appendChild(empty);
+          section.appendChild(empty);
 
           const summary = document.querySelector('.order-summary');
-          summary.innerHTML = `
-            <h2 class="summary-title">Order Summary</h2>
-            <div style="text-align:center;padding:2rem;color:var(--forest-light)">
-              <div style="font-size:3rem;margin-bottom:.6rem">📝</div>
-              <p>Add items to see your order summary</p>
-            </div>
-          `;
-          document.getElementById('cartCount').textContent = '0';
+          if (summary) {
+            summary.innerHTML = `
+              <h2 class="summary-title">Order Summary</h2>
+              <div style="text-align:center;padding:2rem;color:var(--forest-light)">
+                <div style="font-size:3rem;margin-bottom:.6rem">📝</div>
+                <p>Add items to see your order summary</p>
+              </div>
+            `;
+          }
+          const countBadge = document.getElementById('cartCount');
+          if (countBadge) countBadge.textContent = '0';
         }
 
         async function fetchCart(){
           try{
+            console.log('Fetching cart from API...');
             const data = await api.request('/cart', { method:'GET' });
+            console.log('Cart API response:', data);
             return data && (data.cart || data);
           }catch(err){
             console.error('Failed to load cart', err);
@@ -1087,11 +1095,12 @@
           const countBadge = document.getElementById('cartCount');
           if (countBadge) countBadge.textContent = String(itemCount);
 
-          // Broadcast update for any listeners
-          try {
-            const evt = new CustomEvent('alpine:cartUpdated', { detail: { item_count: itemCount, subtotal } });
-            window.dispatchEvent(evt);
-          } catch {}
+          // Don't broadcast alpine:cartUpdated on cart page to prevent page-integrations from re-rendering
+          // The cart count update is enough for the header badge
+          // try {
+          //   const evt = new CustomEvent('alpine:cartUpdated', { detail: { item_count: itemCount, subtotal } });
+          //   window.dispatchEvent(evt);
+          // } catch {}
         }
 
         function buildItemNode(item){
@@ -1155,17 +1164,86 @@
         }
 
         function renderCart(cart){
-          const section = document.querySelector('#main').firstElementChild; // section.panel
-          // Remove any static sample items
-          section.querySelectorAll('.cart-item').forEach(el => el.remove());
+          console.log('renderCart called with:', cart);
+          
+          // Target the container that page-integrations might have created
+          // OR the original section if it still exists
+          let container = document.querySelector('#main .cart-items');
+          console.log('Found .cart-items container:', container);
+          
+          if (!container) {
+            // Try original section structure
+            container = document.querySelector('section.panel[aria-labelledby="cart-heading"]');
+            console.log('Found section.panel:', container);
+          }
+          
+          if (!container) {
+            // Try just #main itself
+            container = document.querySelector('#main');
+            console.log('Using #main as container:', container);
+          }
+          
+          if (!container) {
+            console.error('❌ Could not find any cart container!');
+            return;
+          }
+          
+          console.log('✅ Using container:', container);
 
           if (!cart || !Array.isArray(cart.items) || cart.items.length === 0){
+            console.log('Cart is empty or invalid, showing empty cart');
+            // Remove any existing cart items
+            container.querySelectorAll('.cart-item').forEach(el => el.remove());
             window.showEmptyCart();
             return;
           }
 
+          console.log('Cart has', cart.items.length, 'items, building nodes...');
+          
+          // Remove any existing cart items
+          const oldItems = container.querySelectorAll('.cart-item');
+          console.log('Removing', oldItems.length, 'old items');
+          oldItems.forEach(el => el.remove());
+
           // Insert fresh items
-          cart.items.forEach(ci => section.appendChild(buildItemNode(ci)));
+          cart.items.forEach((ci, index) => {
+            console.log('Building item', index, ':', ci);
+            const node = buildItemNode(ci);
+            console.log('Appending node:', node);
+            container.appendChild(node);
+          });
+          
+          console.log('After rendering, container has', container.querySelectorAll('.cart-item').length, 'items');
+          
+          // Update the summary and badges
+          updateSummaryFromCart(cart);
+        }
+
+          if (!cart || !Array.isArray(cart.items) || cart.items.length === 0){
+            console.log('Cart is empty or invalid, showing empty cart');
+            // Remove any static sample items
+            section.querySelectorAll('.cart-item').forEach(el => el.remove());
+            window.showEmptyCart();
+            return;
+          }
+
+          console.log('Cart has', cart.items.length, 'items, building nodes...');
+          
+          // Remove any static sample items only if we have real cart data
+          const oldItems = section.querySelectorAll('.cart-item');
+          console.log('Removing', oldItems.length, 'old static items');
+          oldItems.forEach(el => el.remove());
+
+          // Insert fresh items
+          cart.items.forEach((ci, index) => {
+            console.log('Building item', index, ':', ci);
+            const node = buildItemNode(ci);
+            console.log('Appending node:', node);
+            section.appendChild(node);
+          });
+          
+          console.log('After rendering, section has', section.querySelectorAll('.cart-item').length, 'items');
+          
           // Update the summary and badges
           updateSummaryFromCart(cart);
         }
@@ -1184,9 +1262,42 @@
         }
 
         document.addEventListener('DOMContentLoaded', async function(){
+          console.log('DOMContentLoaded - initializing cart...');
+          
+          // Ensure DOM is really ready - wait a tick
+          await new Promise(resolve => setTimeout(resolve, 50));
+          
+          // Verify section exists before proceeding
+          const section = document.querySelector('section.panel[aria-labelledby="cart-heading"]');
+          if (!section) {
+            console.error('❌ Cart section not found even after DOMContentLoaded! Retrying...');
+            setTimeout(async () => {
+              const cart = await fetchCart();
+              if (cart && cart.items && cart.items.length > 0) {
+                renderCart(cart);
+              }
+            }, 200);
+            return;
+          }
+          
           overrideClearCart();
           const cart = await fetchCart();
-          if (cart) renderCart(cart);
+          console.log('Cart data received:', cart);
+          if (cart && cart.items && cart.items.length > 0) {
+            // We have real cart data from server, use it
+            renderCart(cart);
+          } else {
+            console.log('No server cart items, keeping static demo items visible');
+            // Keep static items as demo/placeholder - just update the summary with them
+            const staticItems = document.querySelectorAll('.cart-item');
+            if (staticItems.length > 0) {
+              // We have static demo items, compute their totals
+              updateSummary();
+            } else {
+              // No static items either, show empty
+              window.showEmptyCart();
+            }
+          }
         });
       })();
     </script>

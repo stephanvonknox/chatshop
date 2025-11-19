@@ -49,27 +49,12 @@ class User(db.Model):
     """User model for customer accounts"""
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(120), unique=True, nullable=False, index=True)
-    password_hash = db.Column(db.String(128), nullable=True)  # Nullable for OAuth users
+    password_hash = db.Column(db.String(128), nullable=False)
     first_name = db.Column(db.String(50), nullable=False)
     last_name = db.Column(db.String(50), nullable=False)
     phone = db.Column(db.String(20))
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    # OAuth provider IDs
-    google_id = db.Column(db.String(255), unique=True, nullable=True, index=True)
-    facebook_id = db.Column(db.String(255), unique=True, nullable=True, index=True)
-    apple_id = db.Column(db.String(255), unique=True, nullable=True, index=True)
-    
-    # Auth tracking
-    auth_provider = db.Column(db.String(50), default='email')  # 'email', 'google', 'facebook', 'apple'
-    profile_picture = db.Column(db.String(500), nullable=True)
-    email_verified = db.Column(db.Boolean, default=False)
-    
-    # Security fields
-    failed_login_attempts = db.Column(db.Integer, default=0)
-    locked_until = db.Column(db.DateTime, nullable=True)
-    last_login = db.Column(db.DateTime, nullable=True)
     
     # Relationships
     addresses = db.relationship('Address', backref='user', lazy=True, cascade='all, delete-orphan')
@@ -83,30 +68,7 @@ class User(db.Model):
 
     def check_password(self, password: str) -> bool:
         """Check if provided password matches hash"""
-        if not self.password_hash:
-            return False
         return check_password_hash(self.password_hash, password)
-    
-    def can_login(self) -> bool:
-        """Check if user can login (not locked)"""
-        if self.locked_until and self.locked_until > datetime.utcnow():
-            return False
-        return self.is_active
-    
-    def increment_failed_login(self) -> None:
-        """Track failed login attempts"""
-        self.failed_login_attempts += 1
-        if self.failed_login_attempts >= 5:
-            # Lock account for 15 minutes
-            self.locked_until = datetime.utcnow() + timedelta(minutes=15)
-        db.session.commit()
-    
-    def reset_failed_login(self) -> None:
-        """Reset failed login counter on successful login"""
-        self.failed_login_attempts = 0
-        self.locked_until = None
-        self.last_login = datetime.utcnow()
-        db.session.commit()
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert user to dictionary"""
@@ -116,12 +78,8 @@ class User(db.Model):
             'first_name': self.first_name,
             'last_name': self.last_name,
             'phone': self.phone,
-            'profile_picture': self.profile_picture,
-            'auth_provider': self.auth_provider,
-            'email_verified': self.email_verified,
             'created_at': self.created_at.isoformat()
         }
-
 
 class Address(db.Model):
     """Address model for shipping/billing addresses"""
@@ -2200,7 +2158,7 @@ def get_products():
             error_out=False
         )
         
-        response = jsonify({
+        return jsonify({
             'products': [product.to_dict() for product in products.items],
             'pagination': {
                 'page': products.page,
@@ -2211,11 +2169,6 @@ def get_products():
                 'has_prev': products.has_prev
             }
         })
-        # Prevent caching to ensure sync
-        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
-        response.headers['Pragma'] = 'no-cache'
-        response.headers['Expires'] = '0'
-        return response
         
     except Exception as e:
         logger.error(f"Error fetching products: {str(e)}")
@@ -2374,21 +2327,12 @@ def add_to_cart():
                 return jsonify({'error': 'Insufficient stock'}), 400
             existing_item.quantity = new_quantity
         else:
-            # Get the correct variant price
-            variant_price = product.price  # Default to product price
-            if variant_sku and product.variants:
-                # product.variants is a JSON array, iterate through it
-                for variant in product.variants:
-                    if variant.get('sku') == variant_sku:
-                        variant_price = variant.get('price', product.price)
-                        break
-            
             # Add new item
             cart_item = CartItem(
                 cart_id=cart.id,
                 product_id=product_id,
                 quantity=quantity,
-                price=variant_price,  # Use variant-specific price
+                price=product.price,
                 variant_sku=variant_sku,
                 variant_name=variant_name
             )
@@ -2403,9 +2347,7 @@ def add_to_cart():
         
     except Exception as e:
         logger.error(f"Error adding to cart: {str(e)}")
-        import traceback
-        logger.error(traceback.format_exc())
-        return jsonify({'error': 'Failed to add item to cart', 'details': str(e)}), 500
+        return jsonify({'error': 'Failed to add item to cart'}), 500
 
 @app.route('/api/cart/update', methods=['PUT'])
 def update_cart_item():
@@ -2905,168 +2847,6 @@ def get_order(order_number):
         logger.error(f"Error fetching order {order_number}: {str(e)}")
         return jsonify({'error': 'Failed to fetch order'}), 500
 
-
-# -----------------------------------------------------------------------------
-# Transactions API (lightweight wrapper around Order model for admin tools)
-# -----------------------------------------------------------------------------
-
-
-@app.route('/api/transactions', methods=['GET'])
-def list_transactions():
-    """Return a list of transactions (orders) with simple fields for admin UI"""
-    try:
-        # Optional query params: status, start_date, end_date
-        status = request.args.get('status')
-        start_date = request.args.get('start_date')
-        end_date = request.args.get('end_date')
-
-        query = Order.query
-        if status and status != 'all':
-            query = query.filter_by(status=status)
-
-        if start_date:
-            try:
-                sd = datetime.fromisoformat(start_date)
-                query = query.filter(Order.created_at >= sd)
-            except Exception:
-                pass
-        if end_date:
-            try:
-                ed = datetime.fromisoformat(end_date)
-                query = query.filter(Order.created_at <= ed)
-            except Exception:
-                pass
-
-        orders = query.order_by(Order.created_at.desc()).limit(1000).all()
-        results = []
-        for o in orders:
-            results.append({
-                'id': o.order_number,
-                'customerName': o.email,
-                'items': ', '.join([it.product_name for it in o.items]) if o.items else '',
-                'total': float(o.total_amount),
-                'date': o.created_at.isoformat(),
-                'status': o.status,
-                'attendedDate': o.updated_at.isoformat() if o.status == 'attended' else None,
-                'paymentMethod': o.payment_method or ''
-            })
-
-        return jsonify({'transactions': results})
-    except Exception as e:
-        logger.error(f"Error listing transactions: {str(e)}")
-        return jsonify({'error': 'Failed to list transactions'}), 500
-
-
-@app.route('/api/transactions', methods=['POST'])
-def create_transaction():
-    """Create a manual transaction (admin-created) and store as Order"""
-    try:
-        data = request.get_json() or {}
-        required = ['id', 'customerName', 'total', 'date']
-        for r in required:
-            if r not in data:
-                return jsonify({'error': f'Missing field {r}'}), 400
-
-        # Parse the date
-        try:
-            if 'T' in data['date']:
-                created_date = datetime.fromisoformat(data['date'].replace('Z', '+00:00'))
-            else:
-                created_date = datetime.fromisoformat(data['date'] + 'T12:00:00')
-        except Exception as date_err:
-            logger.error(f"Date parsing error: {str(date_err)}, date value: {data['date']}")
-            return jsonify({'error': f'Invalid date format: {str(date_err)}'}), 400
-
-        # Build order
-        order = Order(
-            order_number=data['id'],
-            user_id=None,
-            email=data.get('customerEmail') or data.get('customerName') or 'manual@ecomom.in',
-            status='pending',
-            subtotal=float(data.get('total', 0)),
-            tax_amount=0.0,
-            shipping_amount=0.0,
-            discount_amount=0.0,
-            total_amount=float(data.get('total', 0)),
-            shipping_address={},
-            billing_address={},
-            payment_method=data.get('paymentMethod', 'Cash'),
-            created_at=created_date
-        )
-
-        db.session.add(order)
-        db.session.commit()
-
-        return jsonify({'success': True, 'order': order.to_dict()}), 201
-    except Exception as e:
-        db.session.rollback()
-        
-        # Check for duplicate order number
-        error_msg = str(e)
-        if 'UNIQUE constraint failed: order.order_number' in error_msg or 'Duplicate entry' in error_msg:
-            logger.error(f"Duplicate order number: {data.get('id')}")
-            return jsonify({'error': f'Order ID "{data.get("id")}" already exists. Please use a unique Order ID.'}), 400
-        
-        logger.error(f"Error creating transaction: {str(e)}, type: {type(e).__name__}")
-        import traceback
-        logger.error(f"Traceback: {traceback.format_exc()}")
-        return jsonify({'error': f'Failed to create transaction: {str(e)}'}), 500
-
-
-@app.route('/api/transactions/<order_number>/attend', methods=['PUT'])
-def attend_transaction(order_number):
-    """Mark an order as attended"""
-    try:
-        order = Order.query.filter_by(order_number=order_number).first()
-        if not order:
-            return jsonify({'error': 'Order not found'}), 404
-        order.status = 'attended'
-        order.updated_at = datetime.utcnow()
-        db.session.commit()
-        return jsonify({'success': True, 'order': order.to_dict()})
-    except Exception as e:
-        db.session.rollback()
-        logger.error(f"Error attending transaction: {str(e)}")
-        return jsonify({'error': 'Failed to attend transaction'}), 500
-
-
-@app.route('/api/transactions/stats', methods=['GET'])
-def transactions_stats():
-    """Return simple stats (total_orders, total_revenue, pending_count, attended_count) for a date range"""
-    try:
-        start_date = request.args.get('start_date')
-        end_date = request.args.get('end_date')
-
-        query = Order.query
-        if start_date:
-            try:
-                sd = datetime.fromisoformat(start_date)
-                query = query.filter(Order.created_at >= sd)
-            except Exception:
-                pass
-        if end_date:
-            try:
-                ed = datetime.fromisoformat(end_date)
-                query = query.filter(Order.created_at <= ed)
-            except Exception:
-                pass
-
-        orders = query.all()
-        total_orders = len(orders)
-        total_revenue = sum([float(o.total_amount) for o in orders])
-        pending_count = len([o for o in orders if o.status == 'pending'])
-        attended_count = len([o for o in orders if o.status == 'attended'])
-
-        return jsonify({
-            'total_orders': total_orders,
-            'total_revenue': total_revenue,
-            'pending_orders': pending_count,
-            'attended_orders': attended_count
-        })
-    except Exception as e:
-        logger.error(f"Error computing transactions stats: {str(e)}")
-        return jsonify({'error': 'Failed to compute stats'}), 500
-
 # -----------------------------------------------------------------------------
 # Blog Routes
 # -----------------------------------------------------------------------------
@@ -3552,7 +3332,7 @@ def get_admin_products():
             error_out=False
         )
         
-        response = jsonify({
+        return jsonify({
             'products': [product.to_dict() for product in products.items],
             'pagination': {
                 'page': products.page,
@@ -3563,11 +3343,6 @@ def get_admin_products():
                 'has_prev': products.has_prev
             }
         })
-        # Prevent caching to ensure sync
-        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
-        response.headers['Pragma'] = 'no-cache'
-        response.headers['Expires'] = '0'
-        return response
         
     except Exception as e:
         logger.error(f"Admin products error: {str(e)}")
@@ -3615,49 +3390,11 @@ def get_promo_code_stats():
         logger.error(f"Promo code stats error: {str(e)}")
         return jsonify({'error': 'Failed to fetch promo code statistics'}), 500
 
-@app.route('/api/admin/promo-codes', methods=['GET'])
-def get_promo_codes():
-    """Get all promo codes"""
-    try:
-        # Temporarily disable auth check for easier access
-        # user_id = session.get('user_id')
-        # if not user_id:
-        #     return jsonify({'error': 'Authentication required'}), 401
-        
-        promo_codes = PromoCode.query.order_by(PromoCode.created_at.desc()).all()
-        
-        promo_list = []
-        for promo in promo_codes:
-            promo_list.append({
-                'id': promo.id,
-                'code': promo.code,
-                'description': promo.description,
-                'discount_type': promo.discount_type,
-                'discount_value': float(promo.discount_value),
-                'discount_cap': float(promo.discount_cap) if promo.discount_cap else None,
-                'minimum_order_amount': float(promo.minimum_order_amount) if promo.minimum_order_amount else None,
-                'usage_limit': promo.usage_limit,
-                'used_count': promo.used_count,
-                'is_active': promo.is_active,
-                'valid_from': promo.valid_from.isoformat() if promo.valid_from else None,
-                'valid_until': promo.valid_until.isoformat() if promo.valid_until else None,
-                'created_at': promo.created_at.isoformat()
-            })
-        
-        return jsonify({
-            'promo_codes': promo_list,
-            'total': len(promo_list)
-        })
-        
-    except Exception as e:
-        logger.error(f"Get promo codes error: {str(e)}")
-        return jsonify({'error': 'Failed to fetch promo codes'}), 500
-
 @app.route('/api/admin/promo-codes', methods=['POST'])
 def create_promo_code():
     """Create new promo code"""
     try:
-        # Temporarily disable auth check for easier access
+        # Temporarily disable auth check for debugging
         # user_id = session.get('user_id')
         # if not user_id:
         #     return jsonify({'error': 'Authentication required'}), 401
@@ -3705,7 +3442,7 @@ def create_promo_code():
 def update_promo_code(promo_id):
     """Update existing promo code"""
     try:
-        # Temporarily disable auth check for easier access
+        # Temporarily disable auth check for debugging
         # user_id = session.get('user_id')
         # if not user_id:
         #     return jsonify({'error': 'Authentication required'}), 401
@@ -3758,7 +3495,7 @@ def update_promo_code(promo_id):
 def delete_promo_code(promo_id):
     """Delete promo code"""
     try:
-        # Temporarily disable auth check for easier access
+        # Temporarily disable auth check for debugging
         # user_id = session.get('user_id')
         # if not user_id:
         #     return jsonify({'error': 'Authentication required'}), 401
@@ -4510,10 +4247,6 @@ def serve_logo():
 def serve_project_files(filename):
     """Catch-all route to serve any file from the project directory"""
     try:
-        # Don't intercept API routes
-        if filename.startswith('api/'):
-            return jsonify({'error': 'API endpoint not found'}), 404
-        
         # Only serve safe file types
         safe_extensions = ['.html', '.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.txt']
         if any(filename.lower().endswith(ext) for ext in safe_extensions):
@@ -4523,150 +4256,6 @@ def serve_project_files(filename):
     except Exception as e:
         logger.error(f"Error serving file {filename}: {str(e)}")
         return jsonify({'error': 'File not found'}), 404
-
-# =============================================================================
-# GOOGLE OAUTH AUTHENTICATION
-# =============================================================================
-
-@app.route('/api/auth/google', methods=['POST'])
-def google_oauth_login():
-    """
-    Google OAuth login endpoint (self-hosted)
-    Supports both ID token and OAuth 2.0 popup flow
-    
-    Request Body (Option 1 - ID Token):
-        {
-            "id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
-        }
-    
-    Request Body (Option 2 - OAuth 2.0 popup):
-        {
-            "user_info": {
-                "email": "user@gmail.com",
-                "email_verified": true,
-                "sub": "google_user_id",
-                "name": "John Doe",
-                "picture": "https://...",
-                "given_name": "John",
-                "family_name": "Doe"
-            },
-            "access_token": "ya29.xxx",
-            "auth_method": "oauth2_popup"
-        }
-    
-    Response:
-        {
-            "success": true,
-            "token": "session_token_here",
-            "user": { user_data }
-        }
-    """
-    try:
-        from services.google_auth import GoogleAuthService
-        
-        # Get request data
-        data = request.get_json()
-        if not data:
-            logger.warning(f"❌ Google login attempt without data from IP: {request.remote_addr}")
-            return jsonify({
-                'success': False,
-                'error': 'No data provided'
-            }), 400
-        
-        # Log attempt
-        logger.info(f"🔐 Google login attempt from IP: {request.remote_addr}")
-        
-        # Check which auth method is being used
-        if 'user_info' in data and 'auth_method' in data:
-            # OAuth 2.0 popup flow - user info already verified by Google
-            logger.info(f"📱 Using OAuth 2.0 popup flow")
-            google_user_info = data['user_info']
-            
-            # Validate user info has required fields
-            if not google_user_info.get('email') or not google_user_info.get('sub'):
-                logger.warning(f"❌ Invalid user info from IP {request.remote_addr}")
-                return jsonify({
-                    'success': False,
-                    'error': 'Invalid user information'
-                }), 400
-            
-            # Check email is verified
-            if not google_user_info.get('email_verified', False):
-                logger.warning(f"❌ Unverified email from IP {request.remote_addr}: {google_user_info.get('email')}")
-                return jsonify({
-                    'success': False,
-                    'error': 'Email not verified by Google'
-                }), 403
-            
-        elif 'id_token' in data:
-            # Traditional ID token flow
-            logger.info(f"🔐 Using ID token flow")
-            id_token_str = data['id_token']
-            
-            # Get Google Client ID from environment
-            client_id = os.environ.get('GOOGLE_CLIENT_ID')
-            if not client_id:
-                logger.error("❌ GOOGLE_CLIENT_ID not configured in environment!")
-                return jsonify({
-                    'success': False,
-                    'error': 'Google Sign-In not configured'
-                }), 500
-            
-            # Verify token with Google's servers
-            try:
-                google_user_info = GoogleAuthService.verify_token(id_token_str, client_id)
-            except ValueError as e:
-                logger.warning(f"❌ Invalid Google token from IP {request.remote_addr}: {str(e)}")
-                return jsonify({
-                    'success': False,
-                    'error': 'Invalid token'
-                }), 401
-        else:
-            logger.warning(f"❌ No valid auth method from IP: {request.remote_addr}")
-            return jsonify({
-                'success': False,
-                'error': 'No valid authentication method provided'
-            }), 400
-        
-        # Find or create user
-        user = GoogleAuthService.find_or_create_user(google_user_info, User, db)
-        
-        # Check if user can login (not locked)
-        if not user.can_login():
-            logger.warning(f"🔒 Locked account login attempt: {user.email}")
-            return jsonify({
-                'success': False,
-                'error': 'Account temporarily locked. Please try again later.'
-            }), 403
-        
-        # Reset failed login attempts on successful login
-        user.reset_failed_login()
-        
-        # Create session
-        session['user_id'] = user.id
-        session['user_email'] = user.email
-        session['auth_provider'] = 'google'
-        
-        # Generate simple token (you can use JWT if needed)
-        token = generate_auth_token(user.id)
-        
-        # Log successful login
-        logger.info(f"✅ Google login successful for user: {user.email} (ID: {user.id})")
-        
-        # Return success response
-        return jsonify({
-            'success': True,
-            'token': token,
-            'user': user.to_dict()
-        }), 200
-        
-    except Exception as e:
-        # Log unexpected errors
-        logger.error(f"💥 Google auth error: {str(e)}", exc_info=True)
-        return jsonify({
-            'success': False,
-            'error': 'Authentication failed. Please try again.'
-        }), 500
 
 # =============================================================================
 # APPLICATION STARTUP

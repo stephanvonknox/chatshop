@@ -1,3 +1,50 @@
+// Lightweight shim for alpine-api.js
+// Purpose: avoid console 404s for pages that include /static/js/alpine-api.js
+// CART INTERCEPTION DISABLED - Real backend is now active!
+// Carousel shim kept for landing page compatibility
+(function () {
+  if (window.__ALPINE_API_SHIM_LOADED__) return;
+  window.__ALPINE_API_SHIM_LOADED__ = true;
+
+  const originalFetch = window.fetch.bind(window);
+
+  function isCarouselUrl(url) {
+    try {
+      // handle Request objects and strings
+      const u = typeof url === 'string' ? url : (url && url.url) || '';
+      return u.startsWith('/api/carousel') || u.indexOf('/api/carousel') !== -1;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  window.fetch = function (input, init) {
+    try {
+      // CART INTERCEPTION REMOVED - Let requests go to real backend
+      // Only intercept carousel requests now
+      if (isCarouselUrl(input)) {
+        // Return mock carousel data for landing page
+        const body = JSON.stringify({
+          success: true,
+          images: [
+            { id: 1, filename: '1st.png', url: '/uploads/1st.png', display_order: 1, active: true },
+            { id: 2, filename: '2nd.png', url: '/uploads/2nd.png', display_order: 2, active: true }
+          ]
+        });
+        const headers = new Headers({ 'Content-Type': 'application/json' });
+        const response = new Response(body, { status: 200, headers });
+        return Promise.resolve(response);
+      }
+    } catch (e) {
+      // fall through to original fetch on any error
+    }
+    return originalFetch(input, init);
+  };
+
+  // Cart API no-ops REMOVED - Use CartAPI class from cart-api.js instead
+  // Carousel global API kept for compatibility
+  window.alpineApi = window.alpineApi || {};
+})();
 /**
  * Alpine Gold Honey - Professional API Integration System
  * =======================================================
@@ -169,9 +216,27 @@ class AlpineAPI {
             // Dispatch logout event
             window.dispatchEvent(new CustomEvent('alpine:logout'));
             
-            // Redirect to login page
-            if (!window.location.pathname.includes('login.html')) {
+            // Define public pages that don't require authentication
+            const publicPages = [
+                'login.html',
+                'landingPage.html',
+                'Product_Listing_Page.html',
+                'Product_Detail_Page.html',
+                'aboutUs.html',
+                'contactUs.html',
+                'blogPublic.html',
+                'honeyBlog.html'
+            ];
+            
+            const currentPath = window.location.pathname;
+            const currentPage = currentPath.substring(currentPath.lastIndexOf('/') + 1) || 'landingPage.html';
+            
+            // Only redirect to login if we're NOT on a public page
+            if (!publicPages.includes(currentPage)) {
+                console.log('🔐 Redirecting to login from protected page');
                 window.location.href = '/login.html';
+            } else {
+                console.log('✅ Staying on public page:', currentPage);
             }
         }
     }
@@ -206,6 +271,303 @@ class AlpineAPI {
     handleAuthenticationError() {
         console.warn('Authentication error - redirecting to login');
         this.logout();
+    }
+    
+    /**
+     * Google OAuth Integration
+     * Production implementation using OAuth 2.0 popup flow (more reliable than One Tap)
+     */
+    async handleGoogleSignIn() {
+        try {
+            // Check if Google library loaded
+            if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+                throw new Error('Google Sign In library not loaded. Please refresh the page.');
+            }
+            
+            // Get Client ID from page config
+            const CLIENT_ID = window.GOOGLE_CLIENT_ID;
+            if (!CLIENT_ID) {
+                throw new Error('Google Client ID not configured');
+            }
+            
+            console.log('🔐 Initializing Google Sign-In via OAuth popup...');
+            
+            // Show loading notification
+            this.showNotification('Opening Google Sign-In...', 'info', 0);
+            
+            // Use OAuth 2.0 popup flow (more reliable than One Tap)
+            const client = google.accounts.oauth2.initTokenClient({
+                client_id: CLIENT_ID,
+                scope: 'email profile openid',
+                callback: async (response) => {
+                    // Close loading notification
+                    document.querySelector('.alpine-notification')?.remove();
+                    
+                    if (response.access_token) {
+                        console.log('✅ Got access token, fetching user info...');
+                        this.showNotification('Signing you in...', 'info', 0);
+                        
+                        try {
+                            // Get user info from Google
+                            const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                                headers: {
+                                    'Authorization': `Bearer ${response.access_token}`
+                                }
+                            });
+                            
+                            const userInfo = await userInfoResponse.json();
+                            console.log('📧 User info received:', userInfo.email);
+                            
+                            // Create an ID token equivalent for backend
+                            // Since we have user info, we'll send it to backend differently
+                            await this.handleGoogleUserInfo(userInfo, response.access_token);
+                            
+                        } catch (error) {
+                            console.error('❌ Error fetching user info:', error);
+                            document.querySelector('.alpine-notification')?.remove();
+                            this.showNotification('Failed to get user information. Please try again.', 'error');
+                        }
+                    } else if (response.error) {
+                        console.error('❌ OAuth error:', response.error);
+                        document.querySelector('.alpine-notification')?.remove();
+                        
+                        if (response.error === 'popup_closed_by_user') {
+                            this.showNotification('Sign-in cancelled. Click the button to try again.', 'info');
+                        } else {
+                            this.showNotification('Sign-in failed. Please try email login.', 'error');
+                        }
+                    }
+                },
+            });
+            
+            // Request access token - this opens popup
+            client.requestAccessToken();
+            
+        } catch (error) {
+            console.error('❌ Google Sign In error:', error);
+            
+            // Close any loading notifications
+            document.querySelector('.alpine-notification')?.remove();
+            
+            // Show user-friendly error
+            this.showNotification(
+                error.message || 'Google Sign-In temporarily unavailable. Please use email login.',
+                'error'
+            );
+        }
+    }
+    
+    /**
+     * Handle Google user info from OAuth 2.0 flow
+     * @param {Object} userInfo - User info from Google API
+     * @param {string} accessToken - OAuth access token
+     */
+    async handleGoogleUserInfo(userInfo, accessToken) {
+        try {
+            console.log('🔍 Sending user info to backend...');
+            
+            // Send user info to backend for verification
+            const response = await fetch('/api/auth/google', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    // Send user info instead of ID token
+                    user_info: {
+                        email: userInfo.email,
+                        email_verified: userInfo.email_verified,
+                        sub: userInfo.sub,
+                        name: userInfo.name,
+                        picture: userInfo.picture,
+                        given_name: userInfo.given_name,
+                        family_name: userInfo.family_name
+                    },
+                    access_token: accessToken,
+                    auth_method: 'oauth2_popup'
+                })
+            });
+            
+            const data = await response.json();
+            
+            // Close loading notification
+            document.querySelector('.alpine-notification')?.remove();
+            
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Authentication failed');
+            }
+            
+            console.log('✅ Backend authentication successful');
+            
+            // Store authentication data
+            this.authToken = data.token;
+            this.currentUser = data.user;
+            this.isAuthenticated = true;
+            
+            localStorage.setItem('alpine_auth_token', data.token);
+            localStorage.setItem('alpine_user', JSON.stringify(data.user));
+            
+            // Show success notification
+            this.showNotification('Successfully signed in with Google!', 'success');
+            
+            // Load user's cart
+            await this.loadCart();
+            
+            // Trigger authentication event
+            window.dispatchEvent(new CustomEvent('alpine:authenticated', {
+                detail: data.user
+            }));
+            
+            // Wait a moment for user to see success message
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            // Handle redirect
+            const returnUrl = localStorage.getItem('alpine_return_url');
+            
+            if (returnUrl && this.isSafeRedirect(returnUrl)) {
+                console.log('↩️ Redirecting to:', returnUrl);
+                localStorage.removeItem('alpine_return_url');
+                window.location.href = returnUrl;
+            } else {
+                // Default redirect to home page
+                console.log('🏠 Redirecting to home page');
+                window.location.href = '/landingPage.html';
+            }
+            
+        } catch (error) {
+            console.error('❌ Authentication error:', error);
+            
+            document.querySelector('.alpine-notification')?.remove();
+            this.showNotification(
+                `Sign in failed: ${error.message}. Please try email login.`,
+                'error'
+            );
+        }
+    }
+    
+    /**
+     * Handle Google OAuth response
+     * @param {Object} response - Google credential response
+     */
+    async handleGoogleResponse(response) {
+        try {
+            console.log('📧 Google response received');
+            
+            if (!response.credential) {
+                throw new Error('No credential received from Google');
+            }
+            
+            // Show loading state
+            this.showNotification('Signing in with Google...', 'info', 0);
+            
+            // Send ID token to backend for verification
+            const result = await this.verifyGoogleToken(response.credential);
+            
+            // Close loading notification
+            document.querySelector('.alpine-notification')?.remove();
+            
+            if (result.success) {
+                console.log('✅ Google authentication successful');
+                
+                // Show success notification
+                this.showNotification('Successfully signed in with Google!', 'success');
+                
+                // Wait a moment for user to see success message
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // The verifyGoogleToken method already handles redirect
+                // So we don't need to do anything else here
+            } else {
+                throw new Error(result.error || 'Authentication failed');
+            }
+            
+        } catch (error) {
+            console.error('❌ Google response handling error:', error);
+            
+            // Close any existing notifications
+            document.querySelector('.alpine-notification')?.remove();
+            
+            // Show error to user
+            this.showNotification(
+                `Sign in failed: ${error.message}. Please try email login.`,
+                'error'
+            );
+            
+            // Redirect to email login after error
+            setTimeout(() => {
+                window.location.href = '/login.html';
+            }, 3000);
+        }
+    }
+    
+    /**
+     * Verify Google ID token with backend
+     * @param {string} idToken - Google ID token from OAuth response
+     * @returns {Promise<Object>} Authentication result
+     */
+    async verifyGoogleToken(idToken) {
+        try {
+            console.log('🔍 Verifying Google token with backend...');
+            
+            // Send token to backend for server-side verification
+            const response = await fetch('/api/auth/google', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    id_token: idToken
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || 'Token verification failed');
+            }
+            
+            if (data.success) {
+                console.log('✅ Token verified, user authenticated');
+                
+                // Store authentication data
+                this.authToken = data.token;
+                this.currentUser = data.user;
+                this.isAuthenticated = true;
+                
+                localStorage.setItem('alpine_auth_token', data.token);
+                localStorage.setItem('alpine_user', JSON.stringify(data.user));
+                
+                // Load user's cart
+                await this.loadCart();
+                
+                // Trigger authentication event for other components
+                window.dispatchEvent(new CustomEvent('alpine:authenticated', {
+                    detail: data.user
+                }));
+                
+                // Handle redirect
+                const returnUrl = localStorage.getItem('alpine_return_url');
+                
+                if (returnUrl && this.isSafeRedirect(returnUrl)) {
+                    console.log('↩️ Redirecting to:', returnUrl);
+                    localStorage.removeItem('alpine_return_url');
+                    window.location.href = returnUrl;
+                } else {
+                    // Default redirect to home page
+                    console.log('🏠 Redirecting to home page');
+                    window.location.href = '/landingPage.html';
+                }
+            }
+            
+            return data;
+            
+        } catch (error) {
+            console.error('❌ Token verification error:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
     }
     
     /**
@@ -246,7 +608,20 @@ class AlpineAPI {
     async loadCart() {
         try {
             const response = await this.request('/cart');
-            this.cart = response.cart;
+            // Ensure cart is always a valid object with default values
+            this.cart = response.cart || { items: [], subtotal: 0, item_count: 0 };
+            
+            // Ensure required properties exist
+            if (!this.cart.items) this.cart.items = [];
+            if (typeof this.cart.subtotal !== 'number') this.cart.subtotal = 0;
+            
+            // Map backend field names (total_items -> item_count for compatibility)
+            if (typeof this.cart.total_items === 'number') {
+                this.cart.item_count = this.cart.total_items;
+            } else if (typeof this.cart.item_count !== 'number') {
+                this.cart.item_count = 0;
+            }
+            
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
             return this.cart;
         } catch (error) {
@@ -263,7 +638,13 @@ class AlpineAPI {
                 body: JSON.stringify({ product_id: productId, quantity })
             });
             
-            this.cart = response.cart;
+            this.cart = response.cart || { items: [], subtotal: 0, item_count: 0 };
+            
+            // Map backend field names
+            if (typeof this.cart.total_items === 'number') {
+                this.cart.item_count = this.cart.total_items;
+            }
+            
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
             window.dispatchEvent(new CustomEvent('alpine:productAdded', { 
                 detail: { productId, quantity, cart: this.cart } 
@@ -282,7 +663,10 @@ class AlpineAPI {
                 body: JSON.stringify({ quantity })
             });
             
-            this.cart = response.cart;
+            this.cart = response.cart || { items: [], subtotal: 0, item_count: 0 };
+            if (typeof this.cart.total_items === 'number') {
+                this.cart.item_count = this.cart.total_items;
+            }
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
             
             return response;
@@ -297,7 +681,10 @@ class AlpineAPI {
                 method: 'DELETE'
             });
             
-            this.cart = response.cart;
+            this.cart = response.cart || { items: [], subtotal: 0, item_count: 0 };
+            if (typeof this.cart.total_items === 'number') {
+                this.cart.item_count = this.cart.total_items;
+            }
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
             
             return response;
@@ -404,6 +791,46 @@ class AlpineAPI {
             });
         } catch (error) {
             throw new Error(`Failed to create promo code: ${error.message}`);
+        }
+    }
+    
+    async getAdminBlogPosts() {
+        try {
+            return await this.request('/admin/blog/posts');
+        } catch (error) {
+            throw new Error(`Failed to fetch admin blog posts: ${error.message}`);
+        }
+    }
+    
+    async createBlogPost(postData) {
+        try {
+            return await this.request('/admin/blog/posts', {
+                method: 'POST',
+                body: JSON.stringify(postData)
+            });
+        } catch (error) {
+            throw new Error(`Failed to create blog post: ${error.message}`);
+        }
+    }
+    
+    async updateBlogPost(postId, postData) {
+        try {
+            return await this.request(`/admin/blog/posts/${postId}`, {
+                method: 'PUT',
+                body: JSON.stringify(postData)
+            });
+        } catch (error) {
+            throw new Error(`Failed to update blog post: ${error.message}`);
+        }
+    }
+    
+    async deleteBlogPost(postId) {
+        try {
+            return await this.request(`/admin/blog/posts/${postId}`, {
+                method: 'DELETE'
+            });
+        } catch (error) {
+            throw new Error(`Failed to delete blog post: ${error.message}`);
         }
     }
     
@@ -580,7 +1007,9 @@ class AlpineAPI {
         const authRequiredPages = [
             'admin.html',
             'clientManagementTool.html',
-            'Carousel-landing_page_admin.html'
+            'Carousel-landing_page_admin.html',
+            'cart.html',
+            'honeyCart.html'
         ];
         
         return authRequiredPages.some(page => href.includes(page));
@@ -706,6 +1135,50 @@ class AlpineAPI {
         console.log('🎫 Promo Code Admin Page Initialized');
     }
     
+    initClientManagementPage() {
+        // Client management page - no authentication check required
+        console.log('👥 Client Management Page Initialized');
+        // The page has its own inline scripts for client management
+        // This function exists to prevent initialization errors
+    }
+    
+    initCarouselAdminPage() {
+        // Carousel admin page initialization
+        console.log('🎠 Carousel Admin Page Initialized');
+        
+        // No authentication required for carousel admin
+        // The page has its own inline scripts for carousel management
+        // This function exists to prevent initialization errors
+        
+        // Optional: Set up any global event listeners or utilities
+        this.setupCarouselAdminFeatures();
+    }
+    
+    setupCarouselAdminFeatures() {
+        // Provide API helper methods that carousel admin can use
+        window.carouselAPI = {
+            getImages: () => this.request('/api/carousel'),
+            uploadImage: (file) => {
+                const formData = new FormData();
+                formData.append('image', file);
+                return this.request('/api/carousel/upload', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {} // Let browser set Content-Type for FormData
+                });
+            },
+            addImage: (imageData) => this.request('/api/carousel', {
+                method: 'POST',
+                body: JSON.stringify(imageData)
+            }),
+            deleteImage: (id) => this.request(`/api/carousel/${id}`, {
+                method: 'DELETE'
+            })
+        };
+        
+        console.log('✅ Carousel API helpers available at window.carouselAPI');
+    }
+    
     initAdminPage() {
         if (!this.isAuthenticated) {
             this.redirectToLogin(window.location.pathname);
@@ -792,7 +1265,14 @@ class AlpineAPI {
     
     initProductListingPage() {
         this.loadProducts();
-        this.setupProductFilters();
+        // Defensive: some older cached copies may not include setupProductFilters.
+        // Check existence before calling to avoid `this.setupProductFilters is not a function`.
+        if (typeof this.setupProductFilters === 'function') {
+            this.setupProductFilters();
+        } else {
+            // Helpful debug info for stale-cache situations
+            console.warn('setupProductFilters not found on AlpineAPI instance. If you recently deployed changes, try hard-refreshing or bumping the static asset version parameter.');
+        }
     }
     
     async loadProducts(params = {}) {
@@ -824,6 +1304,72 @@ class AlpineAPI {
         `).join('');
         
         container.innerHTML = productsHTML;
+    }
+    
+    setupProductFilters() {
+        // Setup category filters
+        const categoryFilters = document.querySelectorAll('.category-filter, [data-filter-category]');
+        categoryFilters.forEach(filter => {
+            filter.addEventListener('click', (e) => {
+                e.preventDefault();
+                const category = filter.dataset.filterCategory || filter.dataset.category;
+                this.loadProducts({ category });
+            });
+        });
+        
+        // Setup price range filter
+        const priceFilter = document.querySelector('#price-range, .price-filter');
+        if (priceFilter) {
+            priceFilter.addEventListener('change', (e) => {
+                const minPrice = priceFilter.querySelector('[name="min_price"]')?.value;
+                const maxPrice = priceFilter.querySelector('[name="max_price"]')?.value;
+                this.loadProducts({ min_price: minPrice, max_price: maxPrice });
+            });
+        }
+        
+        // Setup sort options
+        const sortSelect = document.querySelector('#sort-products, .sort-select');
+        if (sortSelect) {
+            sortSelect.addEventListener('change', (e) => {
+                const sortBy = e.target.value;
+                this.loadProducts({ sort: sortBy });
+            });
+        }
+        
+        // Setup search within products
+        const productSearch = document.querySelector('#product-search, .product-search');
+        if (productSearch) {
+            productSearch.addEventListener('input', (e) => {
+                const query = e.target.value;
+                if (query.length >= 3) {
+                    this.loadProducts({ search: query });
+                } else if (query.length === 0) {
+                    this.loadProducts();
+                }
+            });
+        }
+    }
+    
+    renderPagination(pagination) {
+        const container = document.querySelector('#pagination, .pagination');
+        if (!container || !pagination) return;
+        
+        const { current_page, total_pages, has_prev, has_next } = pagination;
+        
+        let paginationHTML = '<div class="pagination-controls">';
+        
+        if (has_prev) {
+            paginationHTML += `<button onclick="alpineAPI.loadProducts({ page: ${current_page - 1} })" class="btn btn-secondary">Previous</button>`;
+        }
+        
+        paginationHTML += `<span class="page-info">Page ${current_page} of ${total_pages}</span>`;
+        
+        if (has_next) {
+            paginationHTML += `<button onclick="alpineAPI.loadProducts({ page: ${current_page + 1} })" class="btn btn-secondary">Next</button>`;
+        }
+        
+        paginationHTML += '</div>';
+        container.innerHTML = paginationHTML;
     }
     
     initProductDetailPage() {

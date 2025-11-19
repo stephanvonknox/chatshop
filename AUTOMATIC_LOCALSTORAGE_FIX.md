@@ -190,7 +190,7 @@ Buttons work! ✅
    - Handles expired tokens
    - Handles invalid tokens
    - Handles corrupt localStorage
-   - Self-healing
+  - Self-repair
 
 4. **User-Friendly**
    - No error messages
@@ -229,7 +229,7 @@ Open F12 Console to see:
 1. Clear tokens automatically on public pages
 2. Define public pages in alpine-api.js
 3. Prevent redirect loops
-4. Self-healing mechanism
+4. Self-repair mechanism
 
 ### Result:
 ✅ Product Detail Page loads normally
