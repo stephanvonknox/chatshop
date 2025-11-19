@@ -745,7 +745,7 @@ class ProductDetailIntegration {
     
     init() {
         const urlParams = new URLSearchParams(window.location.search);
-        const productSlug = urlParams.get('product');
+        const productSlug = urlParams.get('slug') || urlParams.get('product');
         
         if (productSlug) {
             this.loadProduct(productSlug);
