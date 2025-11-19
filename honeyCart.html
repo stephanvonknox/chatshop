@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -315,6 +314,10 @@
   </style>
     <!-- Alpine Gold Honey API Integration Styles -->
     <link rel="stylesheet" href="/static/css/integration-styles.css">
+    
+    <!-- API Integrations -->
+    <script src="/static/js/alpine-api.js"></script>
+    <script src="/static/js/cart-api.js"></script>
 </head>
 <body>
   <!-- Background Decorations -->
@@ -356,66 +359,10 @@
         <button class="clear-cart" type="button" aria-label="Clear cart" id="clearCartBtn">Clear All</button>
       </div>
 
-      <!-- Item 1 -->
-      <article class="cart-item" data-sku="wildflower">
-        <div class="item-image" role="img" aria-label="Wildflower Honey" onclick="animateProduct(this)">🍯</div>
-        <div class="item-details">
-          <h3>Wildflower Honey</h3>
-          <p class="item-description"></p>
-          <div class="item-features">
-            <span class="feature-badge">Raw</span>
-            <span class="feature-badge">Organic</span>
-            <span class="feature-badge">16oz</span>
-          </div>
-        </div>
-        <div class="quantity-controls" aria-label="Quantity controls">
-          <button class="qty-btn" aria-label="Decrease quantity" onclick="decreaseQty(this)">−</button>
-          <input class="qty-input" type="number" inputmode="numeric" min="1" value="1" onchange="updateQuantity(this)"/>
-          <button class="qty-btn" aria-label="Increase quantity" onclick="increaseQty(this)">+</button>
-        </div>
-        <div class="item-price" data-price="64.99">$64.99</div>
-        <button class="remove-item" type="button" aria-label="Remove Wildflower Honey" onclick="removeItem(this)">×</button>
-      </article>
-
-      <!-- Item 2 -->
-      <article class="cart-item" data-sku="alpine-squeeze" style="animation-delay:.1s">
-        <div class="item-image" role="img" aria-label="Alpine Squeeze" onclick="animateProduct(this)">🍶</div>
-        <div class="item-details">
-          <h3>Alpine Squeeze</h3>
-          <p class="item-description"></p>
-          <div class="item-features">
-            <span class="feature-badge">Squeeze</span>
-            <span class="feature-badge">12oz</span>
-          </div>
-        </div>
-        <div class="quantity-controls" aria-label="Quantity controls">
-          <button class="qty-btn" aria-label="Decrease quantity" onclick="decreaseQty(this)">−</button>
-          <input class="qty-input" type="number" inputmode="numeric" min="1" value="2" onchange="updateQuantity(this)"/>
-          <button class="qty-btn" aria-label="Increase quantity" onclick="increaseQty(this)">+</button>
-        </div>
-        <div class="item-price" data-price="24.99">$49.98</div>
-        <button class="remove-item" type="button" aria-label="Remove Alpine Squeeze" onclick="removeItem(this)">×</button>
-      </article>
-
-      <!-- Item 3 -->
-      <article class="cart-item" data-sku="clover" style="animation-delay:.2s">
-        <div class="item-image" role="img" aria-label="Clover Blossom Honey" onclick="animateProduct(this)">🌸</div>
-        <div class="item-details">
-          <h3>Clover Blossom</h3>
-          <p class="item-description"></p>
-          <div class="item-features">
-            <span class="feature-badge">Raw</span>
-            <span class="feature-badge">12oz</span>
-          </div>
-        </div>
-        <div class="quantity-controls" aria-label="Quantity controls">
-          <button class="qty-btn" aria-label="Decrease quantity" onclick="decreaseQty(this)">−</button>
-          <input class="qty-input" type="number" inputmode="numeric" min="1" value="1" onchange="updateQuantity(this)"/>
-          <button class="qty-btn" aria-label="Increase quantity" onclick="increaseQty(this)">+</button>
-        </div>
-        <div class="item-price" data-price="22.99">$22.99</div>
-        <button class="remove-item" type="button" aria-label="Remove Clover Blossom" onclick="removeItem(this)">×</button>
-      </article>
+      <!-- Cart Items Container -->
+      <div id="cart-items-container">
+        <!-- Items will be injected here by JS -->
+      </div>
     </section>
 
     <!-- Order Summary -->
@@ -498,150 +445,10 @@
 
     function showToast(msg, type = 'success'){
       const t = $('#toast');
+      if(!t) return;
       t.textContent = msg;
       t.className = `toast ${type === 'error' ? 'error' : ''} show`;
       setTimeout(()=> t.classList.remove('show'), 3000);
-    }
-
-    function updateCartCount(){
-      const totalQty = $$('.qty-input').reduce((sum, el) => sum + (parseInt(el.value,10) || 0), 0);
-      $('#cartCount').textContent = totalQty;
-    }
-
-    /* =========================
-       QUANTITY / ITEM HANDLERS
-       ========================= */
-    function increaseQty(btn){
-      const input = btn.parentElement.querySelector('.qty-input');
-      input.value = Math.max(1, (parseInt(input.value,10) || 1) + 1);
-      syncItemPrice(input);
-      showToast('Quantity updated!');
-    }
-
-    function decreaseQty(btn){
-      const input = btn.parentElement.querySelector('.qty-input');
-      input.value = Math.max(1, (parseInt(input.value,10) || 1) - 1);
-      syncItemPrice(input);
-      showToast('Quantity updated!');
-    }
-
-    function updateQuantity(input){
-      input.value = Math.max(1, parseInt(input.value,10) || 1);
-      syncItemPrice(input);
-      showToast('Quantity updated!');
-    }
-
-    function syncItemPrice(input){
-      const item = input.closest('.cart-item');
-      const unit = parseFloat(item.querySelector('.item-price').dataset.price);
-      const qty = parseInt(input.value,10);
-      const total = unit * qty;
-      const priceEl = item.querySelector('.item-price');
-      priceEl.textContent = money(total);
-      priceEl.style.animation = 'none';
-      priceEl.offsetHeight; // reflow to restart
-      priceEl.style.animation = 'priceGlow 3s ease-in-out infinite';
-      updateSummary();
-    }
-
-    function removeItem(btn){
-      // This function is disabled - server cart handles removals
-      console.log('removeItem called but disabled - use server cart API');
-      return;
-      
-      const item = btn.closest('.cart-item');
-      item.style.animation = 'fadeOut .5s ease forwards';
-      setTimeout(()=>{
-        item.remove();
-        updateSummary();
-        showToast('Item removed from cart','error');
-        if ($$('.cart-item').length === 0) showEmptyCart();
-      }, 480);
-    }
-
-    // Disable old clear cart handler - server-synced version will override
-    $('#clearCartBtn').addEventListener('click', (e)=>{
-      console.log('Old clearCart handler - will be overridden by server version');
-      // e.preventDefault();
-      // Removed old logic - server version handles this
-    });
-
-    /* =========================
-       SUMMARY / PROMO
-       ========================= */
-    function updateSummary(){
-      // Ensure each item's total label matches qty * unit
-      $$('.cart-item').forEach(item=>{
-        const unit = parseFloat(item.querySelector('.item-price').dataset.price);
-        const qty  = parseInt(item.querySelector('.qty-input').value,10) || 1;
-        item.querySelector('.item-price').textContent = money(unit * qty);
-      });
-
-      const items = $$('.cart-item');
-      let subtotal = 0, itemCount = 0;
-      items.forEach(item=>{
-        const unit = parseFloat(item.querySelector('.item-price').dataset.price);
-        const qty  = parseInt(item.querySelector('.qty-input').value,10) || 1;
-        subtotal += unit * qty;
-        itemCount += qty;
-      });
-
-      const tax = +(subtotal * TAX_RATE).toFixed(2);
-      const bulkDiscount = subtotal > 100 ? 12.50 : 0;
-
-      // Promo discount applied on subtotal (pre-tax)
-      const promoDiscount = appliedPromo.rate ? +(subtotal * appliedPromo.rate).toFixed(2) : 0;
-
-      // Update rows
-      $('#rowSubtotal').firstElementChild.textContent = `Subtotal (${itemCount} ${itemCount===1?'item':'items'})`;
-      $('#subtotal').textContent = money(subtotal);
-      $('#tax').textContent = money(tax);
-
-      // Bulk row
-      $('#bulkDiscount').textContent = bulkDiscount ? `-${money(bulkDiscount).slice(1)}` : '-$0.00';
-      $('#bulkDiscountRow').style.display = bulkDiscount ? 'flex' : 'none';
-      $('#savingsAlert').style.display = bulkDiscount ? 'block' : 'none';
-
-      // Promo row
-      if (promoDiscount){
-        $('#promoDiscount').textContent = `-${money(promoDiscount).slice(1)}`;
-        $('#promoLabel').textContent = `Promo Discount (${appliedPromo.code})`;
-        $('#promoDiscountRow').style.display = 'flex';
-      } else {
-        $('#promoDiscountRow').style.display = 'none';
-      }
-
-      const total = subtotal + tax - bulkDiscount - promoDiscount;
-      $('#total').textContent = money(total);
-
-      // Cart bubble count
-      updateCartCount();
-    }
-
-    function applyPromo(){
-      const code = ($('#promoCode').value || '').trim().toUpperCase();
-      const valid = { 'HONEY10':0.10, 'SWEET15':0.15, 'GOLD20':0.20 };
-
-      if (!code){
-        showToast('Please enter a promo code','error');
-        $('.promo-field').style.borderColor = 'var(--danger)';
-        setTimeout(()=> $('.promo-field').style.borderColor='var(--honey-gold)', 1200);
-        return;
-      }
-      if (!valid[code]){
-        showToast('Invalid promo code','error');
-        $('.promo-field').style.borderColor = 'var(--danger)';
-        setTimeout(()=> $('.promo-field').style.borderColor='var(--honey-gold)', 1200);
-        return;
-      }
-
-      appliedPromo = { code, rate: valid[code] };
-      $('#promoCode').value = '';
-      $('.promo-field').style.borderColor = 'var(--success)';
-      setTimeout(()=> $('.promo-field').style.borderColor='var(--honey-gold)', 1200);
-
-      showToast(`Promo applied • ${Math.round(valid[code]*100)}% off`);
-      updateSummary();
     }
 
     /* =========================
@@ -649,6 +456,7 @@
        ========================= */
     function proceedToCheckout(){
       const btn = $('#checkoutBtn');
+      if(!btn) return;
       btn.disabled = true;
       const original = btn.innerHTML;
       btn.innerHTML = '⏳ Processing…';
@@ -661,6 +469,38 @@
           btn.innerHTML = original;
         }, 900);
       }, 1200);
+    }
+    
+    function applyPromo(){
+      const code = ($('#promoCode').value || '').trim().toUpperCase();
+      const valid = { 'HONEY10':0.10, 'SWEET15':0.15, 'GOLD20':0.20 };
+
+      if (!code){
+        showToast('Please enter a promo code','error');
+        return;
+      }
+      if (!valid[code]){
+        showToast('Invalid promo code','error');
+        return;
+      }
+
+      appliedPromo = { code, rate: valid[code] };
+      $('#promoCode').value = '';
+      showToast(`Promo applied • ${Math.round(valid[code]*100)}% off`);
+      
+      // Trigger re-render if cart exists
+      if(window.CartAPI){
+         window.CartAPI.getCart().then(cart => {
+             // We need to access the render function from the other script scope
+             // or dispatch an event.
+             // For now, let's just rely on the other script to pick up changes if we could trigger it.
+             // But appliedPromo is local here.
+             // We should expose appliedPromo globally.
+             window.appliedPromo = appliedPromo;
+             // Dispatch event to trigger update
+             document.dispatchEvent(new CustomEvent('promo:applied'));
+         });
+      }
     }
 
     /* =========================
@@ -691,63 +531,6 @@
         ], { duration:800, easing:'ease-out' }).onfinish = ()=> p.remove();
       }
     }
-
-    function showEmptyCart(){
-      const itemsPanel = $('#main').firstElementChild;
-      itemsPanel.innerHTML = `
-        <div class="empty-cart">
-          <div class="empty-icon">🍯</div>
-          <h2 class="empty-title">Your cart is empty</h2>
-          <p>Looks like you haven't added any delicious honey yet.</p>
-          <a class="continue-shopping" href="#">Continue Shopping</a>
-        </div>
-      `;
-      const summary = $('.order-summary');
-      summary.innerHTML = `
-        <h2 class="summary-title">Order Summary</h2>
-        <div style="text-align:center;padding:2rem;color:var(--forest-light)">
-          <div style="font-size:3rem;margin-bottom:.6rem">📝</div>
-          <p>Add items to see your order summary</p>
-        </div>
-      `;
-      $('#cartCount').textContent = '0';
-    }
-
-    /* =========================
-       INIT
-       ========================= */
-    document.addEventListener('DOMContentLoaded', ()=>{
-      // Fade-in items on view
-      const io = new IntersectionObserver((entries)=>{
-        entries.forEach(e=>{
-          if(e.isIntersecting){
-            e.target.classList.add('appear');
-            io.unobserve(e.target);
-          }
-        });
-      }, { threshold:.2 });
-
-      $$('.cart-item').forEach(el=> io.observe(el));
-
-      // Anchor smooth scroll (if any internal links exist)
-      $$('a[href^="#"]').forEach(a=>{
-        a.addEventListener('click', e=>{
-          const target = $(a.getAttribute('href'));
-          if (target){
-            e.preventDefault();
-            target.scrollIntoView({ behavior:'smooth' });
-          }
-        });
-      });
-
-      // Enter to apply promo
-      $('#promoCode').addEventListener('keydown', e=>{
-        if (e.key === 'Enter') applyPromo();
-      });
-
-      // Initial summary compute
-      updateSummary();
-    });
   </script>
     <!-- Alpine Gold Honey API Integration -->
     <script src="/static/js/alpine-api.js"></script>
@@ -986,25 +769,23 @@
       // This script replaces the static items with server data and ensures
       // every cart action (qty +/- / remove / clear) calls the backend and re-renders.
       (function(){
-        const api = window.alpineAPI;
+        const api = window.CartAPI;
 
         // Override showEmptyCart with a version that links back to shop
         window.showEmptyCart = function(){
-          const section = document.querySelector('section.panel[aria-labelledby="cart-heading"]');
-          if (!section) {
-            console.error('❌ Could not find cart section for showEmptyCart!');
+          const container = document.getElementById('cart-items-container');
+          if (!container) {
+            console.error('❌ Could not find cart container for showEmptyCart!');
             return;
           }
-          section.querySelectorAll('.cart-item').forEach(el => el.remove());
-          const empty = document.createElement('div');
-          empty.className = 'empty-cart';
-          empty.innerHTML = `
-            <div class="empty-icon">🍯</div>
-            <h2 class="empty-title">Your cart is empty</h2>
-            <p>Looks like you haven't added any delicious honey yet.</p>
-            <a class="continue-shopping" href="/honey/Product_Listing_Page.html">Continue Shopping</a>
+          container.innerHTML = `
+            <div class="empty-cart">
+              <div class="empty-icon">🍯</div>
+              <h2 class="empty-title">Your cart is empty</h2>
+              <p>Looks like you haven't added any delicious honey yet.</p>
+              <a class="continue-shopping" href="/honey/Product_Listing_Page.html">Continue Shopping</a>
+            </div>
           `;
-          section.appendChild(empty);
 
           const summary = document.querySelector('.order-summary');
           if (summary) {
@@ -1023,36 +804,31 @@
         async function fetchCart(){
           try{
             console.log('Fetching cart from API...');
-            const data = await api.request('/cart', { method:'GET' });
+            const data = await api.getCart();
             console.log('Cart API response:', data);
-            return data && (data.cart || data);
+            return data;
           }catch(err){
             console.error('Failed to load cart', err);
-            api.showNotification && api.showNotification('Failed to load cart', 'error');
             return null;
           }
         }
 
         async function setQuantity(itemId, quantity){
-          quantity = Math.max(1, parseInt(quantity, 10) || 1);
-          await api.request(`/cart/items/${itemId}`, {
-            method:'PUT',
-            headers:{ 'Content-Type':'application/json' },
-            body: JSON.stringify({ quantity })
-          });
+          await api.updateItem(itemId, quantity);
         }
 
         async function removeItemFromCart(itemId){
-          await api.request(`/cart/items/${itemId}`, { method:'DELETE' });
+          await api.removeItem(itemId);
         }
 
         async function clearCartServer(){
-          await api.request('/cart/clear', { method:'DELETE' });
+          await api.clearCart();
         }
 
         function updateSummaryFromCart(cart){
-          const subtotal = Number(cart.subtotal || 0);
-          const itemCount = Number(cart.total_items || 0);
+          const items = cart.items || [];
+          const subtotal = cart.subtotal || items.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+          const itemCount = cart.total_items || items.reduce((sum, i) => sum + i.quantity, 0);
 
           const TAX_RATE = 0.08;
           const tax = +(subtotal * TAX_RATE).toFixed(2);
@@ -1094,21 +870,15 @@
 
           const countBadge = document.getElementById('cartCount');
           if (countBadge) countBadge.textContent = String(itemCount);
-
-          // Don't broadcast alpine:cartUpdated on cart page to prevent page-integrations from re-rendering
-          // The cart count update is enough for the header badge
-          // try {
-          //   const evt = new CustomEvent('alpine:cartUpdated', { detail: { item_count: itemCount, subtotal } });
-          //   window.dispatchEvent(evt);
-          // } catch {}
         }
 
         function buildItemNode(item){
           const article = document.createElement('article');
           article.className = 'cart-item appear';
-          article.dataset.itemId = item.id;
+          article.dataset.itemId = item.id || item.product_id;
+          
           const product = item.product || {};
-          const name = product.name || 'Product';
+          const name = product.name || item.name || 'Product';
           const unit = Number(item.price || product.price || 0);
           const qty = Number(item.quantity || 1);
           const total = unit * qty;
@@ -1144,20 +914,21 @@
           decBtn.addEventListener('click', async () => {
             let q = Math.max(1, (parseInt(qtyInput.value,10) || 1) - 1);
             qtyInput.value = q;
-            try{ await setQuantity(item.id, q); const cart = await fetchCart(); renderCart(cart); window.alpineAPI.showNotification && window.alpineAPI.showNotification('Quantity updated','success'); }catch(e){ console.error(e); }
+            try{ await setQuantity(item.id || item.product_id, q); const cart = await fetchCart(); renderCart(cart); showToast('Quantity updated'); }catch(e){ console.error(e); }
           });
           incBtn.addEventListener('click', async () => {
             let q = Math.max(1, (parseInt(qtyInput.value,10) || 1) + 1);
             qtyInput.value = q;
-            try{ await setQuantity(item.id, q); const cart = await fetchCart(); renderCart(cart); window.alpineAPI.showNotification && window.alpineAPI.showNotification('Quantity updated','success'); }catch(e){ console.error(e); }
+            try{ await setQuantity(item.id || item.product_id, q); const cart = await fetchCart(); renderCart(cart); showToast('Quantity updated'); }catch(e){ console.error(e); }
           });
           qtyInput.addEventListener('change', async () => {
             let q = Math.max(1, parseInt(qtyInput.value,10) || 1);
             qtyInput.value = q; refreshPriceDisplay(q);
-            try{ await setQuantity(item.id, q); const cart = await fetchCart(); renderCart(cart); }catch(e){ console.error(e); }
+            try{ await setQuantity(item.id || item.product_id, q); const cart = await fetchCart(); renderCart(cart); }catch(e){ console.error(e); }
           });
           removeBtn.addEventListener('click', async () => {
-            try{ await removeItemFromCart(item.id); const cart = await fetchCart(); renderCart(cart); window.alpineAPI.showNotification && window.alpineAPI.showNotification('Item removed','success'); }catch(e){ console.error(e); }
+            if(!confirm('Remove this item?')) return;
+            try{ await removeItemFromCart(item.id || item.product_id); const cart = await fetchCart(); renderCart(cart); showToast('Item removed'); }catch(e){ console.error(e); }
           });
 
           return article;
@@ -1166,83 +937,29 @@
         function renderCart(cart){
           console.log('renderCart called with:', cart);
           
-          // Target the container that page-integrations might have created
-          // OR the original section if it still exists
-          let container = document.querySelector('#main .cart-items');
-          console.log('Found .cart-items container:', container);
-          
+          let container = document.getElementById('cart-items-container');
           if (!container) {
-            // Try original section structure
-            container = document.querySelector('section.panel[aria-labelledby="cart-heading"]');
-            console.log('Found section.panel:', container);
-          }
-          
-          if (!container) {
-            // Try just #main itself
-            container = document.querySelector('#main');
-            console.log('Using #main as container:', container);
-          }
-          
-          if (!container) {
-            console.error('❌ Could not find any cart container!');
+            console.error('❌ Could not find cart container!');
             return;
           }
           
-          console.log('✅ Using container:', container);
+          // Clear container
+          container.innerHTML = '';
 
           if (!cart || !Array.isArray(cart.items) || cart.items.length === 0){
             console.log('Cart is empty or invalid, showing empty cart');
-            // Remove any existing cart items
-            container.querySelectorAll('.cart-item').forEach(el => el.remove());
             window.showEmptyCart();
             return;
           }
 
           console.log('Cart has', cart.items.length, 'items, building nodes...');
           
-          // Remove any existing cart items
-          const oldItems = container.querySelectorAll('.cart-item');
-          console.log('Removing', oldItems.length, 'old items');
-          oldItems.forEach(el => el.remove());
-
           // Insert fresh items
           cart.items.forEach((ci, index) => {
             console.log('Building item', index, ':', ci);
             const node = buildItemNode(ci);
-            console.log('Appending node:', node);
             container.appendChild(node);
           });
-          
-          console.log('After rendering, container has', container.querySelectorAll('.cart-item').length, 'items');
-          
-          // Update the summary and badges
-          updateSummaryFromCart(cart);
-        }
-
-          if (!cart || !Array.isArray(cart.items) || cart.items.length === 0){
-            console.log('Cart is empty or invalid, showing empty cart');
-            // Remove any static sample items
-            section.querySelectorAll('.cart-item').forEach(el => el.remove());
-            window.showEmptyCart();
-            return;
-          }
-
-          console.log('Cart has', cart.items.length, 'items, building nodes...');
-          
-          // Remove any static sample items only if we have real cart data
-          const oldItems = section.querySelectorAll('.cart-item');
-          console.log('Removing', oldItems.length, 'old static items');
-          oldItems.forEach(el => el.remove());
-
-          // Insert fresh items
-          cart.items.forEach((ci, index) => {
-            console.log('Building item', index, ':', ci);
-            const node = buildItemNode(ci);
-            console.log('Appending node:', node);
-            section.appendChild(node);
-          });
-          
-          console.log('After rendering, section has', section.querySelectorAll('.cart-item').length, 'items');
           
           // Update the summary and badges
           updateSummaryFromCart(cart);
@@ -1267,37 +984,16 @@
           // Ensure DOM is really ready - wait a tick
           await new Promise(resolve => setTimeout(resolve, 50));
           
-          // Verify section exists before proceeding
-          const section = document.querySelector('section.panel[aria-labelledby="cart-heading"]');
-          if (!section) {
-            console.error('❌ Cart section not found even after DOMContentLoaded! Retrying...');
-            setTimeout(async () => {
-              const cart = await fetchCart();
-              if (cart && cart.items && cart.items.length > 0) {
-                renderCart(cart);
-              }
-            }, 200);
-            return;
+          // Wait for CartAPI
+          if(!window.CartAPI){
+             console.log('Waiting for CartAPI...');
+             await new Promise(resolve => setTimeout(resolve, 500));
           }
           
           overrideClearCart();
           const cart = await fetchCart();
           console.log('Cart data received:', cart);
-          if (cart && cart.items && cart.items.length > 0) {
-            // We have real cart data from server, use it
-            renderCart(cart);
-          } else {
-            console.log('No server cart items, keeping static demo items visible');
-            // Keep static items as demo/placeholder - just update the summary with them
-            const staticItems = document.querySelectorAll('.cart-item');
-            if (staticItems.length > 0) {
-              // We have static demo items, compute their totals
-              updateSummary();
-            } else {
-              // No static items either, show empty
-              window.showEmptyCart();
-            }
-          }
+          renderCart(cart);
         });
       })();
     </script>
