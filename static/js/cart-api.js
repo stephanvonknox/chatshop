@@ -135,13 +135,13 @@
      * Add item to cart
      */
     async addItem(product) {
+      const quantity = (product && product.quantity) || 1;
+
       try {
         // Validate input
         if (!product || !product.id) {
           throw new Error('Invalid product data');
         }
-
-        const quantity = product.quantity || 1;
 
         if (this.offlineMode) {
           return this.addItemLocal(product, quantity);

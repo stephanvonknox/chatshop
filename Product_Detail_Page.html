@@ -1450,35 +1450,44 @@
             }
 
             // Update product image
-            if (product.image_url) {
-                // Update main image
-                const mainImage = document.querySelector('.jar img') || document.querySelector('.product-image img');
-                if (mainImage) {
-                    mainImage.src = product.image_url;
-                    mainImage.alt = product.name;
-                } else {
-                    // If using the CSS jar, try to find where to put the image or update background
-                    // For the CSS jar structure in this template:
-                    const jar = document.querySelector('.jar');
-                    if (jar) {
-                        // Clear the jar content to remove CSS honey elements
-                        jar.innerHTML = '';
-                        
-                        // Create and add the image
-                        const img = document.createElement('img');
-                        img.src = product.image_url;
-                        img.alt = product.name;
-                        img.style.width = '100%';
-                        img.style.height = '100%';
-                        img.style.objectFit = 'contain';
-                        img.style.borderRadius = '22px';
-                        
-                        jar.appendChild(img);
-                        
-                        // Remove background from jar container to show image clearly
-                        jar.style.background = 'transparent';
-                        jar.style.boxShadow = 'none';
-                    }
+            const placeholderImg = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iI2YzZTVhYiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iNDgiIGZpbGw9IiNjY2E3MzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPvCfjr88L3RleHQ+PC9zdmc+';
+            const imageUrl = product.image_url && product.image_url.trim() ? product.image_url : placeholderImg;
+
+            // Update main image
+            const mainImage = document.querySelector('.jar img') || document.querySelector('.product-image img');
+            if (mainImage) {
+                mainImage.src = imageUrl;
+                mainImage.alt = product.name;
+                mainImage.onerror = function() {
+                    this.onerror = null;
+                    this.src = placeholderImg;
+                };
+            } else {
+                // If using the CSS jar, try to find where to put the image or update background
+                // For the CSS jar structure in this template:
+                const jar = document.querySelector('.jar');
+                if (jar) {
+                    // Clear the jar content to remove CSS honey elements
+                    jar.innerHTML = '';
+                    
+                    // Create and add the image
+                    const img = document.createElement('img');
+                    img.src = imageUrl;
+                    img.alt = product.name;
+                    img.style.width = '100%';
+                    img.style.height = '100%';
+                    img.style.objectFit = 'contain';
+                    img.style.borderRadius = '22px';
+                    img.onerror = function() {
+                        this.onerror = null;
+                        this.src = placeholderImg;
+                    };
+                    
+                    jar.appendChild(img);
+                    
+                    // Remove background from jar container to show image clearly
+                    jar.style.background = 'transparent';
+                    jar.style.boxShadow = 'none';
                 }
             }
             
