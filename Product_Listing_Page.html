@@ -1083,6 +1083,10 @@
         
         // Filter only active products
         allProducts = allProducts.filter(p => p.is_active !== false);
+
+        // Remove specific products as requested
+        const excludedProducts = ['Wildflower Honey', 'Alpine Squeeze'];
+        allProducts = allProducts.filter(p => !excludedProducts.includes(p.name));
         
         console.log(`✅ Loaded ${allProducts.length} active products from API`);
         console.log(`📦 Product IDs:`, allProducts.map(p => p.id).join(', '));
