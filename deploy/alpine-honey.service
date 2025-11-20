@@ -7,7 +7,7 @@ User=stephan
 Group=www-data
 WorkingDirectory=/home/stephan/projects/h
 Environment="PATH=/home/stephan/projects/h/venv/bin"
-ExecStart=/home/stephan/projects/h/venv/bin/gunicorn --workers 4 --bind 127.0.0.1:8000 'backend.wsgi:application'
+ExecStart=/home/stephan/projects/h/venv/bin/gunicorn --workers 4 --bind 127.0.0.1:5000 'backend.wsgi:application'
 Restart=on-failure
 
 [Install]
