@@ -311,6 +311,7 @@
         .product-image { font-size: 4rem; margin-bottom: 1.5rem; animation: bounce 2s ease-in-out infinite; }
         .product-card h3 { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--forest-green); margin-bottom: 1rem; }
         .product-card p { color: var(--forest-light); margin-bottom: 1.5rem; line-height: 1.6; }
+        .rating { color: var(--honey-amber); margin-bottom: 1rem; font-size: 1.1rem; }
         .price { font-size: 1.5rem; font-weight: 700; color: var(--honey-amber); margin-bottom: 1.5rem; }
         .product-btn {
             background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
@@ -1186,37 +1187,11 @@
                 </div>
 
                 <!-- Product Cards -->
-                <div class="products-grid" role="list" aria-label="Product List">
-                    <div class="product-card fade-in" role="listitem">
-                        <div class="product-image" aria-hidden="true">🍯</div>
-                        <h3>Wildflower Honey</h3>
-                        <p>A complex blend of mountain wildflowers creates this amber treasure with floral notes and a smooth finish.</p>
-                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (127 reviews)</div>
-                    </div>
-                    <div class="product-card fade-in" role="listitem">
-                        <div class="product-image" aria-hidden="true">🌸</div>
-                        <h3>Clover Blossom</h3>
-                        <p>Delicate and light, this honey captures the essence of high-altitude clover fields in every golden drop.</p>
-                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (89 reviews)</div>
-                    </div>
-                    <div class="product-card fade-in" role="listitem">
-                        <div class="product-image" aria-hidden="true">🌲</div>
-                        <h3>Pine Forest</h3>
-                        <p>Dark and robust with hints of pine and forest herbs. A unique honey from our highest elevation hives.</p>
-                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (156 reviews)</div>
-                    </div>
-                    <div class="product-card fade-in" role="listitem">
-                        <div class="product-image" aria-hidden="true">🌻</div>
-                        <h3>Sunflower Gold</h3>
-                        <p>Bright and sunny flavor from mountain sunflower fields. Perfect for tea and baking.</p>
-                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (93 reviews)</div>
-                    </div>
-                    <div class="product-card fade-in" role="listitem">
-                        <div class="product-image" aria-hidden="true">🧴</div>
-                        <h3>Raw Honeycomb</h3>
-                        <p>Authentic wild honeycomb collected from natural forest hives. Experience pure honey in its most natural form with edible wax.</p>
-                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (74 reviews)</div>
-                    </div>
+                <div class="products-grid" id="products-grid" role="list" aria-label="Product List">
+                    <!-- Products will be loaded dynamically -->
+                </div>
+                <div style="text-align: center; margin-top: 3rem;">
+                    <a href="Product_Listing_Page.html" class="cta-btn">Shop All Products</a>
                 </div>
             </div>
         </section>
@@ -1458,26 +1433,6 @@
     </footer>
 
     <script>
-        // ============================================
-        // CRITICAL: Clear old auth tokens on public pages
-        // This prevents redirect loops to login.html
-        // ============================================
-        (function() {
-          try {
-            const hasOldToken = localStorage.getItem('alpine_auth_token');
-            const hasOldUser = localStorage.getItem('alpine_user');
-            
-            if (hasOldToken || hasOldUser) {
-              console.log('🧹 Clearing old authentication data from public page...');
-              localStorage.removeItem('alpine_auth_token');
-              localStorage.removeItem('alpine_user');
-              console.log('✅ Authentication data cleared - page will load normally');
-            }
-          } catch (error) {
-            console.warn('Could not clear localStorage:', error);
-          }
-        })();
-        
         // Integrated Carousel Script
         class ImageCarousel {
             constructor() {
@@ -1978,36 +1933,6 @@
         
         // Initialize when DOM is ready
         document.addEventListener('DOMContentLoaded', function() {
-            // Google Sign In button visibility control
-            var googleSignInBtn = document.getElementById('googleSignInBtn');
-            
-            // Show Google Sign In button only if user is not authenticated
-            window.addEventListener('alpine:authenticated', function() {
-                if (googleSignInBtn) googleSignInBtn.style.display = 'none';
-            });
-            
-            window.addEventListener('alpine:logout', function() {
-                if (googleSignInBtn) googleSignInBtn.style.display = 'inline-flex';
-            });
-            
-            // Check initial auth state
-            var authToken = localStorage.getItem('alpine_auth_token');
-            if (googleSignInBtn) {
-                googleSignInBtn.style.display = authToken ? 'none' : 'inline-flex';
-            }
-            
-            // Handle Google Sign In button click
-            if (googleSignInBtn) {
-                googleSignInBtn.addEventListener('click', function() {
-                    if (window.alpineAPI && typeof window.alpineAPI.handleGoogleSignIn === 'function') {
-                        window.alpineAPI.handleGoogleSignIn();
-                    } else {
-                        // Fallback to regular login page
-                        window.location.href = '/login.html';
-                    }
-                });
-            }
-            
             // Add smooth transitions to all buttons
             var buttons = document.querySelectorAll('button, input[type="submit"]');
             for (var i = 0; i < buttons.length; i++) {
@@ -2058,6 +1983,101 @@
                 closeWelcomeModal();
             }
         });
+    </script>
+
+    <!-- Dynamic Product Loading Script -->
+    <script>
+        // API Base URL
+        const API_BASE = '/api';
+
+        // Function to fetch and render products
+        async function loadProducts() {
+            try {
+                const timestamp = Date.now();
+                const response = await fetch(`${API_BASE}/products?_t=${timestamp}`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch products');
+                }
+                const products = await response.json();
+
+                // Filter active products and take first 4
+                const activeProducts = products.filter(p => p.is_active).slice(0, 4);
+
+                const grid = document.getElementById('products-grid');
+                if (!grid) return;
+
+                // Clear existing content
+                grid.innerHTML = '';
+
+                // Render products
+                activeProducts.forEach(product => {
+                    const defaultVariant = product.variants && product.variants.length > 0 ? product.variants[0] : null;
+                    if (!defaultVariant) return;
+
+                    const card = document.createElement('div');
+                    card.className = 'product-card fade-in';
+                    card.setAttribute('role', 'listitem');
+
+                    // Get emoji based on product name
+                    const getEmoji = (name) => {
+                        if (name.toLowerCase().includes('moringa')) return '🌿';
+                        if (name.toLowerCase().includes('jamun')) return '🍇';
+                        if (name.toLowerCase().includes('bajra')) return '🌾';
+                        if (name.toLowerCase().includes('small bee')) return '🐝';
+                        return '🍯';
+                    };
+
+                    const emoji = getEmoji(product.name);
+                    const rating = product.average_rating || 4.8;
+                    const stars = '★★★★★'.substring(0, Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
+
+                    card.innerHTML = `
+                        <div class="product-image" aria-hidden="true">${emoji}</div>
+                        <h3>${product.name}</h3>
+                        <div class="rating" aria-label="Rated ${rating} stars">${stars} ${rating.toFixed(1)}</div>
+                        <div class="price">₹${defaultVariant.price.toFixed(2)}</div>
+                    `;
+
+                    grid.appendChild(card);
+                });
+
+            } catch (error) {
+                console.error('Error loading products:', error);
+                // Fallback to static content if API fails
+                const grid = document.getElementById('products-grid');
+                if (grid) {
+                    grid.innerHTML = `
+                        <div class="product-card fade-in" role="listitem">
+                            <div class="product-image" aria-hidden="true">🌿</div>
+                            <h3>Moringa Hill Honey • 500g</h3>
+                            <div class="rating" aria-label="Rated 4.8 stars">★★★★★ 4.8</div>
+                            <div class="price">₹29.99</div>
+                        </div>
+                        <div class="product-card fade-in" role="listitem">
+                            <div class="product-image" aria-hidden="true">🍇</div>
+                            <h3>Jamun Honey • 500g</h3>
+                            <div class="rating" aria-label="Rated 4.9 stars">★★★★★ 4.9</div>
+                            <div class="price">₹27.99</div>
+                        </div>
+                        <div class="product-card fade-in" role="listitem">
+                            <div class="product-image" aria-hidden="true">🌾</div>
+                            <h3>Bajra Hill Honey • 500g</h3>
+                            <div class="rating" aria-label="Rated 4.7 stars">★★★★★ 4.7</div>
+                            <div class="price">₹31.99</div>
+                        </div>
+                        <div class="product-card fade-in" role="listitem">
+                            <div class="product-image" aria-hidden="true">🐝</div>
+                            <h3>Small Bee Honey • 350g</h3>
+                            <div class="rating" aria-label="Rated 5.0 stars">★★★★★ 5.0</div>
+                            <div class="price">₹34.99</div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // Load products when page loads
+        document.addEventListener('DOMContentLoaded', loadProducts);
     </script>
 </body>
 </html>

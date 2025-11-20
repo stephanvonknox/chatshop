@@ -13,6 +13,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
+from itsdangerous import URLSafeTimedSerializer
 from datetime import datetime, timedelta
 import uuid
 import os
@@ -53,6 +54,7 @@ class User(db.Model):
     first_name = db.Column(db.String(50), nullable=False)
     last_name = db.Column(db.String(50), nullable=False)
     phone = db.Column(db.String(20))
+    google_id = db.Column(db.String(255), unique=True, nullable=True, index=True)
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
@@ -2000,6 +2002,20 @@ def verify_auth():
     """Verify authentication token/session"""
     try:
         user_id = session.get('user_id')
+        
+        # If no session, check for Bearer token
+        if not user_id:
+            auth_header = request.headers.get('Authorization')
+            if auth_header and auth_header.startswith('Bearer '):
+                token = auth_header.split(' ')[1]
+                user_id = verify_token(token)
+                if user_id:
+                    # Restore session
+                    session['user_id'] = user_id
+                    user = User.query.get(user_id)
+                    if user:
+                        session['user_email'] = user.email
+
         if not user_id:
             return jsonify({'valid': False, 'error': 'No active session'}), 401
         
@@ -2068,13 +2084,82 @@ def update_user_profile():
         logger.error(f"Profile update error: {str(e)}")
         return jsonify({'error': 'Failed to update profile'}), 500
 
+@app.route('/api/auth/google', methods=['POST'])
+def google_oauth_login():
+    """Handle Google OAuth login"""
+    try:
+        data = request.get_json()
+        
+        # Handle nested user_info structure from frontend
+        if 'user_info' in data:
+            user_data = data['user_info']
+        else:
+            user_data = data
+            
+        # Validate required fields from Google
+        if not user_data.get('email'):
+            return jsonify({'error': 'Email is required'}), 400
+        
+        email = user_data['email'].lower()
+        
+        # Check if user exists
+        user = User.query.filter_by(email=email).first()
+        
+        if not user:
+            # Create new user from Google data
+            user = User(
+                email=email,
+                first_name=user_data.get('given_name', ''),
+                last_name=user_data.get('family_name', ''),
+                phone='',
+                google_id=user_data.get('sub', '')
+            )
+            # Set a random password (won't be used for Google login)
+            import secrets
+            user.set_password(secrets.token_urlsafe(32))
+            
+            db.session.add(user)
+            db.session.commit()
+            
+            logger.info(f"Created new user from Google OAuth: {email}")
+        else:
+            # Update Google ID if not set
+            if not user.google_id and user_data.get('sub'):
+                user.google_id = user_data.get('sub')
+                db.session.commit()
+        
+        if not user.is_active:
+            return jsonify({'error': 'Account is deactivated'}), 403
+        
+        # Set session
+        session['user_id'] = user.id
+        session['user_email'] = user.email
+        
+        return jsonify({
+            'success': True,
+            'message': 'Login successful',
+            'user': user.to_dict(),
+            'token': generate_auth_token(user.id)
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Google OAuth error: {str(e)}")
+        return jsonify({'error': 'Google authentication failed'}), 500
+
 def generate_auth_token(user_id: int) -> str:
-    """Generate a simple auth token (in production, use JWT)"""
-    import secrets
-    token = secrets.token_urlsafe(32)
-    # In a real app, you'd store this token in a database or cache
-    # For this demo, we'll use session-based authentication
-    return token
+    """Generate a signed auth token"""
+    s = URLSafeTimedSerializer(app.config['SECRET_KEY'])
+    return s.dumps({'user_id': user_id})
+
+def verify_token(token: str) -> Optional[int]:
+    """Verify a signed auth token"""
+    s = URLSafeTimedSerializer(app.config['SECRET_KEY'])
+    try:
+        data = s.loads(token, max_age=86400*30) # 30 days
+        return data['user_id']
+    except:
+        return None
 
 def require_auth():
     """Decorator to require authentication"""
@@ -3025,15 +3110,18 @@ def create_blog_post():
         logger.error(f"Error creating blog post: {str(e)}")
         return jsonify({'error': 'Failed to create blog post'}), 500
 
-@app.route('/api/admin/blog/posts/<int:post_id>', methods=['PUT'])
-def update_blog_post(post_id):
+@app.route('/api/admin/blog/posts/<slug>', methods=['PUT'])
+def update_blog_post(slug):
     """Update an existing blog post"""
     try:
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({'error': 'Authentication required'}), 401
         
-        post = BlogPost.query.get_or_404(post_id)
+        post = BlogPost.query.filter_by(slug=slug).first()
+        if not post:
+            return jsonify({'error': 'Blog post not found'}), 404
+        
         data = request.get_json()
         
         # Update fields
@@ -3045,7 +3133,7 @@ def update_blog_post(post_id):
             if new_slug != post.slug:
                 original_slug = new_slug
                 counter = 1
-                while BlogPost.query.filter(BlogPost.slug == new_slug, BlogPost.id != post_id).first():
+                while BlogPost.query.filter(BlogPost.slug == new_slug, BlogPost.id != post.id).first():
                     new_slug = f"{original_slug}-{counter}"
                     counter += 1
                 post.slug = new_slug
@@ -3079,18 +3167,18 @@ def update_blog_post(post_id):
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"Error updating blog post {post_id}: {str(e)}")
+        logger.error(f"Error updating blog post {slug}: {str(e)}")
         return jsonify({'error': 'Failed to update blog post'}), 500
 
-@app.route('/api/admin/blog/posts/<int:post_id>', methods=['DELETE'])
-def delete_blog_post(post_id):
+@app.route('/api/admin/blog/posts/<slug>', methods=['DELETE'])
+def delete_blog_post(slug):
     """Delete a blog post"""
     try:
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({'error': 'Authentication required'}), 401
         
-        post = BlogPost.query.get_or_404(post_id)
+        post = BlogPost.query.filter_by(slug=slug).first()
         
         db.session.delete(post)
         db.session.commit()
@@ -3101,7 +3189,7 @@ def delete_blog_post(post_id):
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"Error deleting blog post {post_id}: {str(e)}")
+        logger.error(f"Error deleting blog post {slug}: {str(e)}")
         return jsonify({'error': 'Failed to delete blog post'}), 500
 
 # -----------------------------------------------------------------------------
@@ -3724,9 +3812,6 @@ def delete_admin_product(product_id):
         db.session.rollback()
         logger.error(f"Product deletion error: {str(e)}")
         return jsonify({'error': f'Failed to delete product: {str(e)}'}), 500
-
-@app.route('/api/admin/products/<int:product_id>/stock', methods=['PUT'])
-def adjust_product_stock(product_id):
     """Adjust product stock quantity (admin only)"""
     try:
         user_id = session.get('user_id')
@@ -4191,7 +4276,11 @@ def serve_products_page():
 def serve_product_detail_page():
     """Serve the product detail page"""
     try:
-        return send_from_directory('..', 'Product_Detail_Page.html')
+        response = send_from_directory('..', 'Product_Detail_Page.html')
+        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
+        return response
     except Exception as e:
         logger.error(f"Error serving product detail page: {str(e)}")
         return jsonify({'error': 'Product detail page not found'}), 404

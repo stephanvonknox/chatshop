@@ -94,6 +94,9 @@ class AlpineAPI {
             // Check authentication status
             await this.checkAuthStatus();
             
+            // Setup Auth UI (Sign In Button)
+            this.setupAuthUI();
+            
             // Initialize cart
             await this.loadCart();
             
@@ -606,6 +609,27 @@ class AlpineAPI {
      * Cart Methods
      */
     async loadCart() {
+        // Try to load from local storage first for immediate feedback
+        try {
+            const cachedCart = localStorage.getItem('ecomom_cart_backup');
+            if (cachedCart) {
+                const parsed = JSON.parse(cachedCart);
+                // Basic validation
+                if (parsed && parsed.items) {
+                    this.cart = parsed;
+                    // Ensure item_count is set
+                    if (typeof this.cart.total_items === 'number') {
+                        this.cart.item_count = this.cart.total_items;
+                    } else if (typeof this.cart.item_count !== 'number') {
+                        this.cart.item_count = this.cart.items.reduce((sum, item) => sum + item.quantity, 0);
+                    }
+                    window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
+                }
+            }
+        } catch (e) {
+            console.warn('Failed to load cached cart:', e);
+        }
+
         try {
             const response = await this.request('/cart');
             // Ensure cart is always a valid object with default values
@@ -622,20 +646,34 @@ class AlpineAPI {
                 this.cart.item_count = 0;
             }
             
+            // Save to local storage for other pages/offline
+            localStorage.setItem('ecomom_cart_backup', JSON.stringify(this.cart));
+            
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
             return this.cart;
         } catch (error) {
-            console.warn('Failed to load cart:', error);
-            this.cart = { items: [], subtotal: 0, item_count: 0 };
+            console.warn('Failed to load cart from API:', error);
+            // If we haven't loaded from cache yet, or if cache was empty/invalid
+            if (!this.cart) {
+                this.cart = { items: [], subtotal: 0, item_count: 0 };
+            }
             return this.cart;
         }
     }
     
-    async addToCart(productId, quantity = 1) {
+    async addToCart(productId, quantity = 1, options = {}) {
         try {
+            const body = { 
+                product_id: productId, 
+                quantity 
+            };
+
+            if (options.variant_sku) body.variant_sku = options.variant_sku;
+            if (options.variant_name) body.variant_name = options.variant_name;
+
             const response = await this.request('/cart/add', {
                 method: 'POST',
-                body: JSON.stringify({ product_id: productId, quantity })
+                body: JSON.stringify(body)
             });
             
             this.cart = response.cart || { items: [], subtotal: 0, item_count: 0 };
@@ -645,16 +683,21 @@ class AlpineAPI {
                 this.cart.item_count = this.cart.total_items;
             }
             
+            // Save to local storage
+            localStorage.setItem('ecomom_cart_backup', JSON.stringify(this.cart));
+            
             // Dispatch Alpine events
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
             window.dispatchEvent(new CustomEvent('alpine:productAdded', { 
-                detail: { productId, quantity, cart: this.cart } 
+                detail: { productId, quantity, cart: this.cart, ...options } 
             }));
 
             // Dispatch CartAPI events (for cart-drawer.js compatibility)
+            // NOTE: cart-drawer.js expects event.detail to be the cart object for 'cart:updated'
+            // and event.detail.cart for 'cart:item-added'
             window.dispatchEvent(new CustomEvent('cart:updated', { detail: this.cart }));
             window.dispatchEvent(new CustomEvent('cart:item-added', { 
-                detail: { productId, quantity, cart: this.cart } 
+                detail: { productId, quantity, cart: this.cart, ...options } 
             }));
             
             return response;
@@ -674,6 +717,9 @@ class AlpineAPI {
             if (typeof this.cart.total_items === 'number') {
                 this.cart.item_count = this.cart.total_items;
             }
+            
+            // Save to local storage
+            localStorage.setItem('ecomom_cart_backup', JSON.stringify(this.cart));
             
             // Dispatch Alpine events
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
@@ -697,6 +743,9 @@ class AlpineAPI {
             if (typeof this.cart.total_items === 'number') {
                 this.cart.item_count = this.cart.total_items;
             }
+            
+            // Save to local storage
+            localStorage.setItem('ecomom_cart_backup', JSON.stringify(this.cart));
             
             // Dispatch Alpine events
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
@@ -722,6 +771,10 @@ class AlpineAPI {
             
             // Clear cart after successful order
             this.cart = { items: [], subtotal: 0, item_count: 0 };
+            
+            // Clear local storage
+            localStorage.removeItem('ecomom_cart_backup');
+            
             window.dispatchEvent(new CustomEvent('alpine:cartUpdated', { detail: this.cart }));
             window.dispatchEvent(new CustomEvent('alpine:orderCreated', { detail: response.order }));
             
@@ -1111,6 +1164,116 @@ class AlpineAPI {
         }
     }
     
+    /**
+     * Setup Authentication UI (Sign In Button / User Profile)
+     */
+    setupAuthUI() {
+        // Inject styles if not present
+        if (!document.getElementById('alpine-auth-styles')) {
+            const styles = document.createElement('style');
+            styles.id = 'alpine-auth-styles';
+            styles.textContent = `
+                .google-signin-btn {
+                    background: white;
+                    color: #757575;
+                    padding: 0.65rem 1.5rem;
+                    border: 1px solid #dadce0;
+                    border-radius: 50px;
+                    font-weight: 500;
+                    font-size: 0.95rem;
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+                    touch-action: manipulation;
+                    min-height: 44px;
+                    text-decoration: none;
+                }
+                .google-signin-btn:hover {
+                    background: #f8f9fa;
+                    border-color: #d2d3d4;
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+                    transform: translateY(-1px);
+                }
+                .user-profile-display {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.5rem;
+                    padding: 0.65rem 1.5rem;
+                    font-weight: 600;
+                    color: var(--forest-green, #2d5016);
+                    background: rgba(255, 255, 255, 0.5);
+                    border-radius: 50px;
+                    border: 1px solid rgba(212, 165, 116, 0.3);
+                    cursor: default;
+                    min-height: 44px;
+                }
+            `;
+            document.head.appendChild(styles);
+        }
+
+        const updateDisplay = () => {
+            const googleSignInBtn = document.getElementById('googleSignInBtn');
+            if (!googleSignInBtn) return;
+            
+            let userDisplay = document.getElementById('user-profile-display');
+            
+            if (this.isAuthenticated && this.currentUser) {
+                // User is logged in
+                googleSignInBtn.style.display = 'none';
+                
+                try {
+                    const user = this.currentUser;
+                    const username = user.name || user.first_name || user.email || 'User';
+                    
+                    if (!userDisplay) {
+                        userDisplay = document.createElement('div');
+                        userDisplay.id = 'user-profile-display';
+                        userDisplay.className = 'user-profile-display';
+                        googleSignInBtn.parentNode.insertBefore(userDisplay, googleSignInBtn.nextSibling);
+                    }
+                    
+                    userDisplay.innerHTML = `
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <span>${username}</span>
+                    `;
+                    userDisplay.style.display = 'flex';
+                    
+                } catch (e) {
+                    console.error('Error updating user display:', e);
+                    googleSignInBtn.style.display = 'inline-flex';
+                }
+            } else {
+                // User is logged out
+                googleSignInBtn.style.display = 'inline-flex';
+                if (userDisplay) {
+                    userDisplay.style.display = 'none';
+                }
+            }
+        };
+
+        // Initial update
+        updateDisplay();
+
+        // Listen for auth events
+        window.addEventListener('alpine:authenticated', updateDisplay);
+        window.addEventListener('alpine:logout', updateDisplay);
+
+        // Handle click
+        const googleSignInBtn = document.getElementById('googleSignInBtn');
+        if (googleSignInBtn && !googleSignInBtn.hasAttribute('data-listener-attached')) {
+            googleSignInBtn.addEventListener('click', () => {
+                this.handleGoogleSignIn();
+            });
+            googleSignInBtn.setAttribute('data-listener-attached', 'true');
+        }
+    }
+
     /**
      * Page-Specific Initialization Methods
      */

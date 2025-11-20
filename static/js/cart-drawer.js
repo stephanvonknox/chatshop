@@ -58,6 +58,7 @@
         
         // Listen for cart updates
         window.addEventListener('cart:updated', (event) => {
+          console.log('[CartDrawer] Received cart:updated event', event.detail);
           this.cart = event.detail;
           if (this.isOpen) {
             this.renderCart(this.cart);
@@ -66,6 +67,7 @@
         });
 
         window.addEventListener('cart:item-added', (event) => {
+          console.log('[CartDrawer] Received cart:item-added event', event.detail);
           this.cart = event.detail.cart;
           this.open();
           this.renderCart(this.cart);
@@ -217,6 +219,19 @@
       this.drawer.classList.add('open');
       document.body.style.overflow = 'hidden';
       
+      // Attempt to sync from localStorage immediately to ensure fresh data
+      try {
+          const stored = localStorage.getItem('ecomom_cart_backup');
+          if (stored) {
+              const parsed = JSON.parse(stored);
+              // Update if we don't have a cart or if stored seems valid
+              if (parsed && Array.isArray(parsed.items)) {
+                  console.log('[CartDrawer] Synced from localStorage on open');
+                  this.cart = parsed;
+              }
+          }
+      } catch(e) { console.warn('[CartDrawer] LocalStorage sync failed', e); }
+
       // Render cart if we have data
       if (this.cart) {
         this.renderCart(this.cart);
@@ -279,12 +294,11 @@
      * Render cart items
      */
     renderCart(cart) {
-      const body = document.getElementById('cartDrawerBody');
+      console.log('[CartDrawer] Rendering cart:', cart);
+      const body = this.drawer.querySelector('.cart-drawer-body');
       if (!body) return;
 
-      const items = cart?.items || [];
-
-      if (items.length === 0) {
+      if (!cart || !cart.items || cart.items.length === 0) {
         body.innerHTML = this.renderEmptyCart();
         this.updateTotals(cart);
         return;
@@ -292,11 +306,13 @@
 
       let html = '<div class="cart-drawer-items">';
       
-      items.forEach(item => {
-        const product = item.product || {};
+      cart.items.forEach(item => {
+        // Handle both nested product object and flat item structure
+        const product = item.product || item;
         const placeholderImg = '🍯';
-        const imageUrl = product.image_url;
-        const itemPrice = parseFloat(item.price || 0);
+        // Check both locations for image
+        const imageUrl = product.image_url || product.image || item.image || null;
+        const itemPrice = parseFloat(item.price || product.price || 0);
         const itemQty = parseInt(item.quantity || 1);
         const totalPrice = parseFloat(item.total_price || (itemPrice * itemQty));
         const variantName = item.variant_name || null;  // Get stored variant name

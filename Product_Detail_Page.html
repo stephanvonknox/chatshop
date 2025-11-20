@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Ecomom Original Honey — Moringa Hill Honey (500g) • Product Detail</title>
     <link rel="icon" type="image/png" href="Logo.png" sizes="64x64">
@@ -307,24 +310,7 @@
     .acc-item .chev{transition:transform .25s var(--ease)}
     .acc-item[open] .chev{transform:rotate(180deg)}
 
-    /* -----------------------
-       Sticky Buy Bar
-    ------------------------ */
-    .buybar{
-      position:fixed;left:50%;transform:translateX(-50%);
-      bottom:20px;z-index:998;background:#fff;border:1px solid rgba(212,165,116,.3);
-      box-shadow:0 20px 45px rgba(212,165,116,.25);
-      width:min(980px,92%);border-radius:18px;padding:14px 18px;display:flex;align-items:center;gap:16px;
-      transition:translate .4s var(--ease), opacity .3s var(--ease);opacity:0;translate:0 16px;
-    }
-    .buybar.visible{opacity:1;translate:0 0}
-    .bb-img{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber))}
-    .bb-title{font-weight:800;color:var(--forest-green);font-size:.95rem}
-    .spacer{flex:1}
-    .bb-price{font-weight:900;color:var(--honey-dark);font-family:'Playfair Display',serif;font-size:1.1rem}
-    .bb-btn{padding:.7rem 1.1rem;border-radius:999px;border:0;color:#fff;font-weight:800;cursor:pointer;
-      background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber));box-shadow:0 12px 26px rgba(212,165,116,.4)
-    }
+    /* BUY BAR REMOVED - STYLES CLEANED */
 
     /* -----------------------
        Sections below fold (reduced spacing)
@@ -339,8 +325,6 @@
     .card{
       background:#fff;border-radius:16px;padding:24px;border:1px solid rgba(212,165,116,.28);box-shadow:var(--elev-1)
     }
-    .rel-card{transition:transform .25s var(--ease), box-shadow .25s var(--ease)}
-    .rel-card:hover{transform:translateY(-6px);box-shadow:0 18px 44px rgba(212,165,116,.25)}
 
     .review-head{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:24px}
     .r-stars{color:var(--honey-amber);letter-spacing:2px}
@@ -405,7 +389,7 @@
     }
     @media (max-width: 640px){
       .nav-links{display:none}
-      .buybar{width:94%}
+      /* buybar removed */
       .gallery{grid-template-columns:1fr}
       .thumbs{order:2;grid-auto-flow:column;overflow:auto;padding-bottom:8px}
       .stage{order:1}
@@ -433,7 +417,18 @@
         <a href="#nutrition">Nutrition</a>
         <a href="#reviews">Reviews</a>
       </nav>
-      <button class="cta" id="miniCartBtn" aria-expanded="false" aria-controls="minicart">Cart</button>
+      <div style="display:flex;gap:1rem;align-items:center;">
+        <button class="google-signin-btn" id="googleSignInBtn" style="display: none;" aria-label="Sign in with Google">
+            <svg width="18" height="18" viewBox="0 0 18 18" style="margin-right: 0.5rem;">
+                <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+                <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/>
+                <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707 0-.593.102-1.167.282-1.707V4.96H.957C.347 6.175 0 7.55 0 9s.348 2.825.957 4.04l3.007-2.333z"/>
+                <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+            </svg>
+            Sign in
+        </button>
+        <button class="cta" id="miniCartBtn" aria-expanded="false" aria-controls="minicart">Cart</button>
+      </div>
     </div>
   </header>
 
@@ -582,15 +577,7 @@
     </div>
   </section>
 
-  <!-- Sticky Buy Bar -->
-  <div class="buybar" id="buybar" aria-label="Quick buy bar">
-    <div class="bb-img" aria-hidden="true"></div>
-    <div class="bb-title">Moringa Hill Honey • <span id="bbSize">500g</span></div>
-    <div class="spacer"></div>
-    <div class="pill">Only <b id="stockLeft">23</b> left</div>
-    <div class="bb-price" id="bbPrice">₹24.99</div>
-    <button class="bb-btn" id="bbAdd">Add</button>
-  </div>
+  <!-- Sticky Buy Bar (removed) -->
 
   <!-- Highlights -->
   <section class="section">
@@ -647,33 +634,6 @@
     </div>
   </section>
 
-  <!-- Related -->
-  <section class="section" aria-label="Related products">
-    <div class="container">
-      <div class="sec-head"><h3>You may also like</h3></div>
-      <div class="grid cols-3">
-        <a class="card rel-card" href="#">
-          <div style="height:180px;border-radius:12px;background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber));margin-bottom:16px"></div>
-          <strong style="color:var(--forest-green);display:block;margin-bottom:8px">Clover Blossom • 500g</strong>
-          <div class="rating" style="margin-bottom:12px"><span class="stars" aria-hidden="true">★★★★★</span><span>4.8</span></div>
-          <div class="price">₹22.99</div>
-        </a>
-        <a class="card rel-card" href="#">
-          <div style="height:180px;border-radius:12px;background:linear-gradient(135deg,#283a24,#4a7c59);margin-bottom:16px"></div>
-          <strong style="color:var(--forest-green);display:block;margin-bottom:8px">Pine Forest • 500g</strong>
-          <div class="rating" style="margin-bottom:12px"><span class="stars" aria-hidden="true">★★★★★</span><span>4.9</span></div>
-          <div class="price">₹28.99</div>
-        </a>
-        <a class="card rel-card" href="#">
-          <div style="height:180px;border-radius:12px;background:linear-gradient(135deg,#f4d35e,#ee964b);margin-bottom:16px"></div>
-          <strong style="color:var(--forest-green);display:block;margin-bottom:8px">Sunflower Gold • 500g</strong>
-          <div class="rating" style="margin-bottom:12px"><span class="stars" aria-hidden="true">★★★★★</span><span>4.7</span></div>
-          <div class="price">₹21.99</div>
-        </a>
-      </div>
-    </div>
-  </section>
-
   <!-- Footer -->
   <footer role="contentinfo">
     <div class="container">
@@ -713,26 +673,6 @@
   </footer>
 
   <script>
-    // ============================================
-    // CRITICAL: Clear old auth tokens on public pages
-    // This prevents redirect loops to login.html
-    // ============================================
-    (function() {
-      try {
-        const hasOldToken = localStorage.getItem('alpine_auth_token');
-        const hasOldUser = localStorage.getItem('alpine_user');
-        
-        if (hasOldToken || hasOldUser) {
-          console.log('🧹 Clearing old authentication data from public page...');
-          localStorage.removeItem('alpine_auth_token');
-          localStorage.removeItem('alpine_user');
-          console.log('✅ Authentication data cleared - page will load normally');
-        }
-      } catch (error) {
-        console.warn('Could not clear localStorage:', error);
-      }
-    })();
-    
     // ------------ Header scroll
     const header = document.getElementById('siteHeader');
     const onScroll = ()=> header.classList.toggle('scrolled', window.scrollY>10);
@@ -777,23 +717,65 @@
     // ------------ Options select (wired)
     const priceMap = { '250': 14.99, '500': 24.99, '1000': 42.00 };
     const mrpMap   = { '250': 17.99, '500': 29.99, '1000': 49.00 };
+    // Mock stock map (In a real app, this would come from the API)
+    const stockMap = { '250': 15, '500': 23, '1000': 0 }; // 1kg is out of stock
+    
     const mainPrice = document.getElementById('mainPrice');
     const mainMrp   = document.getElementById('mainMrp');
     const saveTag   = document.getElementById('saveTag');
-    const bbPrice = document.getElementById('bbPrice');
-    const bbSize  = document.getElementById('bbSize');
+    const stockLeft = document.getElementById('stockLeft');
+    const addBtn = document.getElementById('addToCart');
+    const buyNow = document.getElementById('buyNow');
 
+    // Initialize options
     document.querySelectorAll('.opt').forEach(opt=>{
+      const sel = opt.dataset.option;
+      const stock = stockMap[sel];
+      
+      // Disable out of stock options
+      if (stock === 0) {
+        opt.classList.add('disabled');
+        opt.style.opacity = '0.5';
+        opt.style.cursor = 'not-allowed';
+        opt.title = 'Out of Stock';
+        // If this was the default selected one, unselect it
+        if (opt.dataset.selected === 'true') {
+            opt.dataset.selected = 'false';
+            opt.setAttribute('aria-pressed', 'false');
+            // Try to select the first available one
+            const available = document.querySelector('.opt:not(.disabled)');
+            if (available) {
+                available.click();
+            }
+        }
+      }
+
       opt.addEventListener('click', ()=>{
+        if (stock === 0) {
+            toast('Sorry, this size is out of stock');
+            return;
+        }
+
         document.querySelectorAll('.opt').forEach(o=>{o.dataset.selected='false';o.setAttribute('aria-pressed','false')});
         opt.dataset.selected='true'; opt.setAttribute('aria-pressed','true');
-        const sel = opt.dataset.option;
+        
         const price = priceMap[sel], mrp = mrpMap[sel];
         mainPrice.textContent = `₹${price.toFixed(2)}`;
         mainMrp.textContent   = `₹${mrp.toFixed(2)}`;
         saveTag.textContent   = `Save ${Math.round((1 - price/mrp)*100)}%`;
-        bbPrice.textContent   = `₹${price.toFixed(2)}`;
-        bbSize.textContent    = (sel==='1000'?'1kg': sel+'g');
+        const _bbPrice = document.getElementById('bbPrice');
+        const _bbSize  = document.getElementById('bbSize');
+        if (_bbPrice) _bbPrice.textContent = `₹${price.toFixed(2)}`;
+        if (_bbSize) _bbSize.textContent  = (sel==='1000'?'1kg': sel+'g');
+        
+        // Update stock display
+        if (stockLeft) stockLeft.textContent = stock;
+        
+        // Update button state
+        if (addBtn) {
+            addBtn.disabled = false;
+            addBtn.textContent = 'Add to Cart';
+        }
       });
     });
 
@@ -823,13 +805,11 @@
     }
     function busy(btn, on){ btn.disabled=on; btn.dataset.busy=on? '1':'0'; }
 
-    // ------------ Add to Cart / Buy Now / Sticky bar (wired)
-    const buybar = document.getElementById('buybar');
-    const bbAdd  = document.getElementById('bbAdd');
+    // ------------ Add to Cart / Buy Now (sticky buy bar removed)
     const addBtn = document.getElementById('addToCart');
     const buyNow = document.getElementById('buyNow');
 
-    function showBuybar(){ buybar.classList.add('visible'); }
+    // showBuybar removed (buy bar no longer used)
     
     // CRITICAL FIX: Initialize buttons after Alpine API loads
     let buttonsInitialized = false;
@@ -856,15 +836,23 @@
           const productId = addBtn.dataset.productId || document.body.dataset.productId || '9';
           const quantity = parseInt(qty.value || 1);
           
-          console.log('🛒 Adding to cart:', {productId, quantity});
+          // Get selected variant
+          const selectedOpt = document.querySelector('.opt[data-selected="true"]');
+          const variantSize = selectedOpt ? selectedOpt.dataset.option : '500';
+          const variantName = variantSize === '1000' ? '1kg' : `${variantSize}g`;
+          const variantSku = `MORINGA-${variantSize}`; // Construct SKU based on convention
           
-          // Use alpineAPI to add to cart
-          await window.alpineAPI.addToCart(parseInt(productId), quantity);
+          console.log('🛒 Adding to cart:', {productId, quantity, variantSku});
+          
+          // Use alpineAPI to add to cart with variant options
+          await window.alpineAPI.addToCart(parseInt(productId), quantity, {
+              variant_sku: variantSku,
+              variant_name: variantName
+          });
           
           addBtn.textContent='Added!'; 
           busy(addBtn,false);
-          toast('Added to cart ✓'); 
-          showBuybar();
+          toast(`Added ${variantName} to cart ✓`); 
           
           // Open cart drawer if available
           if (window.cartDrawer && window.cartDrawer.open) {
@@ -883,48 +871,7 @@
         }
       });
       
-      // Wire sticky bar Add button
-      bbAdd.addEventListener('click', async ()=>{ 
-        busy(bbAdd,true); bbAdd.textContent='Adding…';
-        
-        try {
-          // Check if alpineAPI is available
-          if (!window.alpineAPI || !window.alpineAPI.addToCart) {
-            throw new Error('Cart system is loading... Please try again.');
-          }
-          
-          const productId = addBtn.dataset.productId || document.body.dataset.productId || '9';
-          const quantity = parseInt(qty.value || 1);
-          
-          console.log('🛒 Sticky bar - Adding to cart:', {productId, quantity});
-          
-          await window.alpineAPI.addToCart(parseInt(productId), quantity);
-          
-          bbAdd.textContent='Added!';
-          busy(bbAdd,false);
-          toast('Added to cart ✓');
-          
-          // Open cart drawer
-          if (window.cartDrawer && window.cartDrawer.open) {
-            setTimeout(() => window.cartDrawer.open(), 300);
-          }
-          
-          setTimeout(() => {
-            bbAdd.textContent='Add';
-            busy(bbAdd,false);
-          }, 1500);
-          
-        } catch(error) {
-          console.error('❌ Sticky bar error:', error);
-          bbAdd.textContent='Add';
-          busy(bbAdd,false);
-          if (window.alpineAPI && window.alpineAPI.showNotification) {
-            window.alpineAPI.showNotification(error.message || 'Failed to add to cart', 'error');
-          } else {
-            toast('Error: ' + (error.message || 'Failed to add to cart'));
-          }
-        }
-      });
+      // Sticky buy bar removed - no sticky bar event handling
       
       // Wire Buy Now button
       buyNow.addEventListener('click', async ()=>{
@@ -939,10 +886,19 @@
           const productId = addBtn.dataset.productId || document.body.dataset.productId || '9';
           const quantity = parseInt(qty.value || 1);
           
-          console.log('🛒 Buy Now - Adding to cart:', {productId, quantity});
+          // Get selected variant
+          const selectedOpt = document.querySelector('.opt[data-selected="true"]');
+          const variantSize = selectedOpt ? selectedOpt.dataset.option : '500';
+          const variantName = variantSize === '1000' ? '1kg' : `${variantSize}g`;
+          const variantSku = `MORINGA-${variantSize}`;
+          
+          console.log('🛒 Buy Now - Adding to cart:', {productId, quantity, variantSku});
           
           // Add to cart first
-          await window.alpineAPI.addToCart(parseInt(productId), quantity);
+          await window.alpineAPI.addToCart(parseInt(productId), quantity, {
+              variant_sku: variantSku,
+              variant_name: variantName
+          });
           
           // Redirect to checkout
           await new Promise(r=>setTimeout(r,500));
@@ -972,12 +928,7 @@
       console.log('⏳ Waiting for Alpine API to load...');
     }
 
-    // Show sticky bar when scrolled beyond gallery
-    const sentinel = document.querySelector('.section'); // first section below hero
-    const barObs = new IntersectionObserver(entries=>{
-      entries.forEach(e=>{ buybar.classList.toggle('visible', !e.isIntersecting); })
-    },{rootMargin:'-100px 0px 0px 0px'});
-    if(sentinel) barObs.observe(sentinel);
+    // Sticky buy bar removed: no intersection observer required
 
     // ------------ Wishlist & Share (wired)
     const wishBtn = document.getElementById('wishBtn');
@@ -1367,10 +1318,17 @@
         
         console.log('🍯 Loading product:', productSlug);
         
+        // Show loading state
+        const titleElement = document.querySelector('.pdp-hero .title, h1.title');
+        if (titleElement) titleElement.textContent = 'Loading...';
+        
         try {
             // Fetch product from API
             const response = await fetch(`/api/products/${productSlug}`);
             if (!response.ok) {
+                if (response.status === 404) {
+                    throw new Error('Product not found');
+                }
                 throw new Error(`HTTP ${response.status}`);
             }
             
@@ -1426,6 +1384,22 @@
                     saveElement.textContent = `Save ${savings}%`;
                     saveElement.style.display = 'block';
                 }
+            } else {
+                // Hide MRP and Save tag if no discount
+                const mrpElement = document.querySelector('#mainMrp, .mrp');
+                if (mrpElement) mrpElement.style.display = 'none';
+                const saveElement = document.querySelector('#saveTag, .save');
+                if (saveElement) saveElement.style.display = 'none';
+            }
+            
+            // Update stock status
+            const stockPill = document.querySelector('.pill[title="In stock"]');
+            if (stockPill) {
+                if (product.stock_quantity > 0) {
+                    stockPill.textContent = product.stock_quantity <= 10 ? `🟡 Only ${product.stock_quantity} left` : '🟢 In Stock';
+                } else {
+                    stockPill.textContent = '🔴 Out of Stock';
+                }
             }
             
             // Update jar label
@@ -1434,6 +1408,95 @@
                 jarLabelSmall.textContent = product.name;
             }
             
+            // Update variants if available
+            if (product.variants && product.variants.length > 0) {
+                const optGrid = document.querySelector('.opt-grid');
+                if (optGrid) {
+                    optGrid.innerHTML = ''; // Clear existing options
+                    
+                    product.variants.forEach((variant, index) => {
+                        const weightLabel = variant.weight + (String(variant.weight).includes('g') ? '' : 'g');
+                        const btn = document.createElement('button');
+                        btn.className = 'opt';
+                        btn.dataset.option = variant.weight;
+                        
+                        // Set default selection
+                        const isDefault = variant.is_default || index === 0;
+                        btn.setAttribute('aria-pressed', isDefault ? 'true' : 'false');
+                        if (isDefault) {
+                            btn.dataset.selected = 'true';
+                            // Update initial values based on default variant
+                            const mainPrice = document.getElementById('mainPrice');
+                            
+                            if (mainPrice) mainPrice.textContent = `₹${Number(variant.price).toFixed(2)}`;
+                        }
+                        
+                        // Check stock
+                        if (variant.stock_quantity === 0) {
+                            btn.classList.add('disabled');
+                            btn.style.opacity = '0.5';
+                            btn.style.cursor = 'not-allowed';
+                            btn.title = 'Out of Stock';
+                        }
+                        
+                        const priceDisplay = variant.compare_at_price ? 'Best Value' : `₹${variant.price}`;
+                        btn.innerHTML = `<span>${weightLabel}</span><small>${priceDisplay}</small>`;
+                        
+                        // Add click listener
+                        btn.addEventListener('click', () => {
+                            if (variant.stock_quantity === 0) {
+                                if (typeof toast === 'function') toast('Sorry, this size is out of stock');
+                                return;
+                            }
+                            
+                            // Deselect all
+                            optGrid.querySelectorAll('.opt').forEach(o => {
+                                o.dataset.selected = 'false';
+                                o.setAttribute('aria-pressed', 'false');
+                            });
+                            
+                            // Select this
+                            btn.dataset.selected = 'true';
+                            btn.setAttribute('aria-pressed', 'true');
+                            
+                            // Update UI
+                            const mainPrice = document.getElementById('mainPrice');
+                            const mainMrp = document.getElementById('mainMrp');
+                            const saveTag = document.getElementById('saveTag');
+                            
+                            if (mainPrice) mainPrice.textContent = `₹${Number(variant.price).toFixed(2)}`;
+                            
+                            if (variant.compare_at_price && variant.compare_at_price > variant.price) {
+                                if (mainMrp) {
+                                    mainMrp.textContent = `₹${Number(variant.compare_at_price).toFixed(2)}`;
+                                    mainMrp.style.display = 'inline';
+                                }
+                                if (saveTag) {
+                                    const savings = Math.round(((variant.compare_at_price - variant.price) / variant.compare_at_price) * 100);
+                                    saveTag.textContent = `Save ${savings}%`;
+                                    saveTag.style.display = 'inline';
+                                }
+                            } else {
+                                if (mainMrp) mainMrp.style.display = 'none';
+                                if (saveTag) saveTag.style.display = 'none';
+                            }
+                            
+                            // Update stock pill
+                            const stockPill = document.querySelector('.pill[title="In stock"]');
+                            if (stockPill) {
+                                if (variant.stock_quantity > 0) {
+                                    stockPill.textContent = variant.stock_quantity <= 10 ? `🟡 Only ${variant.stock_quantity} left` : '🟢 In Stock';
+                                } else {
+                                    stockPill.textContent = '🔴 Out of Stock';
+                                }
+                            }
+                        });
+                        
+                        optGrid.appendChild(btn);
+                    });
+                }
+            }
+
             // Update breadcrumb
             const breadcrumbSpan = document.querySelector('.crumbs span:not(.badge)');
             if (breadcrumbSpan) {
@@ -1498,10 +1561,30 @@
             
         } catch (error) {
             console.error('🍯 Failed to load product:', error);
-            console.warn('🍯 Showing default hardcoded product as fallback');
+            
+            if (error.message === 'Product not found') {
+                // Show explicit error to user
+                const titleElement = document.querySelector('.pdp-hero .title, h1.title');
+                if (titleElement) titleElement.textContent = 'Product Not Found';
+                
+                const subElement = document.querySelector('.pdp-hero .sub, p.sub');
+                if (subElement) subElement.textContent = 'The product you are looking for does not exist or has been removed.';
+                
+                // Hide price and buttons
+                const priceRow = document.querySelector('.price-row');
+                if (priceRow) priceRow.style.display = 'none';
+                
+                const actions = document.querySelector('.actions');
+                if (actions) actions.style.display = 'none';
+                
+            } else {
+                console.warn('🍯 Showing default hardcoded product as fallback');
+                // Revert title if it was stuck on "Loading..."
+                const titleElement = document.querySelector('.pdp-hero .title, h1.title');
+                if (titleElement && titleElement.textContent === 'Loading...') {
+                    titleElement.textContent = 'Moringa Hill Honey — 500g Glass Jar';
+                }
+            }
         }
     });
 </script>
-
-</body>
-</html>
