@@ -256,6 +256,9 @@
       <button class="btn btn-primary" onclick="openModal('add-transaction-modal')">
         <span>➕</span> Add Manual Transaction
       </button>
+      <button class="btn btn-success" onclick="downloadCSV()">
+        <span>📥</span> Download CSV
+      </button>
     </div>
 
     <!-- STATS CARDS -->
@@ -730,21 +733,67 @@
     }
 
     // ===============================
-    // FILTERING
+    // CSV DOWNLOAD
     // ===============================
-    function applyFilters() {
-      const dateFilter = document.getElementById('dateFilter').value;
-      const statusFilter = document.getElementById('statusFilter').value;
-      const dateRange = getDateRange(dateFilter);
+    function downloadCSV() {
+      if (!filteredTransactions || filteredTransactions.length === 0) {
+        alert("No transactions to download.");
+        return;
+      }
 
-      filteredTransactions = allTransactions.filter(transaction => {
-        const statusMatch = statusFilter === 'all' || transaction.status === statusFilter;
-        const dateMatch = isDateInRange(transaction.date, dateRange);
-        return statusMatch && dateMatch;
-      });
+      // Define CSV headers
+      const headers = [
+        "Order ID",
+        "Customer Name",
+        "Customer Email",
+        "Address",
+        "Items",
+        "Weight Class",
+        "Total Amount",
+        "Date",
+        "Attended Date",
+        "Status",
+        "Type"
+      ];
 
-      renderTransactions();
-      updateStats();
+      // Map transactions to CSV rows
+      const rows = filteredTransactions.map(t => [
+        t.id,
+        t.customerName,
+        t.customerEmail || "",
+        t.address || "",
+        t.items || "",
+        t.weightClass || "",
+        t.total.toFixed(2),
+        new Date(t.date).toLocaleString('en-IN'),
+        t.attendedDate ? new Date(t.attendedDate).toLocaleString('en-IN') : "",
+        t.status,
+        t.type === 'manual' ? 'Manual' : 'Online'
+      ]);
+
+      // Combine headers and rows
+      const csvContent = [
+        headers.join(","),
+        ...rows.map(row => row.map(cell => {
+          // Escape quotes and wrap in quotes if necessary
+          const cellStr = String(cell);
+          if (cellStr.includes(",") || cellStr.includes('"') || cellStr.includes("\n")) {
+            return `"${cellStr.replace(/"/g, '""')}"`;
+          }
+          return cellStr;
+        }).join(","))
+      ].join("\n");
+
+      // Create download link
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `transactions_export_${new Date().toISOString().slice(0,10)}.csv`);
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     }
 
     // ===============================
