@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- v2.2 Fixed SyntaxError and Cache Issues -->
+<!-- v2.3 Fixed Cart Navigation -->
 <head>
   <meta charset="UTF-8"/>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -16,9 +16,6 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Inter:wght@400;600;800&display=swap"
     rel="stylesheet">
-  
-  <!-- Cart Drawer Styles -->
-  <link rel="stylesheet" href="/static/css/cart-drawer.css?v=1.0.2">
   
   <!-- Cart API Integration -->
   <script src="/static/js/cart-api.js?v=1.0.2"></script>
@@ -392,6 +389,8 @@
     /* Accessibility focus */
     :focus-visible{outline:none;box-shadow:0 0 0 3px rgba(212,165,116,.45)}
     .sr-only{position:absolute!important;height:1px;width:1px;overflow:hidden;clip:rect(1px,1px,1px,1px)}
+    /* Force hide cart button if it somehow persists */
+    #miniCartBtn { display: none !important; }
   </style>
     <!-- Ecomom Original Honey API Integration Styles -->
     <link rel="stylesheet" href="/static/css/integration-styles.css">
@@ -417,35 +416,12 @@
             </svg>
             Sign in
         </button>
-        <button class="cta" id="miniCartBtn" aria-expanded="false" aria-controls="minicart" data-cart-trigger>Cart</button>
+        <!-- Cart button removed -->
       </div>
     </div>
   </header>
 
-  <!-- Mini Cart (wired so the Cart button works) -->
-  <aside id="minicart" class="minicart" aria-live="polite" aria-label="Mini cart">
-    <div class="mc-head">
-      <span>Your Cart</span>
-      <button id="mcClose" class="icon-btn" aria-label="Close cart">✕</button>
-    </div>
-    <div class="mc-body" id="mcItems">
-      <div class="mc-item">
-        <div class="mc-thumb" aria-hidden="true"></div>
-        <div style="flex:1">
-          <div class="mc-title">Moringa Hill Honey • 500g</div>
-          <small>Qty: <span id="mcQty">1</span></small>
-        </div>
-        <div class="mc-price" id="mcPrice">₹24.99</div>
-      </div>
-    </div>
-    <div class="mc-foot">
-      <strong>Total</strong>
-      <div style="display:flex;gap:10px;align-items:center">
-        <strong id="mcTotal">₹24.99</strong>
-        <button class="mc-check" id="mcCheckout">Checkout</button>
-      </div>
-    </div>
-  </aside>
+  <!-- Mini Cart removed -->
 
   <!-- PDP Hero -->
   <section class="pdp-hero">
@@ -774,8 +750,8 @@
       
       // Wire Add to Cart button with CartAPI (preferred) or alpineAPI
       const pdpAddBtn = document.getElementById('addToCart');
-      if (!pdpAddBtn) return;
-
+      
+      if (pdpAddBtn) {
       pdpAddBtn.addEventListener('click', async ()=>{
         busy(pdpAddBtn,true); pdpAddBtn.textContent='Adding…';
         
@@ -840,13 +816,13 @@
           }
         }
       });
+      }
       
       // Sticky buy bar removed - no sticky bar event handling
       
       // Wire Buy Now button
       const pdpBuyNowBtn = document.getElementById('buyNow');
-      if (!pdpBuyNowBtn) return;
-
+      if (pdpBuyNowBtn) {
       pdpBuyNowBtn.addEventListener('click', async ()=>{
         busy(pdpBuyNowBtn,true); pdpBuyNowBtn.textContent='Redirecting…';
         
@@ -856,7 +832,7 @@
             throw new Error('Cart system is loading... Please try again.');
           }
           
-          const productId = pdpAddBtn.dataset.productId || document.body.dataset.productId || '9';
+          const productId = (pdpAddBtn && pdpAddBtn.dataset.productId) || document.body.dataset.productId || '9';
           const quantity = parseInt(qty.value || 1);
           
           // Get selected variant
@@ -897,17 +873,17 @@
           }
         }
       });
+      }
       
       buttonsInitialized = true;
       console.log('✅ Cart buttons initialized successfully!');
     }
     
-    // Try to initialize immediately if API is already loaded
-    if ((window.alpineAPI && window.alpineAPI.addToCart) || (window.CartAPI && window.CartAPI.addItem)) {
-      console.log('🎿 API already loaded, initializing buttons now...');
-      initializeCartButtons();
+    // Initialize buttons immediately
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeCartButtons);
     } else {
-      console.log('⏳ Waiting for API to load...');
+        initializeCartButtons();
     }
 
     // Sticky buy bar removed: no intersection observer required
@@ -937,50 +913,39 @@
 
     // ------------ Mini Cart interactions (wires Cart button to cart drawer)
     const miniCartBtn = document.getElementById('miniCartBtn');
-    const minicart = document.getElementById('minicart');
-    const mcClose = document.getElementById('mcClose');
-    const mcQty = document.getElementById('mcQty');
-    const mcPrice = document.getElementById('mcPrice');
-    const mcTotal = document.getElementById('mcTotal');
-    const mcCheckout = document.getElementById('mcCheckout');
-
+    // Old minicart elements removed
+    
     // Open cart drawer when clicking Cart button in header
     function toggleMiniCart(force){
       console.log('🛒 Toggle cart requested', {force, drawer: !!window.cartDrawer});
       
       // Use cart drawer if available
       if (window.cartDrawer && typeof window.cartDrawer.open === 'function') {
-        if (force === false && window.cartDrawer.isOpen) {
-          window.cartDrawer.close();
-        } else if (force !== false) {
-          window.cartDrawer.open();
+        if (typeof force === 'boolean') {
+            if (force) window.cartDrawer.open();
+            else window.cartDrawer.close();
+        } else {
+            // Toggle
+            if (window.cartDrawer.isOpen) window.cartDrawer.close();
+            else window.cartDrawer.open();
         }
       } else {
-        console.warn('⚠️ Cart drawer not ready, falling back to minicart');
-        // Fallback to old minicart
-        const show = typeof force==='boolean' ? force : !minicart.classList.contains('visible');
-        minicart.classList.toggle('visible', show);
-        miniCartBtn.setAttribute('aria-expanded', show?'true':'false');
+        console.warn('⚠️ Cart drawer not ready');
       }
     }
     
-    miniCartBtn.addEventListener('click', ()=>toggleMiniCart());
-    mcClose.addEventListener('click', ()=>toggleMiniCart(false));
+    if (miniCartBtn) {
+      miniCartBtn.style.display = 'none'; // Double ensure it's hidden
+      miniCartBtn.remove(); // Remove it from DOM
+    }
+    
+    // mcClose and other listeners removed as elements are gone
     document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') toggleMiniCart(false); });
 
     function addToMiniCart(){
-      const sizeSel = document.querySelector('.opt[data-selected="true"]')?.dataset.option || '500';
-      const qtyVal = parseInt(qty.value||1);
-      const price = priceMap[sizeSel]*qtyVal;
-      mcQty.textContent = qtyVal;
-      mcPrice.textContent = `₹${(priceMap[sizeSel]).toFixed(2)}`;
-      mcTotal.textContent = `₹${price.toFixed(2)}`;
+      // Redirect to cart drawer
       toggleMiniCart(true);
     }
-    
-    mcCheckout.addEventListener('click', ()=>{
-      window.location.href = '/cart.html';
-    });
 
     // ------------ Year
     document.getElementById('year').textContent = new Date().getFullYear();
@@ -988,7 +953,6 @@
     <!-- Ecomom Original Honey API Integration -->
   <script src="/static/js/alpine-api.js?v=1.0.2"></script>
     <script src="/static/js/page-integrations.js"></script>
-    <script src="/static/js/cart-drawer.js?v=2.0.3"></script>
     
     <!-- Enhanced Integration Script -->
     <script>
@@ -1258,6 +1222,44 @@
           console.error('❌ CartDrawer class not found');
         }
       });
+    </script>
+
+    <!-- Aggressive cleanup of any lingering cart buttons -->
+    <script>
+        (function() {
+            const cleanCartBtn = () => {
+                const selectors = [
+                    '#miniCartBtn', 
+                    'header .cart-trigger', 
+                    'header [aria-label="Cart"]',
+                    'header button[onclick*="toggleMiniCart"]',
+                    '.cart-icon' // Added this class which was in ProductsDetail.html
+                ];
+                
+                selectors.forEach(sel => {
+                    document.querySelectorAll(sel).forEach(el => {
+                        // Don't remove the drawer itself, just the trigger buttons in header
+                        if (!el.closest('.cart-drawer') && !el.closest('.minicart')) {
+                            el.style.display = 'none';
+                            el.remove();
+                            console.log('🗑️ Removed lingering cart button:', sel);
+                        }
+                    });
+                });
+            };
+            
+            // Run immediately
+            cleanCartBtn();
+            // Run on load
+            window.addEventListener('load', cleanCartBtn);
+            // Run periodically for a few seconds to catch delayed injections by other scripts
+            let checks = 0;
+            const interval = setInterval(() => {
+                cleanCartBtn();
+                checks++;
+                if (checks > 20) clearInterval(interval);
+            }, 200);
+        })();
     </script>
 </body>
 </html>
