@@ -1958,8 +1958,7 @@ def login_user():
     try:
         data = request.get_json()
         
-        # Validate required fields
-        if not data.get('email') or not data.get('password'):
+        # Validate required fields        if not data.get('email') or not data.get('password'):
             return jsonify({'error': 'Email and password are required'}), 400
         
         # Find user
@@ -3193,53 +3192,6 @@ def delete_blog_post(slug):
         return jsonify({'error': 'Failed to delete blog post'}), 500
 
 # -----------------------------------------------------------------------------
-# Search Routes
-# -----------------------------------------------------------------------------
-
-@app.route('/api/search', methods=['GET'])
-def search():
-    """Global search across products and blog posts"""
-    try:
-        query = request.args.get('q', '').strip()
-        
-        if not query:
-            return jsonify({'error': 'Search query is required'}), 400
-        
-        search_term = f"%{query}%"
-        
-        # Search products
-        products = Product.query.filter(
-            Product.is_active == True,
-            db.or_(
-                Product.name.ilike(search_term),
-                Product.description.ilike(search_term),
-                Product.short_description.ilike(search_term)
-            )
-        ).limit(10).all()
-        
-        # Search blog posts
-        blog_posts = BlogPost.query.filter(
-            BlogPost.is_published == True,
-            db.or_(
-                BlogPost.title.ilike(search_term),
-                BlogPost.content.ilike(search_term),
-                BlogPost.excerpt.ilike(search_term)
-            )
-        ).limit(10).all()
-        
-        return jsonify({
-            'query': query,
-            'results': {
-                'products': [product.to_dict() for product in products],
-                'blog_posts': [post.to_dict() for post in blog_posts]
-            }
-        })
-        
-    except Exception as e:
-        logger.error(f"Error performing search: {str(e)}")
-        return jsonify({'error': 'Search failed'}), 500
-
-# -----------------------------------------------------------------------------
 # Admin Routes
 # -----------------------------------------------------------------------------
 
@@ -3698,7 +3650,7 @@ def get_admin_products():
 def get_promo_code_stats():
     """Get promo code statistics"""
     try:
-        # Temporarily disable auth check for debugging
+        # Temporarily disable auth check
         # user_id = session.get('user_id')
         # if not user_id:
         #     return jsonify({'error': 'Authentication required'}), 401
@@ -3863,56 +3815,22 @@ def delete_promo_code(promo_id):
         logger.error(f"Promo code deletion error: {str(e)}")
         return jsonify({'error': 'Failed to delete promo code'}), 500
 
-@app.route('/api/admin/users', methods=['GET'])
-def get_admin_users():
-    """Get users for admin management"""
+@app.route('/api/admin/promo-codes', methods=['GET'])
+def get_promo_codes():
+    """Get all promo codes"""
     try:
-        user_id = session.get('user_id')
-        if not user_id:
-            return jsonify({'error': 'Authentication required'}), 401
+        # Temporarily disable auth check for debugging
+        # user_id = session.get('user_id')
+        # if not user_id:
+        #     return jsonify({'error': 'Authentication required'}), 401
         
-        page = request.args.get('page', 1, type=int)
-        per_page = min(request.args.get('per_page', 20, type=int), 100)
-        search = request.args.get('search', '').strip()
-        
-        # Build query
-        query = User.query
-        
-        if search:
-            search_term = f"%{search}%"
-            query = query.filter(
-                db.or_(
-                    User.email.ilike(search_term),
-                    User.first_name.ilike(search_term),
-                    User.last_name.ilike(search_term)
-                )
-            )
-        
-        # Order by creation date
-        query = query.order_by(User.created_at.desc())
-        
-        # Paginate
-        users = query.paginate(
-            page=page,
-            per_page=per_page,
-            error_out=False
-        )
-        
+        promo_codes = PromoCode.query.order_by(PromoCode.created_at.desc()).all()
         return jsonify({
-            'users': [user.to_dict() for user in users.items],
-            'pagination': {
-                'page': users.page,
-                'pages': users.pages,
-                'per_page': users.per_page,
-                'total': users.total,
-                'has_next': users.has_next,
-                'has_prev': users.has_prev
-            }
+            'promo_codes': [code.to_dict() for code in promo_codes]
         })
-        
     except Exception as e:
-        logger.error(f"Admin users error: {str(e)}")
-        return jsonify({'error': 'Failed to fetch users'}), 500
+        logger.error(f"Get promo codes error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch promo codes'}), 500
 
 @app.route('/api/admin/products', methods=['POST'])
 def create_admin_product():

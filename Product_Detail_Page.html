@@ -416,7 +416,7 @@
             </svg>
             Sign in
         </button>
-        <button class="cta" id="miniCartBtn" aria-expanded="false" aria-controls="minicart">Cart</button>
+        <button class="cta" id="miniCartBtn" aria-expanded="false" aria-controls="minicart" data-cart-trigger>Cart</button>
       </div>
     </div>
   </header>
@@ -760,8 +760,7 @@
     function busy(btn, on){ btn.disabled=on; btn.dataset.busy=on? '1':'0'; }
 
     // ------------ Add to Cart / Buy Now (sticky buy bar removed)
-    const addBtn = document.getElementById('addToCart');
-    const buyNow = document.getElementById('buyNow');
+    // addBtn and buyNow already declared above
 
     // showBuybar removed (buy bar no longer used)
     
@@ -808,9 +807,16 @@
           busy(addBtn,false);
           toast(`Added ${variantName} to cart ✓`); 
           
-          // Open cart drawer if available
-          if (window.cartDrawer && window.cartDrawer.open) {
+          // Open cart drawer using the robust toggle function
+          console.log('🛒 Opening cart drawer...');
+          if (typeof toggleMiniCart === 'function') {
+             setTimeout(() => toggleMiniCart(true), 300);
+          } else if (window.cartDrawer && window.cartDrawer.open) {
             setTimeout(() => window.cartDrawer.open(), 300);
+          } else {
+             console.warn('⚠️ Cart drawer not available, trying fallback');
+             const minicart = document.getElementById('minicart');
+             if (minicart) minicart.classList.add('visible');
           }
           
         } catch(error) {
@@ -922,14 +928,17 @@
 
     // Open cart drawer when clicking Cart button in header
     function toggleMiniCart(force){
+      console.log('🛒 Toggle cart requested', {force, drawer: !!window.cartDrawer});
+      
       // Use cart drawer if available
-      if (window.cartDrawer && window.cartDrawer.open) {
+      if (window.cartDrawer && typeof window.cartDrawer.open === 'function') {
         if (force === false && window.cartDrawer.isOpen) {
           window.cartDrawer.close();
         } else if (force !== false) {
           window.cartDrawer.open();
         }
       } else {
+        console.warn('⚠️ Cart drawer not ready, falling back to minicart');
         // Fallback to old minicart
         const show = typeof force==='boolean' ? force : !minicart.classList.contains('visible');
         minicart.classList.toggle('visible', show);
@@ -1216,6 +1225,19 @@
                 });
             }
         });
+    </script>
+    <script>
+      // Ensure Cart Drawer is initialized
+      window.addEventListener('load', function() {
+        if (!window.cartDrawer && typeof CartDrawer !== 'undefined') {
+          console.log('🔧 Manually initializing CartDrawer...');
+          window.cartDrawer = new CartDrawer();
+        } else if (window.cartDrawer) {
+          console.log('✅ CartDrawer is ready');
+        } else {
+          console.error('❌ CartDrawer class not found');
+        }
+      });
     </script>
 </body>
 </html>
@@ -1516,6 +1538,115 @@
                     titleElement.textContent = 'Moringa Hill Honey — 500g Glass Jar';
                 }
             }
+        }
+
+        // ===============================
+        // CART INTERACTION LOGIC
+        // ===============================
+        
+        // Add to Cart Logic
+        const addToCartBtn = document.getElementById('addToCart');
+        if (addToCartBtn) {
+            addToCartBtn.addEventListener('click', async function() {
+                const btn = this;
+                const originalText = btn.textContent;
+                const productId = btn.dataset.productId || document.body.dataset.productId;
+                const qtyInput = document.getElementById('qty');
+                const quantity = qtyInput ? parseInt(qtyInput.value) : 1;
+                
+                // Get selected variant
+                const selectedOpt = document.querySelector('.opt[data-selected="true"]');
+                const variantWeight = selectedOpt ? selectedOpt.dataset.option : null;
+                
+                if (!productId) {
+                    console.error('No product ID found');
+                    return;
+                }
+                
+                btn.disabled = true;
+                btn.textContent = 'Adding...';
+                
+                try {
+                    await window.CartAPI.addItem({
+                        id: productId,
+                        quantity: quantity,
+                        variant: variantWeight ? `${variantWeight}g` : null
+                    });
+                    
+                    btn.textContent = 'Added!';
+                    btn.style.background = '#10b981'; // Success green
+                    
+                    setTimeout(() => {
+                        btn.textContent = originalText;
+                        btn.style.background = '';
+                        btn.disabled = false;
+                    }, 2000);
+                    
+                } catch (error) {
+                    console.error('Failed to add to cart:', error);
+                    btn.textContent = 'Error';
+                    btn.style.background = '#ef4444'; // Error red
+                    
+                    setTimeout(() => {
+                        btn.textContent = originalText;
+                        btn.style.background = '';
+                        btn.disabled = false;
+                    }, 2000);
+                }
+            });
+        }
+        
+        // Buy Now Logic
+        const buyNowBtn = document.getElementById('buyNow');
+        if (buyNowBtn) {
+            buyNowBtn.addEventListener('click', async function() {
+                const btn = this;
+                const productId = btn.dataset.productId || document.body.dataset.productId;
+                const qtyInput = document.getElementById('qty');
+                const quantity = qtyInput ? parseInt(qtyInput.value) : 1;
+                
+                if (!productId) return;
+                
+                try {
+                    await window.CartAPI.addItem({
+                        id: productId,
+                        quantity: quantity
+                    });
+                    
+                    // Open cart drawer
+                    if (window.cartDrawer) {
+                        window.cartDrawer.open();
+                    } else {
+                        // Fallback if drawer not ready
+                        const drawer = document.querySelector('.cart-drawer');
+                        if (drawer) drawer.classList.add('open');
+                        const overlay = document.querySelector('.cart-drawer-overlay');
+                        if (overlay) overlay.classList.add('active');
+                    }
+                    
+                } catch (error) {
+                    console.error('Failed to buy now:', error);
+                }
+            });
+        }
+        
+        // Quantity Handlers
+        const decBtn = document.getElementById('decQty');
+        const incBtn = document.getElementById('incQty');
+        const qtyInput = document.getElementById('qty');
+        
+        if (decBtn && qtyInput) {
+            decBtn.addEventListener('click', () => {
+                const val = parseInt(qtyInput.value) || 1;
+                if (val > 1) qtyInput.value = val - 1;
+            });
+        }
+        
+        if (incBtn && qtyInput) {
+            incBtn.addEventListener('click', () => {
+                const val = parseInt(qtyInput.value) || 1;
+                qtyInput.value = val + 1;
+            });
         }
     });
 </script>

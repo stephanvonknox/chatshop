@@ -595,13 +595,16 @@
     }
   }
 
+  // Expose class globally
+  window.CartDrawer = CartDrawer;
+
   // Initialize when DOM is ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-      window.cartDrawer = new CartDrawer();
+      if (!window.cartDrawer) window.cartDrawer = new CartDrawer();
     });
   } else {
-    window.cartDrawer = new CartDrawer();
+    if (!window.cartDrawer) window.cartDrawer = new CartDrawer();
   }
 
   console.log('✅ [CartDrawer] Script loaded');
