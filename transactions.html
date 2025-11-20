@@ -340,7 +340,9 @@
             <tr>
               <th>Order ID</th>
               <th>Customer</th>
+              <th>Address</th>
               <th>Items</th>
+              <th>Weight</th>
               <th>Total</th>
               <th>Date</th>
               <th>Status</th>
@@ -348,7 +350,7 @@
             </tr>
           </thead>
           <tbody id="unattended-orders">
-            <tr><td colspan="7" class="empty-state"><span class="loading-spinner"></span> Loading orders...</td></tr>
+            <tr><td colspan="9" class="empty-state"><span class="loading-spinner"></span> Loading orders...</td></tr>
           </tbody>
         </table>
       </div>
@@ -368,7 +370,9 @@
             <tr>
               <th>Order ID</th>
               <th>Customer</th>
+              <th>Address</th>
               <th>Items</th>
+              <th>Weight</th>
               <th>Total</th>
               <th>Date</th>
               <th>Attended Date</th>
@@ -376,7 +380,7 @@
             </tr>
           </thead>
           <tbody id="attended-orders">
-            <tr><td colspan="7" class="empty-state">No attended orders yet.</td></tr>
+            <tr><td colspan="9" class="empty-state">No attended orders yet.</td></tr>
           </tbody>
         </table>
       </div>
@@ -413,23 +417,38 @@
             <input class="form-input" name="customerEmail" type="email" placeholder="john@example.com" />
           </div>
           <div class="form-group">
+            <label class="form-label">Address</label>
+            <input class="form-input" name="address" placeholder="Full Address" />
+          </div>
+          <div class="form-group">
             <label class="form-label">Items Description *</label>
             <textarea class="form-textarea" name="items" placeholder="Wildflower Honey 500g x 2, Gift Box x 1" required></textarea>
           </div>
           <div class="form-row">
             <div class="form-group">
+              <label class="form-label">Weight Class</label>
+              <select class="form-select" name="weightClass">
+                <option value="">Select Weight...</option>
+                <option value="250G">250G</option>
+                <option value="500G">500G</option>
+                <option value="1KG">1KG</option>
+                <option value="Mixed">Mixed</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
               <label class="form-label">Total Amount (₹) *</label>
               <input class="form-input" name="total" type="number" step="0.01" placeholder="1299.00" required />
             </div>
-            <div class="form-group">
-              <label class="form-label">Payment Method</label>
-              <select class="form-select" name="paymentMethod">
-                <option value="Cash">Cash</option>
-                <option value="Card">Card</option>
-                <option value="UPI">UPI</option>
-                <option value="Bank Transfer">Bank Transfer</option>
-              </select>
-            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment Method</label>
+            <select class="form-select" name="paymentMethod">
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="UPI">UPI</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
           </div>
           <div class="form-group">
             <label class="form-label">Notes</label>
@@ -651,12 +670,20 @@
         return;
       }
 
+      // Disable button to prevent double submission
+      const submitBtn = modal.querySelector('.btn-primary');
+      const originalBtnText = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = 'Adding...';
+
       try {
         const payload = {
           id: data.orderId.trim(),
           customerName: data.customerName.trim(),
           customerEmail: data.customerEmail ? data.customerEmail.trim() : '',
+          address: data.address ? data.address.trim() : '',
           items: data.items.trim(),
+          weightClass: data.weightClass || '',
           total: totalAmount,
           date: new Date(data.date).toISOString(),
           paymentMethod: data.paymentMethod || 'Cash',
@@ -695,6 +722,10 @@
       } catch (err) {
         console.error('Failed to add transaction', err);
         alert('Failed to add transaction: ' + err.message);
+      } finally {
+        // Re-enable button
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnText;
       }
     }
 
@@ -734,13 +765,15 @@
 
       // Render unattended orders
       if (unattended.length === 0) {
-        unattendedTbody.innerHTML = '<tr><td colspan="7" class="empty-state">No unattended orders.</td></tr>';
+        unattendedTbody.innerHTML = '<tr><td colspan="9" class="empty-state">No unattended orders.</td></tr>';
       } else {
         unattendedTbody.innerHTML = unattended.map(t => `
           <tr>
             <td><strong>${t.id}</strong></td>
             <td>${t.customerName}<br><small>${t.customerEmail || ''}</small></td>
+            <td><small>${t.address || '—'}</small></td>
             <td>${t.items || '—'}</td>
+            <td><span class="badge">${t.weightClass || '—'}</span></td>
             <td><strong>₹${t.total.toFixed(2)}</strong></td>
             <td>${formatDate(t.date)}</td>
             <td><span class="status-badge ${t.type === 'manual' ? 'status-manual' : 'status-pending'}">${t.type === 'manual' ? 'Manual' : 'Pending'}</span></td>
@@ -753,14 +786,16 @@
 
       // Render attended orders
       if (attended.length === 0) {
-        attendedTbody.innerHTML = '<tr><td colspan="7" class="empty-state">No attended orders.</td></tr>';
+        attendedTbody.innerHTML = '<tr><td colspan="9" class="empty-state">No attended orders.</td></tr>';
       } else {
         console.log('Rendering attended orders HTML...');
         const attendedHTML = attended.map(t => `
           <tr>
             <td><strong>${t.id}</strong></td>
             <td>${t.customerName}<br><small>${t.customerEmail || ''}</small></td>
+            <td><small>${t.address || '—'}</small></td>
             <td>${t.items || '—'}</td>
+            <td><span class="badge">${t.weightClass || '—'}</span></td>
             <td><strong>₹${t.total.toFixed(2)}</strong></td>
             <td>${formatDate(t.date)}</td>
             <td>${t.attendedDate ? formatDate(t.attendedDate) : '—'}</td>
