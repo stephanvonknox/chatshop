@@ -297,18 +297,7 @@
       border:1px solid rgba(212,165,116,.28);box-shadow:var(--elev-1);font-weight:600;color:var(--forest-green);font-size:.95rem
     }
 
-    .accord{
-      margin:0 0 24px;border-radius:16px;overflow:hidden;border:1px solid rgba(212,165,116,.28);background:#fff;box-shadow:var(--elev-1)
-    }
-    .acc-item + .acc-item{border-top:1px solid rgba(212,165,116,.28)}
-    .acc-head{
-      display:flex;align-items:center;justify-content:space-between;gap:16px;
-      padding:18px 20px;cursor:pointer;font-weight:800;color:var(--forest-green)
-    }
-    .acc-body{padding:0 20px 18px 20px;display:none;color:#4b664f;line-height:1.7}
-    .acc-item[open] .acc-body{display:block}
-    .acc-item .chev{transition:transform .25s var(--ease)}
-    .acc-item[open] .chev{transform:rotate(180deg)}
+
 
     /* BUY BAR REMOVED - STYLES CLEANED */
 
@@ -536,34 +525,7 @@
           </div>
         </div>
 
-        <div class="accord" id="accordion" role="tablist" aria-label="Product details">
-          <div class="acc-item">
-            <div class="acc-head" role="button" aria-expanded="false" tabindex="0">
-              <span>Shipping & Returns</span><span class="chev">⌄</span>
-            </div>
-            <div class="acc-body">
-              Orders ship in 24–48h. Free delivery above ₹40. Returns accepted within 14 days for sealed jars.
-            </div>
-          </div>
-          <div class="acc-item" id="nutrition">
-            <div class="acc-head" role="button" aria-expanded="false" tabindex="0">
-              <span>Nutrition & Ingredients</span><span class="chev">⌄</span>
-            </div>
-            <div class="acc-body">
-              Ingredients: 100% raw Moringa Hill honey. <br/>
-              Per 1 tbsp (21g): 64 kcal • Carbs 17g • Sugars 17g • 0g Fat • 0g Protein.
-            </div>
-          </div>
-        </div>
 
-        <!-- Pincode / Zip check -->
-        <form id="zipForm" class="pill" style="margin-top:24px;padding:.65rem 1rem" onsubmit="return false">
-          <label class="sr-only" for="zip">Enter ZIP to check delivery</label>
-          <input id="zip" type="text" placeholder="ZIP / PIN code" aria-label="ZIP code"
-                 style="border:0;outline:none;font-weight:700;color:var(--forest-green);background:transparent;width:130px">
-          <button class="btn-secondary" id="zipBtn" type="button" style="padding:.4rem .75rem">Check</button>
-          <span id="zipMsg" aria-live="polite"></span>
-        </form>
 
       </div>
     </div>
@@ -941,36 +903,13 @@
       }catch(e){ /* user canceled or unsupported */ }
     });
 
-    // ------------ ZIP / PIN code check (wired)
-    const zip = document.getElementById('zip');
-    const zipBtn = document.getElementById('zipBtn');
-    const zipMsg = document.getElementById('zipMsg');
-    zipBtn.addEventListener('click', ()=>{
-      const val = (zip.value||'').trim();
-      zipMsg.textContent='';
-      if(!/^[0-9]{4,6}₹/.test(val)){ zipMsg.textContent=' Invalid code'; zipMsg.style.color='#b02a37'; return; }
-      zipMsg.textContent = ' Checking…'; zipMsg.style.color = '#7a6d56';
-      setTimeout(()=>{
-        const ok = Math.random() < .9;
-        zipMsg.textContent = ok ? ' Delivery in 2–4 days' : ' Delivery in 5–7 days';
-        zipMsg.style.color = '#2d5016';
-      }, 450);
-    });
+
 
     // ------------ Inventory playful decrement (kept)
     const stockEl = document.getElementById('stockLeft'); let stock = parseInt(stockEl.textContent,10)||23;
     setInterval(()=>{ if(stock>7 && Math.random()<.35){ stock--; stockEl.textContent=stock; }}, 4200);
 
-    // ------------ Accordion toggle (wired)
-    document.querySelectorAll('.acc-head').forEach(head=>{
-      head.addEventListener('click', ()=>{
-        const item = head.parentElement;
-        const open = item.hasAttribute('open');
-        document.querySelectorAll('.acc-item').forEach(i=>i.removeAttribute('open'));
-        if(!open) item.setAttribute('open','');
-      });
-      head.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); head.click(); }});
-    });
+
 
     // ------------ Mini Cart interactions (wires Cart button to cart drawer)
     const miniCartBtn = document.getElementById('miniCartBtn');
