@@ -756,6 +756,61 @@
     }
 
     /* ===================================
+       SHIPPING FORM
+       =================================== */
+    .shipping-section {
+      background: white;
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: var(--shadow);
+      border: 2px solid rgba(212, 165, 116, .1);
+      margin-top: 2rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 0; /* Grid handles gap */
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: 600;
+      color: var(--honey-dark);
+      margin-bottom: 0.5rem;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 0.875rem 1rem;
+      border: 2px solid rgba(212, 165, 116, .3);
+      border-radius: 8px;
+      font-size: 1rem;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s ease;
+      background: white;
+      color: var(--ink);
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--honey-gold);
+      box-shadow: 0 0 0 3px rgba(212, 165, 116, .1);
+    }
+
+    .form-input::placeholder {
+      color: #999;
+    }
+
+    /* ===================================
        RESPONSIVE
        =================================== */
     @media (max-width: 768px) {
@@ -898,6 +953,29 @@
         const container = document.getElementById('cartContent');
         const itemCount = document.getElementById('cartItemCount');
 
+        // Preserve shipping info if re-rendering
+        let savedShip = {
+            name: document.getElementById('shipName')?.value || '',
+            address: document.getElementById('shipAddress')?.value || '',
+            apt: document.getElementById('shipApt')?.value || '',
+            city: document.getElementById('shipCity')?.value || '',
+            state: document.getElementById('shipState')?.value || '',
+            zip: document.getElementById('shipZip')?.value || '',
+            phone: document.getElementById('shipPhone')?.value || ''
+        };
+
+        // If DOM was empty (first render), try localStorage
+        if (!savedShip.name && !savedShip.address) {
+            try {
+                const stored = JSON.parse(localStorage.getItem('shipping_info'));
+                if (stored) {
+                    savedShip = { ...savedShip, ...stored };
+                }
+            } catch (e) {
+                console.warn('Could not load shipping info', e);
+            }
+        }
+
         if (!cart || !cart.items || cart.items.length === 0) {
           // Empty cart
           container.innerHTML = `
@@ -969,13 +1047,52 @@
         }
 
         const summaryHTML = `
-          <div class="cart-items-section">
-            <h2 class="section-title">
-              <span>🍯</span>
-              Cart Items
-            </h2>
-            <div class="cart-items-list">
-              ${itemsHTML}
+          <div class="cart-main-content">
+            <div class="cart-items-section">
+              <h2 class="section-title">
+                <span>🍯</span>
+                Cart Items
+              </h2>
+              <div class="cart-items-list">
+                ${itemsHTML}
+              </div>
+            </div>
+
+            <div class="shipping-section">
+              <h2 class="section-title">
+                <span>📍</span>
+                Shipping Address
+              </h2>
+              <div class="form-grid">
+                <div class="form-group full-width">
+                  <label class="form-label">Full Name</label>
+                  <input type="text" id="shipName" class="form-input" placeholder="John Doe" value="${savedShip.name}">
+                </div>
+                <div class="form-group full-width">
+                  <label class="form-label">Street Address</label>
+                  <input type="text" id="shipAddress" class="form-input" placeholder="123 Honey Lane" value="${savedShip.address}">
+                </div>
+                <div class="form-group full-width">
+                  <label class="form-label">Apartment, suite, etc. (optional)</label>
+                  <input type="text" id="shipApt" class="form-input" placeholder="Apt 4B" value="${savedShip.apt}">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">City</label>
+                  <input type="text" id="shipCity" class="form-input" placeholder="Mumbai" value="${savedShip.city}">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">State</label>
+                  <input type="text" id="shipState" class="form-input" placeholder="Maharashtra" value="${savedShip.state}">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">ZIP Code</label>
+                  <input type="text" id="shipZip" class="form-input" placeholder="400001" value="${savedShip.zip}">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Phone</label>
+                  <input type="tel" id="shipPhone" class="form-input" placeholder="+91 98765 43210" value="${savedShip.phone}">
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1104,8 +1221,41 @@
        * Proceed to checkout
        */
       window.proceedToCheckout = function() {
+        // Validate shipping address
+        const shipName = document.getElementById('shipName')?.value.trim();
+        const shipAddress = document.getElementById('shipAddress')?.value.trim();
+        const shipCity = document.getElementById('shipCity')?.value.trim();
+        const shipState = document.getElementById('shipState')?.value.trim();
+        const shipZip = document.getElementById('shipZip')?.value.trim();
+        const shipPhone = document.getElementById('shipPhone')?.value.trim();
+
+        if (!shipName || !shipAddress || !shipCity || !shipState || !shipZip || !shipPhone) {
+          alert('Please fill in all required shipping fields.');
+          // Scroll to shipping section
+          const shippingSection = document.querySelector('.shipping-section');
+          if (shippingSection) {
+            shippingSection.scrollIntoView({ behavior: 'smooth' });
+          }
+          return;
+        }
+
+        const shippingInfo = {
+            name: shipName,
+            address: shipAddress,
+            apt: document.getElementById('shipApt')?.value.trim() || '',
+            city: shipCity,
+            state: shipState,
+            zip: shipZip,
+            phone: shipPhone
+        };
+
+        console.log('Shipping Info:', shippingInfo);
+        
+        // Save to localStorage for persistence across reloads/pages
+        localStorage.setItem('shipping_info', JSON.stringify(shippingInfo));
+
         // TODO: Implement checkout flow
-        alert('Checkout functionality coming soon! 🚀');
+        alert('Shipping address saved! Checkout functionality coming soon! 🚀');
       };
 
       /**
