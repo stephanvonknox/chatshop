@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+<!-- v2.2 Fixed SyntaxError and Cache Issues -->
 <head>
   <meta charset="UTF-8"/>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -677,9 +678,8 @@
     const mainPrice = document.getElementById('mainPrice');
     const mainMrp   = document.getElementById('mainMrp');
     const saveTag   = document.getElementById('saveTag');
-    const stockLeft = document.getElementById('stockLeft');
     const addBtn = document.getElementById('addToCart');
-    const buyNow = document.getElementById('buyNow');
+    const buyNowButton = document.getElementById('buyNow');
 
     // Initialize options
     document.querySelectorAll('.opt').forEach(opt=>{
@@ -714,16 +714,13 @@
         opt.dataset.selected='true'; opt.setAttribute('aria-pressed','true');
         
         const price = priceMap[sel], mrp = mrpMap[sel];
-        mainPrice.textContent = `₹${price.toFixed(2)}`;
-        mainMrp.textContent   = `₹${mrp.toFixed(2)}`;
-        saveTag.textContent   = `Save ${Math.round((1 - price/mrp)*100)}%`;
+        if (mainPrice) mainPrice.textContent = `₹${price.toFixed(2)}`;
+        if (mainMrp) mainMrp.textContent   = `₹${mrp.toFixed(2)}`;
+        if (saveTag) saveTag.textContent   = `Save ${Math.round((1 - price/mrp)*100)}%`;
         const _bbPrice = document.getElementById('bbPrice');
         const _bbSize  = document.getElementById('bbSize');
         if (_bbPrice) _bbPrice.textContent = `₹${price.toFixed(2)}`;
         if (_bbSize) _bbSize.textContent  = (sel==='1000'?'1kg': sel+'g');
-        
-        // Update stock display
-        if (stockLeft) stockLeft.textContent = stock;
         
         // Update button state
         if (addBtn) {
@@ -775,36 +772,49 @@
       
       console.log('🔘 Initializing cart buttons...');
       
-      // Wire Add to Cart button with alpineAPI
-      addBtn.addEventListener('click', async ()=>{
-        busy(addBtn,true); addBtn.textContent='Adding…';
+      // Wire Add to Cart button with CartAPI (preferred) or alpineAPI
+      const pdpAddBtn = document.getElementById('addToCart');
+      if (!pdpAddBtn) return;
+
+      pdpAddBtn.addEventListener('click', async ()=>{
+        busy(pdpAddBtn,true); pdpAddBtn.textContent='Adding…';
         
         try {
-          // Check if alpineAPI is available
-          if (!window.alpineAPI || !window.alpineAPI.addToCart) {
+          // Check if CartAPI or alpineAPI is available
+          if ((!window.CartAPI || !window.CartAPI.addItem) && (!window.alpineAPI || !window.alpineAPI.addToCart)) {
             throw new Error('Cart system is loading... Please try again in a moment.');
           }
           
           // Get product ID from data attribute (set by dynamic loader)
-          const productId = addBtn.dataset.productId || document.body.dataset.productId || '9';
+          const productId = pdpAddBtn.dataset.productId || document.body.dataset.productId || '9';
           const quantity = parseInt(qty.value || 1);
           
           // Get selected variant
           const selectedOpt = document.querySelector('.opt[data-selected="true"]');
           const variantSize = selectedOpt ? selectedOpt.dataset.option : '500';
           const variantName = variantSize === '1000' ? '1kg' : `${variantSize}g`;
-          const variantSku = `MORINGA-${variantSize}`; // Construct SKU based on convention
+          // Use SKU from dataset if available, otherwise fallback
+          const variantSku = (selectedOpt && selectedOpt.dataset.sku) ? selectedOpt.dataset.sku : `MORINGA-${variantSize}`;
           
           console.log('🛒 Adding to cart:', {productId, quantity, variantSku});
           
-          // Use alpineAPI to add to cart with variant options
-          await window.alpineAPI.addToCart(parseInt(productId), quantity, {
-              variant_sku: variantSku,
-              variant_name: variantName
-          });
+          if (window.CartAPI && window.CartAPI.addItem) {
+              await window.CartAPI.addItem({
+                  id: productId,
+                  quantity: quantity,
+                  variant_sku: variantSku,
+                  variant: variantName
+              });
+          } else {
+              // Fallback to alpineAPI
+              await window.alpineAPI.addToCart(parseInt(productId), quantity, {
+                  variant_sku: variantSku,
+                  variant_name: variantName
+              });
+          }
           
-          addBtn.textContent='Added!'; 
-          busy(addBtn,false);
+          pdpAddBtn.textContent='Added!'; 
+          busy(pdpAddBtn,false);
           toast(`Added ${variantName} to cart ✓`); 
           
           // Open cart drawer using the robust toggle function
@@ -821,8 +831,8 @@
           
         } catch(error) {
           console.error('❌ Add to cart error:', error);
-          addBtn.textContent='Add to Cart'; 
-          busy(addBtn,false);
+          pdpAddBtn.textContent='Add to Cart'; 
+          busy(pdpAddBtn,false);
           if (window.alpineAPI && window.alpineAPI.showNotification) {
             window.alpineAPI.showNotification(error.message || 'Failed to add to cart', 'error');
           } else {
@@ -834,31 +844,43 @@
       // Sticky buy bar removed - no sticky bar event handling
       
       // Wire Buy Now button
-      buyNow.addEventListener('click', async ()=>{
-        busy(buyNow,true); buyNow.textContent='Redirecting…';
+      const pdpBuyNowBtn = document.getElementById('buyNow');
+      if (!pdpBuyNowBtn) return;
+
+      pdpBuyNowBtn.addEventListener('click', async ()=>{
+        busy(pdpBuyNowBtn,true); pdpBuyNowBtn.textContent='Redirecting…';
         
         try {
-          // Check if alpineAPI is available
-          if (!window.alpineAPI || !window.alpineAPI.addToCart) {
+          // Check if CartAPI or alpineAPI is available
+          if ((!window.CartAPI || !window.CartAPI.addItem) && (!window.alpineAPI || !window.alpineAPI.addToCart)) {
             throw new Error('Cart system is loading... Please try again.');
           }
           
-          const productId = addBtn.dataset.productId || document.body.dataset.productId || '9';
+          const productId = pdpAddBtn.dataset.productId || document.body.dataset.productId || '9';
           const quantity = parseInt(qty.value || 1);
           
           // Get selected variant
           const selectedOpt = document.querySelector('.opt[data-selected="true"]');
           const variantSize = selectedOpt ? selectedOpt.dataset.option : '500';
           const variantName = variantSize === '1000' ? '1kg' : `${variantSize}g`;
-          const variantSku = `MORINGA-${variantSize}`;
+          const variantSku = (selectedOpt && selectedOpt.dataset.sku) ? selectedOpt.dataset.sku : `MORINGA-${variantSize}`;
           
           console.log('🛒 Buy Now - Adding to cart:', {productId, quantity, variantSku});
           
           // Add to cart first
-          await window.alpineAPI.addToCart(parseInt(productId), quantity, {
-              variant_sku: variantSku,
-              variant_name: variantName
-          });
+          if (window.CartAPI && window.CartAPI.addItem) {
+              await window.CartAPI.addItem({
+                  id: productId,
+                  quantity: quantity,
+                  variant_sku: variantSku,
+                  variant: variantName
+              });
+          } else {
+              await window.alpineAPI.addToCart(parseInt(productId), quantity, {
+                  variant_sku: variantSku,
+                  variant_name: variantName
+              });
+          }
           
           // Redirect to checkout
           await new Promise(r=>setTimeout(r,500));
@@ -866,8 +888,8 @@
           
         } catch(error) {
           console.error('❌ Buy Now error:', error);
-          buyNow.textContent='Buy Now'; 
-          busy(buyNow,false);
+          pdpBuyNowBtn.textContent='Buy Now'; 
+          busy(pdpBuyNowBtn,false);
           if (window.alpineAPI && window.alpineAPI.showNotification) {
             window.alpineAPI.showNotification(error.message || 'Failed to process', 'error');
           } else {
@@ -880,12 +902,12 @@
       console.log('✅ Cart buttons initialized successfully!');
     }
     
-    // Try to initialize immediately if Alpine is already loaded
-    if (window.alpineAPI && window.alpineAPI.addToCart) {
-      console.log('🎿 Alpine API already loaded, initializing buttons now...');
+    // Try to initialize immediately if API is already loaded
+    if ((window.alpineAPI && window.alpineAPI.addToCart) || (window.CartAPI && window.CartAPI.addItem)) {
+      console.log('🎿 API already loaded, initializing buttons now...');
       initializeCartButtons();
     } else {
-      console.log('⏳ Waiting for Alpine API to load...');
+      console.log('⏳ Waiting for API to load...');
     }
 
     // Sticky buy bar removed: no intersection observer required
@@ -911,11 +933,7 @@
 
 
 
-    // ------------ Inventory playful decrement (kept)
-    const stockEl = document.getElementById('stockLeft'); let stock = parseInt(stockEl.textContent,10)||23;
-    setInterval(()=>{ if(stock>7 && Math.random()<.35){ stock--; stockEl.textContent=stock; }}, 4200);
-
-
+    // ------------ Inventory playful decrement (removed)
 
     // ------------ Mini Cart interactions (wires Cart button to cart drawer)
     const miniCartBtn = document.getElementById('miniCartBtn');
@@ -981,18 +999,20 @@
           let retryCount = 0;
           const maxRetries = 50; // Maximum 5 seconds (50 * 100ms)
           
-          // Wait for Alpine API to be fully ready
+          // Wait for Alpine API or CartAPI to be fully ready
           const checkAndInit = function() {
-            if (window.alpineAPI && window.alpineAPI.addToCart && typeof initializeCartButtons === 'function') {
-              console.log('✅ Alpine API ready, initializing cart buttons...');
-              initializeCartButtons();
+            if ((window.alpineAPI && window.alpineAPI.addToCart) || (window.CartAPI && window.CartAPI.addItem)) {
+              if (typeof initializeCartButtons === 'function') {
+                console.log('✅ API ready, initializing cart buttons...');
+                initializeCartButtons();
+              }
             } else {
               retryCount++;
               if (retryCount >= maxRetries) {
-                console.error('❌ Alpine API initialization timeout after', maxRetries * 100, 'ms');
+                console.error('❌ API initialization timeout after', maxRetries * 100, 'ms');
                 return;
               }
-              console.log('⏳ Alpine API not ready yet, retrying...', retryCount + '/' + maxRetries);
+              console.log('⏳ API not ready yet, retrying...', retryCount + '/' + maxRetries);
               setTimeout(checkAndInit, 100);
             }
           };
@@ -1247,6 +1267,7 @@
     // ===============================
     // DYNAMIC PRODUCT LOADING
     // ===============================
+    (function() { // IIFE to prevent variable collisions
     document.addEventListener('DOMContentLoaded', async function() {
         const urlParams = new URLSearchParams(window.location.search);
         // Check for 'slug' first, then 'product'
@@ -1255,13 +1276,13 @@
         // Set default product ID for buttons (fallback)
         const defaultProductId = '9'; // Moringa Hill Honey
         document.body.dataset.productId = defaultProductId;
-        const addBtn = document.getElementById('addToCart');
-        if (addBtn) {
-            addBtn.dataset.productId = defaultProductId;
+        const loaderAddBtn = document.getElementById('addToCart');
+        if (loaderAddBtn) {
+            loaderAddBtn.dataset.productId = defaultProductId;
         }
-        const buyNowBtn = document.getElementById('buyNow');
-        if (buyNowBtn) {
-            buyNowBtn.dataset.productId = defaultProductId;
+        const loaderBuyNowBtn = document.getElementById('buyNow');
+        if (loaderBuyNowBtn) {
+            loaderBuyNowBtn.dataset.productId = defaultProductId;
         }
         
         if (!productSlug) {
@@ -1292,13 +1313,11 @@
             
             // Store product ID on page for cart buttons
             document.body.dataset.productId = product.id;
-            const addBtn = document.getElementById('addToCart');
-            if (addBtn) {
-                addBtn.dataset.productId = product.id;
+            if (loaderAddBtn) {
+                loaderAddBtn.dataset.productId = product.id;
             }
-            const buyNowBtn = document.getElementById('buyNow');
-            if (buyNowBtn) {
-                buyNowBtn.dataset.productId = product.id;
+            if (loaderBuyNowBtn) {
+                loaderBuyNowBtn.dataset.productId = product.id;
             }
             
             // Update page title
@@ -1372,6 +1391,7 @@
                         const btn = document.createElement('button');
                         btn.className = 'opt';
                         btn.dataset.option = variant.weight;
+                        if (variant.sku) btn.dataset.sku = variant.sku;
                         
                         // Set default selection
                         const isDefault = variant.is_default || index === 0;
@@ -1544,91 +1564,10 @@
         // CART INTERACTION LOGIC
         // ===============================
         
-        // Add to Cart Logic
-        const addToCartBtn = document.getElementById('addToCart');
-        if (addToCartBtn) {
-            addToCartBtn.addEventListener('click', async function() {
-                const btn = this;
-                const originalText = btn.textContent;
-                const productId = btn.dataset.productId || document.body.dataset.productId;
-                const qtyInput = document.getElementById('qty');
-                const quantity = qtyInput ? parseInt(qtyInput.value) : 1;
-                
-                // Get selected variant
-                const selectedOpt = document.querySelector('.opt[data-selected="true"]');
-                const variantWeight = selectedOpt ? selectedOpt.dataset.option : null;
-                
-                if (!productId) {
-                    console.error('No product ID found');
-                    return;
-                }
-                
-                btn.disabled = true;
-                btn.textContent = 'Adding...';
-                
-                try {
-                    await window.CartAPI.addItem({
-                        id: productId,
-                        quantity: quantity,
-                        variant: variantWeight ? `${variantWeight}g` : null
-                    });
-                    
-                    btn.textContent = 'Added!';
-                    btn.style.background = '#10b981'; // Success green
-                    
-                    setTimeout(() => {
-                        btn.textContent = originalText;
-                        btn.style.background = '';
-                        btn.disabled = false;
-                    }, 2000);
-                    
-                } catch (error) {
-                    console.error('Failed to add to cart:', error);
-                    btn.textContent = 'Error';
-                    btn.style.background = '#ef4444'; // Error red
-                    
-                    setTimeout(() => {
-                        btn.textContent = originalText;
-                        btn.style.background = '';
-                        btn.disabled = false;
-                    }, 2000);
-                }
-            });
-        }
-        
-        // Buy Now Logic
-        const buyNowBtn = document.getElementById('buyNow');
-        if (buyNowBtn) {
-            buyNowBtn.addEventListener('click', async function() {
-                const btn = this;
-                const productId = btn.dataset.productId || document.body.dataset.productId;
-                const qtyInput = document.getElementById('qty');
-                const quantity = qtyInput ? parseInt(qtyInput.value) : 1;
-                
-                if (!productId) return;
-                
-                try {
-                    await window.CartAPI.addItem({
-                        id: productId,
-                        quantity: quantity
-                    });
-                    
-                    // Open cart drawer
-                    if (window.cartDrawer) {
-                        window.cartDrawer.open();
-                    } else {
-                        // Fallback if drawer not ready
-                        const drawer = document.querySelector('.cart-drawer');
-                        if (drawer) drawer.classList.add('open');
-                        const overlay = document.querySelector('.cart-drawer-overlay');
-                        if (overlay) overlay.classList.add('active');
-                    }
-                    
-                } catch (error) {
-                    console.error('Failed to buy now:', error);
-                }
-            });
-        }
+        // Note: Cart interaction is handled by initializeCartButtons() at the top of the file.
+        // We rely on that function to handle clicks, as it properly integrates with the
+        // page state and API. The Dynamic Loader simply updates the DOM elements (dataset.productId)
+        // which initializeCartButtons() reads at click time.
         
         // Quantity Handlers
         const decBtn = document.getElementById('decQty');
@@ -1649,4 +1588,5 @@
             });
         }
     });
+    })(); // End IIFE
 </script>

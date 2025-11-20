@@ -1958,7 +1958,8 @@ def login_user():
     try:
         data = request.get_json()
         
-        # Validate required fields        if not data.get('email') or not data.get('password'):
+        # Validate required fields
+        if not data.get('email') or not data.get('password'):
             return jsonify({'error': 'Email and password are required'}), 400
         
         # Find user
