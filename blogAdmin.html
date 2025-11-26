@@ -283,6 +283,7 @@
                 <h1 class="title" id="editorTitle">New Post</h1>
                 <div class="actions">
                     <button class="btn btn-outline" onclick="showList()">Cancel</button>
+                    <button class="btn btn-secondary" id="publishBtn" title="Publish now" onclick="publishPost()" style="margin-right:8px; display:none;">Publish</button>
                     <button class="btn btn-primary" onclick="savePost()">Save Post</button>
                 </div>
             </div>
@@ -427,6 +428,9 @@
             document.getElementById('postImage').value = '';
             document.getElementById('postPublished').checked = false;
             quill.setText('');
+            // Reset publish button visibility (new posts can be published)
+            const _pubBtn = document.getElementById('publishBtn');
+            if (_pubBtn) _pubBtn.style.display = '';
         }
 
         function generateSlug() {
@@ -449,6 +453,9 @@
             document.getElementById('postExcerpt').value = post.excerpt || '';
             document.getElementById('postImage').value = post.featured_image || '';
             document.getElementById('postPublished').checked = post.is_published;
+            // Show/hide publish button depending on whether the post is already published
+            const _pubBtn = document.getElementById('publishBtn');
+            if (_pubBtn) _pubBtn.style.display = post.is_published ? 'none' : '';
             
             const delta = quill.clipboard.convert(post.content);
             quill.setContents(delta, 'silent');
@@ -509,6 +516,74 @@
             } catch (error) {
                 console.error('Error saving:', error);
                 showToast(error.message || 'Error saving post', 'error');
+            }
+        }
+
+        // Publish post immediately (create or update with is_published=true)
+        async function publishPost() {
+            const publishBtn = document.getElementById('publishBtn');
+            if (publishBtn) {
+                publishBtn.disabled = true;
+                publishBtn.textContent = 'Publishing...';
+            }
+
+            try {
+                const title = document.getElementById('postTitle').value;
+                const slug = document.getElementById('postSlug').value;
+                const excerpt = document.getElementById('postExcerpt').value;
+                const featured_image = document.getElementById('postImage').value;
+                const content = quill.root.innerHTML;
+
+                if (!title || !content) {
+                    showToast('Title and Content are required to publish', 'error');
+                    return;
+                }
+
+                const payload = {
+                    title,
+                    slug,
+                    excerpt,
+                    content,
+                    featured_image,
+                    is_published: true,
+                    author: 'Admin',
+                    tags: []
+                };
+
+                let url = '/api/admin/blog/posts';
+                let method = 'POST';
+
+                if (currentPostId) {
+                    const originalPost = posts.find(p => p.id === currentPostId);
+                    if (originalPost) {
+                        url = `/api/admin/blog/posts/${originalPost.slug}`;
+                        method = 'PUT';
+                    }
+                }
+
+                const response = await fetchAPI(url, {
+                    method: method,
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.error || 'Failed to publish');
+                }
+
+                showToast('Post published successfully!', 'success');
+                // Refresh list and switch back to list view
+                await loadPosts();
+                showList();
+
+            } catch (error) {
+                console.error('Error publishing:', error);
+                showToast(error.message || 'Error publishing post', 'error');
+            } finally {
+                if (publishBtn) {
+                    publishBtn.disabled = false;
+                    publishBtn.textContent = 'Publish';
+                }
             }
         }
 
