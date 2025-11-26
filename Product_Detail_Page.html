@@ -767,43 +767,62 @@
           
           // Get selected variant
           const selectedOpt = document.querySelector('.opt[data-selected="true"]');
-          const variantSize = selectedOpt ? selectedOpt.dataset.option : '500';
+          // Validation
+          if (!selectedOpt) {
+            throw new Error('Please select a size');
+          }
+          
+          const variantSize = selectedOpt.dataset.option;
+          const stockMap = { '250': 15, '500': 23, '1000': 0 };
+          
+          if (stockMap[variantSize] === 0) {
+            throw new Error('This size is out of stock');
+          }
+          
           const variantName = variantSize === '1000' ? '1kg' : `${variantSize}g`;
-          // Use SKU from dataset if available, otherwise fallback
-          const variantSku = (selectedOpt && selectedOpt.dataset.sku) ? selectedOpt.dataset.sku : `MORINGA-${variantSize}`;
+          const variantSku = selectedOpt.dataset.sku || `MORINGA-${variantSize}`;
           
-          console.log('🛒 Adding to cart:', {productId, quantity, variantSku});
+          console.log('🛒 Adding to cart:', {
+            productId: productId,
+            quantity: quantity,
+            variant: variantName,
+            sku: variantSku
+          });
           
+          // Add to cart (prefer CartAPI)
           if (window.CartAPI && window.CartAPI.addItem) {
-              await window.CartAPI.addItem({
-                  id: productId,
-                  quantity: quantity,
-                  variant_sku: variantSku,
-                  variant: variantName
-              });
+            await window.CartAPI.addItem({
+              id: productId,
+              quantity: quantity,
+              variant_sku: variantSku,
+              variant: variantName
+            });
+          } else if (window.alpineAPI && window.alpineAPI.addToCart) {
+            await window.alpineAPI.addToCart(parseInt(productId), quantity, {
+              variant_sku: variantSku,
+              variant_name: variantName
+            });
           } else {
-              // Fallback to alpineAPI
-              await window.alpineAPI.addToCart(parseInt(productId), quantity, {
-                  variant_sku: variantSku,
-                  variant_name: variantName
-              });
+            throw new Error('Cart system not available. Please refresh the page.');
           }
           
-          pdpAddBtn.textContent='Added!'; 
-          busy(pdpAddBtn,false);
-          toast(`Added ${variantName} to cart ✓`); 
+          // Success feedback
+          pdpAddBtn.textContent = 'Added!';
+          pdpAddBtn.style.background = '#10b981';
+          toast(`Added ${variantName} to cart ✓`);
           
-          // Open cart drawer using the robust toggle function
-          console.log('🛒 Opening cart drawer...');
-          if (typeof toggleMiniCart === 'function') {
-             setTimeout(() => toggleMiniCart(true), 300);
-          } else if (window.cartDrawer && window.cartDrawer.open) {
-            setTimeout(() => window.cartDrawer.open(), 300);
-          } else {
-             console.warn('⚠️ Cart drawer not available, trying fallback');
-             const minicart = document.getElementById('minicart');
-             if (minicart) minicart.classList.add('visible');
-          }
+          // Open cart drawer with delay
+          setTimeout(function() {
+            console.log('🛒 Opening cart drawer...');
+            toggleMiniCart(true);
+          }, 300);
+          
+          // Reset button after 2s
+          setTimeout(function() {
+            pdpAddBtn.textContent = 'Add to Cart';
+            pdpAddBtn.style.background = '';
+            busy(pdpAddBtn, false);
+          }, 2000);
           
         } catch(error) {
           console.error('❌ Add to cart error:', error);
@@ -917,20 +936,63 @@
     
     // Open cart drawer when clicking Cart button in header
     function toggleMiniCart(force){
-      console.log('🛒 Toggle cart requested', {force, drawer: !!window.cartDrawer});
+      console.log('🛒 Toggle cart requested', {
+        force: force,
+        hasDrawer: !!window.cartDrawer,
+        drawerType: window.cartDrawer ? typeof window.cartDrawer.open : 'undefined'
+      });
       
-      // Use cart drawer if available
+      // Strategy 1: Use existing drawer if ready
       if (window.cartDrawer && typeof window.cartDrawer.open === 'function') {
-        if (typeof force === 'boolean') {
-            if (force) window.cartDrawer.open();
-            else window.cartDrawer.close();
-        } else {
-            // Toggle
-            if (window.cartDrawer.isOpen) window.cartDrawer.close();
-            else window.cartDrawer.open();
+        try {
+          if (typeof force === 'boolean') {
+            force ? window.cartDrawer.open() : window.cartDrawer.close();
+          } else {
+            window.cartDrawer.isOpen ? window.cartDrawer.close() : window.cartDrawer.open();
+          }
+          return;
+        } catch (err) {
+          console.error('❌ Cart drawer error:', err);
         }
-      } else {
-        console.warn('⚠️ Cart drawer not ready');
+      }
+      
+      // Strategy 2: Wait and retry (async load tolerance)
+      if (typeof force === 'undefined' || force === true) {
+        console.log('⏳ Cart drawer not ready, scheduling retry...');
+        
+        let attempts = 0;
+        const maxAttempts = 10;
+        const retryInterval = 100; // ms
+        
+        const retryOpen = setInterval(function() {
+          attempts++;
+          
+          if (window.cartDrawer && typeof window.cartDrawer.open === 'function') {
+            clearInterval(retryOpen);
+            console.log('✅ Cart drawer ready after', attempts, 'attempts');
+            
+            try {
+              if (typeof force === 'boolean') {
+                force ? window.cartDrawer.open() : window.cartDrawer.close();
+              } else {
+                window.cartDrawer.open();
+              }
+            } catch (err) {
+              console.error('❌ Cart drawer error on retry:', err);
+            }
+            return;
+          }
+          
+          if (attempts >= maxAttempts) {
+            clearInterval(retryOpen);
+            console.warn('⚠️ Cart drawer unavailable after', maxAttempts, 'attempts');
+            
+            // Strategy 3: Fallback to cart page redirect
+            if (confirm('Cart drawer is loading. Redirect to cart page?')) {
+              window.location.href = '/cart.html';
+            }
+          }
+        }, retryInterval);
       }
     }
     
@@ -952,6 +1014,7 @@
   </script>
     <!-- Ecomom Original Honey API Integration -->
   <script src="/static/js/alpine-api.js?v=1.0.2"></script>
+    <script src="/static/js/cart-drawer.js?v=2.0.3"></script>
     <script src="/static/js/page-integrations.js"></script>
     
     <!-- Enhanced Integration Script -->
@@ -1212,15 +1275,42 @@
     </script>
     <script>
       // Ensure Cart Drawer is initialized
-      window.addEventListener('load', function() {
-        if (!window.cartDrawer && typeof CartDrawer !== 'undefined') {
-          console.log('🔧 Manually initializing CartDrawer...');
-          window.cartDrawer = new CartDrawer();
-        } else if (window.cartDrawer) {
-          console.log('✅ CartDrawer is ready');
-        } else {
-          console.error('❌ CartDrawer class not found');
-        }
+      window.addEventListener('load', function cartDrawerInit() {
+        console.log('🔍 Checking CartDrawer availability...');
+        
+        let attempts = 0;
+        const maxAttempts = 20;
+        
+        const checkDrawer = setInterval(function() {
+          attempts++;
+          
+          // Case 1: CartDrawer class exists but not instantiated
+          if (typeof CartDrawer !== 'undefined' && !window.cartDrawer) {
+            console.log('🔧 Manually initializing CartDrawer...');
+            try {
+              window.cartDrawer = new CartDrawer();
+              clearInterval(checkDrawer);
+              console.log('✅ CartDrawer initialized successfully');
+              return;
+            } catch (err) {
+              console.error('❌ Failed to initialize CartDrawer:', err);
+            }
+          }
+          
+          // Case 2: Already initialized
+          if (window.cartDrawer && typeof window.cartDrawer.open === 'function') {
+            clearInterval(checkDrawer);
+            console.log('✅ CartDrawer is ready');
+            return;
+          }
+          
+          // Case 3: Timeout
+          if (attempts >= maxAttempts) {
+            clearInterval(checkDrawer);
+            console.error('❌ CartDrawer not available after', maxAttempts, 'attempts');
+            console.warn('⚠️ Cart drawer functionality will be limited');
+          }
+        }, 200); // Check every 200ms
       });
     </script>
 

@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Alpine Gold — Promo Code Admin</title>
   <meta name="description" content="Manage promo codes and discounts for Alpine Gold honey products.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -412,7 +415,6 @@
         const isAuthenticated = await this.checkAuth();
         if (!isAuthenticated) {
           this.showError('Please log in to access the admin panel');
-          setTimeout(() => window.location.href = '/adminLogin.html', 2000);
           return;
         }
         this.loadPromoCodes();
@@ -434,9 +436,6 @@
             // Clear any stale session data
             document.cookie = 'session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
             this.showError('Session expired. Please log in again.');
-            setTimeout(() => {
-              window.location.href = '/adminLogin.html';
-            }, 2000);
             return;
           }
 
@@ -444,9 +443,6 @@
             // Clear any stale session data
             document.cookie = 'session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
             this.showError('Session expired. Please log in again.');
-            setTimeout(() => {
-              window.location.href = '/adminLogin.html';
-            }, 2000);
             return;
           }
 

@@ -226,7 +226,7 @@
         if (response.ok) {
           // Already logged in
           console.log('✅ Already authenticated, redirecting...');
-          window.location.href = '/products.html';
+          window.location.href = '/admin.html';
         } else if (response.status === 401 || response.status === 403) {
           console.log('Authentication required, staying on login page');
         } else {
@@ -270,11 +270,40 @@
         }
 
         console.log('✅ Login successful!');
-        showSuccess('Login successful! Redirecting...');
+
+        // Store auth data for alpine-api.js compatibility
+        if (data.token) {
+            localStorage.setItem('alpine_auth_token', data.token);
+        }
+        if (data.user) {
+            localStorage.setItem('alpine_user', JSON.stringify(data.user));
+        }
         
-        // Redirect to admin panel
+        // Support legacy admin dashboard check
+        sessionStorage.setItem('admin_logged_in', 'true');
+
+        showSuccess('Login successful! Redirecting...');
+
+        // Prefer returning to an action-specific URL (publish flow), then fall back to admin
         setTimeout(() => {
-          window.location.href = '/products.html';
+          try {
+            let returnUrl = localStorage.getItem('alpine_return_for_publish') || '/admin.html';
+            try { localStorage.removeItem('alpine_return_for_publish'); } catch(e){}
+
+            // Validate same-origin and .html to avoid open redirects
+            try {
+              const u = new URL(returnUrl, window.location.origin);
+              if (!(u.origin === window.location.origin && u.pathname.endsWith('.html'))) {
+                returnUrl = '/admin.html';
+              }
+            } catch (e) {
+              returnUrl = '/admin.html';
+            }
+
+            window.location.href = returnUrl;
+          } catch (e) {
+            window.location.href = '/admin.html';
+          }
         }, 1000);
 
       } catch (error) {

@@ -282,15 +282,23 @@ class AlpineAPI {
      */
     async handleGoogleSignIn() {
         try {
-            // Check if Google library loaded
+            // Check if Google library loaded — if not, handle gracefully and fall back to page login
             if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
-                throw new Error('Google Sign In library not loaded. Please refresh the page.');
+                console.warn('Google Sign-In library not available on this page');
+                // Provide a useful user hint and redirect to login flow instead of throwing
+                this.showNotification('Google Sign-In not available — opening admin login page', 'info');
+                // store return URL so user lands back on same page
+                try { localStorage.setItem('alpine_return_url', window.location.pathname + window.location.hash || ''); } catch(e){}
+                // redirect to the admin login which supports server-side auth
+                window.location.href = '/adminLogin.html' + (window.location.hash || '');
+                return;
             }
             
             // Get Client ID from page config
             const CLIENT_ID = window.GOOGLE_CLIENT_ID;
             if (!CLIENT_ID) {
-                throw new Error('Google Client ID not configured');
+                this.showNotification('Google Client ID missing. Please use email login.', 'error');
+                return;
             }
             
             console.log('🔐 Initializing Google Sign-In via OAuth popup...');
@@ -425,7 +433,7 @@ class AlpineAPI {
             await new Promise(resolve => setTimeout(resolve, 1000));
             
             // Handle redirect
-            const returnUrl = localStorage.getItem('alpine_return_url');
+            const returnUrl = localStorage.getItem('alpine_return_for_publish') || localStorage.getItem('alpine_return_url');
             
             if (returnUrl && this.isSafeRedirect(returnUrl)) {
                 console.log('↩️ Redirecting to:', returnUrl);
@@ -1290,7 +1298,9 @@ class AlpineAPI {
                     await this.login(email, password);
                     
                     // Redirect to return URL or home (validate to prevent open redirects)
-                    let returnUrl = localStorage.getItem('alpine_return_url') || '/landingPage.html';
+                    // Prefer any publish-specific return URL (set by admin pages when requiring login)
+                    let returnUrl = localStorage.getItem('alpine_return_for_publish') || localStorage.getItem('alpine_return_url') || '/landingPage.html';
+                    try { localStorage.removeItem('alpine_return_for_publish'); } catch(e){}
                     try { localStorage.removeItem('alpine_return_url'); } catch (e) { /* ignore */ }
 
                     try {
@@ -1320,6 +1330,31 @@ class AlpineAPI {
         console.log('👥 Client Management Page Initialized');
         // The page has its own inline scripts for client management
         // This function exists to prevent initialization errors
+    }
+
+    initBlogLoginPage() {
+        // Blog admin new-post page initialization
+        console.log('📝 Blog Admin Page Initialization');
+
+        // If a return URL was stored when prompting for login, restore it after authentication
+        try {
+            const returnUrl = localStorage.getItem('alpine_return_url');
+            if (returnUrl) {
+                if (this.isAuthenticated) {
+                    try { localStorage.removeItem('alpine_return_url'); } catch (e){}
+                    window.location.href = returnUrl;
+                } else {
+                    const onAuth = () => {
+                        try { localStorage.removeItem('alpine_return_url'); } catch (e){}
+                        window.removeEventListener('alpine:authenticated', onAuth);
+                        setTimeout(() => { window.location.href = returnUrl; }, 200);
+                    };
+                    window.addEventListener('alpine:authenticated', onAuth);
+                }
+            }
+        } catch (e) {
+            console.warn('initBlogLoginPage: could not handle return URL', e);
+        }
     }
     
     initCarouselAdminPage() {

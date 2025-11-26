@@ -50,11 +50,15 @@ class LoginPageIntegration {
                 
                 // Redirect to intended page
                 // Validate stored return URL to prevent open redirect vulnerabilities
-                let returnUrl = localStorage.getItem('alpine_return_url') || '/admin.html';
+                // Prefer publish-specific return URL, then general return URL
+                const publishReturn = localStorage.getItem('alpine_return_for_publish');
+                let returnUrl = publishReturn || localStorage.getItem('alpine_return_url') || '/admin.html';
+                
+                try { localStorage.removeItem('alpine_return_for_publish'); } catch (e) {}
                 try { localStorage.removeItem('alpine_return_url'); } catch (e) { /* ignore */ }
 
-                // Check if admin user and redirect to admin dashboard
-                if (this.api.currentUser && this.api.currentUser.email === 'admin@alpinegold.com') {
+                // Check if admin user and redirect to admin dashboard, BUT respect publish return
+                if (!publishReturn && this.api.currentUser && this.api.currentUser.email === 'admin@alpinegold.com') {
                     returnUrl = '/admin.html';
                 }
 

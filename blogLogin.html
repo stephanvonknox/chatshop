@@ -1773,14 +1773,47 @@
       }
 
       async function submitPost(payload, btn) {
+        // Check for authentication
+        // We check both the alpineAPI state AND the presence of a token in localStorage
+        // This prevents false-positive redirects if the API hasn't fully initialized yet
+        const hasToken = !!localStorage.getItem('alpine_auth_token');
+        const isApiAuthenticated = window.alpineAPI && window.alpineAPI.isAuthenticated;
+
+        if (!isApiAuthenticated && !hasToken) {
+            // store return so they come back after login
+            try { localStorage.setItem('alpine_return_for_publish', window.location.pathname + window.location.hash || ''); } catch(e){}
+
+            // Prefer the integrated Google sign-in flow when available
+            if (window.alpineAPI && typeof window.alpineAPI.handleGoogleSignIn === 'function' && typeof google !== 'undefined' && google && google.accounts) {
+              window.alpineAPI.showNotification('You must sign in to publish — opening sign-in dialog...', 'info');
+              window.alpineAPI.handleGoogleSignIn();
+            } else {
+              // fallback: redirect to admin login page
+              try { window.alpineAPI && window.alpineAPI.showNotification('You need to sign in to publish — redirecting to login', 'info'); } catch(e){}
+              window.location.href = '/adminLogin.html#new-post';
+            }
+
+            // Stop here — user must sign in before attempting to publish
+            return;
+        }
         try {
           btn.disabled = true;
           btn.textContent = btn.dataset.loadingText || 'Publishing...';
 
           // Admin API endpoint (requires auth) to create posts
+          const headers = { 'Content-Type': 'application/json' };
+          
+          // Add auth token if available
+          if (window.alpineAPI && window.alpineAPI.authToken) {
+            headers['Authorization'] = `Bearer ${window.alpineAPI.authToken}`;
+          } else {
+            const token = localStorage.getItem('alpine_auth_token');
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+          }
+
           const resp = await fetch('/api/admin/blog/posts', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: headers,
             credentials: 'include',
             body: JSON.stringify(payload)
           });
@@ -1788,18 +1821,57 @@
           const data = await resp.json().catch(() => ({}));
 
           if (!resp.ok) {
+            // Handle auth failures in a helpful way
+            if (resp.status === 401 || resp.status === 403) {
+              // Store return URL before redirecting
+              try { localStorage.setItem('alpine_return_for_publish', window.location.pathname + window.location.hash || ''); } catch(e){}
+
+              // let the alpineAPI handle the session cleanup if available
+              if (window.alpineAPI && typeof window.alpineAPI.handleAuthenticationError === 'function') {
+                window.alpineAPI.handleAuthenticationError();
+              }
+              throw new Error('Authentication required');
+            }
             throw new Error(data.error || `API returned ${resp.status}`);
           }
 
-          // Success
-          alert('✅ Article saved successfully');
-          // After publish/save, go to posts page and refresh
-          showPage('posts');
-          // reload the page or refresh posts table (simpler: reload)
-          setTimeout(() => location.reload(), 600);
+          // Success — show a friendly inline notification and switch to posts view
+          if (window.alpineAPI && typeof window.alpineAPI.showNotification === 'function') {
+            window.alpineAPI.showNotification('✅ Article saved successfully', 'success');
+          } else {
+            alert('✅ Article saved successfully');
+          }
+
+          // Switch to posts list in the admin UI but DO NOT navigate away from the admin panel
+          if (typeof showPage === 'function') {
+            showPage('posts');
+          }
+
+          // If there's an admin integration with a posts table, trigger a refresh without a full page reload
+          try {
+            if (window.adminBlogIntegration && typeof window.adminBlogIntegration.loadPosts === 'function') {
+              window.adminBlogIntegration.loadPosts();
+            }
+            // also notify other tabs/sessions
+            window.dispatchEvent(new CustomEvent('blogSync:post:created', { detail: data.post || {} }));
+          } catch (e) { /* ignore */ }
         } catch (err) {
           console.error('Failed to submit post:', err);
-          alert('Failed to save article: ' + (err.message || 'Unknown error'));
+          const msg = (err && err.message) ? err.message : 'Unknown error';
+          // If the error is an authentication issue, prompt sign-in (only once)
+          if (msg.toLowerCase().includes('authentication')) {
+            if (window.alpineAPI && typeof window.alpineAPI.showNotification === 'function') {
+              window.alpineAPI.showNotification('Failed to save article — please sign in again.', 'error');
+            } else {
+              alert('Failed to save article: Authentication required');
+            }
+          } else {
+            if (window.alpineAPI && typeof window.alpineAPI.showNotification === 'function') {
+              window.alpineAPI.showNotification('Failed to save article: ' + msg, 'error');
+            } else {
+              alert('Failed to save article: ' + msg);
+            }
+          }
         } finally {
           btn.disabled = false;
           // restore text
@@ -1810,6 +1882,12 @@
       document.addEventListener('DOMContentLoaded', () => {
         const saveBtn = document.getElementById('saveDraftBtn');
         const publishBtn = document.getElementById('publishBtn');
+
+        // If a more advanced admin integration is present, prefer that to avoid double handlers and unwanted navigation
+        if (window.adminBlogIntegration) {
+          console.log('Using adminBlogIntegration for publish/save actions');
+          return; // adminBlogIntegration already attaches handlers
+        }
 
         if (saveBtn) {
           saveBtn.dataset.originalText = saveBtn.textContent;
