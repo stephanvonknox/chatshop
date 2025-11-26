@@ -1777,7 +1777,8 @@
           btn.disabled = true;
           btn.textContent = btn.dataset.loadingText || 'Publishing...';
 
-          const resp = await fetch('/api/blog/posts', {
+          // Admin API endpoint (requires auth) to create posts
+          const resp = await fetch('/api/admin/blog/posts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
@@ -1817,6 +1818,7 @@
             e.preventDefault();
             const payload = getNewPostData();
             payload.status = 'draft';
+            payload.is_published = false;
             submitPost(payload, saveBtn);
           });
         }
@@ -1828,6 +1830,7 @@
             e.preventDefault();
             const payload = getNewPostData();
             payload.status = 'published';
+            payload.is_published = true;
             // ensure published_at exists for published posts
             if (!payload.published_at) payload.published_at = new Date().toISOString();
             submitPost(payload, publishBtn);
