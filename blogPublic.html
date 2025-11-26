@@ -829,6 +829,27 @@
     // Load blog posts on page load
     window.addEventListener('DOMContentLoaded', loadBlogPosts);
 
+    // Listen for blog post updates from sync manager
+    window.addEventListener('blogSync:post:created', function(event) {
+      console.log('New blog post created, reloading...', event.detail);
+      loadBlogPosts();
+    });
+
+    window.addEventListener('blogSync:post:updated', function(event) {
+      console.log('Blog post updated, reloading...', event.detail);
+      loadBlogPosts();
+    });
+
+    window.addEventListener('blogSync:post:deleted', function(event) {
+      console.log('Blog post deleted, reloading...', event.detail);
+      loadBlogPosts();
+    });
+
+    window.addEventListener('blogSync:posts:synced', function(event) {
+      console.log('Blog posts synced, reloading...', event.detail);
+      loadBlogPosts();
+    });
+
     /* ===================================================================
        ORIGINAL FUNCTIONALITY
     =================================================================== */

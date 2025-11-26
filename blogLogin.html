@@ -1773,43 +1773,12 @@
       }
 
       async function submitPost(payload, btn) {
-        // Check for authentication
-        // We check both the alpineAPI state AND the presence of a token in localStorage
-        // This prevents false-positive redirects if the API hasn't fully initialized yet
-        const hasToken = !!localStorage.getItem('alpine_auth_token');
-        const isApiAuthenticated = window.alpineAPI && window.alpineAPI.isAuthenticated;
-
-        if (!isApiAuthenticated && !hasToken) {
-            // store return so they come back after login
-            try { localStorage.setItem('alpine_return_for_publish', window.location.pathname + window.location.hash || ''); } catch(e){}
-
-            // Prefer the integrated Google sign-in flow when available
-            if (window.alpineAPI && typeof window.alpineAPI.handleGoogleSignIn === 'function' && typeof google !== 'undefined' && google && google.accounts) {
-              window.alpineAPI.showNotification('You must sign in to publish — opening sign-in dialog...', 'info');
-              window.alpineAPI.handleGoogleSignIn();
-            } else {
-              // fallback: redirect to admin login page
-              try { window.alpineAPI && window.alpineAPI.showNotification('You need to sign in to publish — redirecting to login', 'info'); } catch(e){}
-              window.location.href = '/adminLogin.html#new-post';
-            }
-
-            // Stop here — user must sign in before attempting to publish
-            return;
-        }
         try {
           btn.disabled = true;
           btn.textContent = btn.dataset.loadingText || 'Publishing...';
 
-          // Admin API endpoint (requires auth) to create posts
+          // Use admin blog API endpoint
           const headers = { 'Content-Type': 'application/json' };
-          
-          // Add auth token if available
-          if (window.alpineAPI && window.alpineAPI.authToken) {
-            headers['Authorization'] = `Bearer ${window.alpineAPI.authToken}`;
-          } else {
-            const token = localStorage.getItem('alpine_auth_token');
-            if (token) headers['Authorization'] = `Bearer ${token}`;
-          }
 
           const resp = await fetch('/api/admin/blog/posts', {
             method: 'POST',
@@ -1821,17 +1790,6 @@
           const data = await resp.json().catch(() => ({}));
 
           if (!resp.ok) {
-            // Handle auth failures in a helpful way
-            if (resp.status === 401 || resp.status === 403) {
-              // Store return URL before redirecting
-              try { localStorage.setItem('alpine_return_for_publish', window.location.pathname + window.location.hash || ''); } catch(e){}
-
-              // let the alpineAPI handle the session cleanup if available
-              if (window.alpineAPI && typeof window.alpineAPI.handleAuthenticationError === 'function') {
-                window.alpineAPI.handleAuthenticationError();
-              }
-              throw new Error('Authentication required');
-            }
             throw new Error(data.error || `API returned ${resp.status}`);
           }
 

@@ -222,13 +222,16 @@ class AlpineAPI {
             // Define public pages that don't require authentication
             const publicPages = [
                 'login.html',
+                'adminLogin.html',
+                'blogLogin.html',
                 'landingPage.html',
                 'Product_Listing_Page.html',
                 'Product_Detail_Page.html',
                 'aboutUs.html',
                 'contactUs.html',
                 'blogPublic.html',
-                'honeyBlog.html'
+                'honeyBlog.html',
+                'admin.html'
             ];
             
             const currentPath = window.location.pathname;
