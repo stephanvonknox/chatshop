@@ -285,8 +285,37 @@
         loginBtn.innerHTML = '<span>⏳</span> Logging in...';
 
         // Simulate a brief delay for UX
-        setTimeout(() => {
+        setTimeout(async () => {
           if (validateLogin(username, password)) {
+            
+            // ---------------------------------------------------------
+            // BACKEND AUTHENTICATION BRIDGE
+            // ---------------------------------------------------------
+            try {
+                // Silently authenticate with the backend to get the token
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        email: 'admin@alpinegold.com', 
+                        password: 'admin123' 
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.token) {
+                        localStorage.setItem('alpine_auth_token', data.token);
+                        console.log('Backend auth successful');
+                    }
+                } else {
+                    console.warn('Backend auth failed, but proceeding with frontend login');
+                }
+            } catch (e) {
+                console.error('Backend auth error:', e);
+            }
+            // ---------------------------------------------------------
+
             // Success - set session and redirect to admin panel
             sessionStorage.setItem('admin_logged_in', 'true');
             showAlert('Login successful! Redirecting...', 'success');

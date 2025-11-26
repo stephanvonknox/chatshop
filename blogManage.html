@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Alpine Journal Articles</title>
+  <meta name="description" content="Admin control center for every article that appears on blogPublic.html." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --honey-gold:#d4a574;
+      --honey-amber:#b8860b;
+      --forest-green:#2d5016;
+      --forest-light:#4a7c59;
+      --gray-50:#f9fafb;
+      --gray-100:#f3f4f6;
+      --gray-200:#e5e7eb;
+      --gray-500:#6b7280;
+      --gray-700:#374151;
+      --white:#ffffff;
+      --shadow:0 20px 50px rgba(45,80,22,0.12);
+      --radius-lg:22px;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+      background:var(--gray-50);
+      color:var(--gray-700);
+      min-height:100vh;
+    }
+    header {
+      background:var(--white);
+      border-bottom:1px solid var(--gray-200);
+      position:sticky;
+      top:0;
+      z-index:10;
+    }
+    .nav-bar {
+      max-width:1200px;
+      margin:0 auto;
+      padding:1rem 2rem;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:1.5rem;
+    }
+    .brand {
+      font-family:'Playfair Display',serif;
+      font-size:1.5rem;
+      color:var(--forest-green);
+      text-decoration:none;
+      font-weight:700;
+    }
+    .brand span { color:var(--honey-amber); }
+    .nav-actions { display:flex; gap:0.75rem; flex-wrap:wrap; }
+    .btn {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:0.4rem;
+      padding:0.55rem 1.1rem;
+      border-radius:999px;
+      border:1px solid transparent;
+      font-weight:600;
+      cursor:pointer;
+      text-decoration:none;
+      transition:transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn:hover { transform:translateY(-1px); }
+    .btn-primary {
+      background:linear-gradient(135deg,var(--honey-gold),var(--honey-amber));
+      color:#fff;
+      box-shadow:0 12px 24px rgba(184,134,11,0.25);
+    }
+    .btn-secondary {
+      background:#fff;
+      border-color:var(--gray-200);
+      color:var(--forest-green);
+    }
+    main { max-width:1200px; margin:0 auto; padding:2.5rem 2rem 4rem; }
+    .hero {
+      background:linear-gradient(135deg,#fff,rgba(212,165,116,0.08));
+      border-radius:var(--radius-lg);
+      padding:2rem;
+      box-shadow:var(--shadow);
+      margin-bottom:2rem;
+    }
+    .hero h1 {
+      font-family:'Playfair Display',serif;
+      color:var(--forest-green);
+      font-size:2.35rem;
+      margin-bottom:0.6rem;
+    }
+    .hero p { color:var(--gray-500); line-height:1.5; max-width:720px; }
+    .hero .hero-actions { margin-top:1.5rem; display:flex; gap:0.75rem; flex-wrap:wrap; }
+    .grid {
+      display:grid;
+      grid-template-columns:2fr 0.9fr;
+      gap:1.5rem;
+    }
+    .card {
+      background:#fff;
+      border-radius:var(--radius-lg);
+      padding:1.5rem;
+      box-shadow:var(--shadow);
+    }
+    .card-header {
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      margin-bottom:1rem;
+      gap:1rem;
+    }
+    .card-header h2 {
+      font-size:1.3rem;
+      color:var(--forest-green);
+      font-family:'Playfair Display',serif;
+    }
+    .table-scroll { overflow:auto; }
+    table {
+      width:100%;
+      border-collapse:collapse;
+      min-width:720px;
+    }
+    th, td {
+      padding:0.75rem 0.6rem;
+      border-bottom:1px solid var(--gray-100);
+      text-align:left;
+      font-size:0.95rem;
+    }
+    th { font-size:0.85rem; letter-spacing:0.04em; text-transform:uppercase; color:var(--gray-500); }
+    tbody tr:hover { background:rgba(245,245,245,0.8); }
+    .status-badge {
+      padding:0.2rem 0.65rem;
+      border-radius:999px;
+      font-size:0.78rem;
+      font-weight:600;
+      display:inline-flex;
+      align-items:center;
+      gap:0.25rem;
+    }
+    .status-published { background:rgba(16,185,129,0.12); color:#047857; }
+    .status-draft { background:rgba(251,191,36,0.18); color:#92400e; }
+    .status-deleted { background:rgba(239,68,68,0.15); color:#991b1b; }
+    .side-card + .side-card { margin-top:1.25rem; }
+    .side-card ul { list-style:none; margin-top:0.75rem; }
+    .side-card li { padding:0.45rem 0; border-bottom:1px dashed var(--gray-100); font-size:0.92rem; }
+    .highlight {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:0.75rem;
+      padding:0.85rem 1rem;
+      border-radius:16px;
+      background:rgba(212,165,116,0.12);
+      margin-top:1rem;
+      font-weight:600;
+      color:var(--forest-green);
+    }
+    @media (max-width:1024px) {
+      .grid { grid-template-columns:1fr; }
+      .hero { text-align:center; }
+      .hero p { margin:0 auto; }
+      .hero .hero-actions { justify-content:center; }
+    }
+    @media (max-width:640px) {
+      .nav-bar { flex-direction:column; }
+      .table-scroll { margin:0 -1rem; padding:0 1rem; }
+      th, td { font-size:0.85rem; }
+    }
+  </style>
+  <script src="/static/js/alpine-api.js"></script>
+</head>
+<body>
+  <header>
+    <div class="nav-bar">
+      <a class="brand" href="blogLogin.html">Alpine Admin <span>Journal</span></a>
+      <div class="nav-actions">
+        <a class="btn btn-secondary" href="blogPublic.html" target="_blank" rel="noopener">View Public Blog</a>
+        <button class="btn btn-primary" id="openEditorBtn">Open Full Editor</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Manage Articles powering blogPublic.html</h1>
+      <p>
+        Publish, edit, and audit every story that surfaces on the public Alpine Journal page. Edits made here
+        use the same API data source as <code>blogPublic.html</code>, so changes are reflected live once saved.
+      </p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" id="refreshPostsBtn">Refresh Articles</button>
+        <a class="btn btn-secondary" href="blogPublic.html#featured" target="_blank" rel="noopener">Preview Featured Slot</a>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Article Inventory</h2>
+            <small style="color:var(--gray-500);">Data source: <code>/api/admin/blog/posts</code></small>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button class="btn btn-secondary" id="newArticleBtn">+ New Article</button>
+            <button class="btn btn-secondary" id="syncBlogBtn">Sync Public Blog</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Status</th>
+                <th>Author</th>
+                <th>Tags</th>
+                <th>Views</th>
+                <th>Published</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-posts-table-body">
+              <tr>
+                <td colspan="7" style="text-align:center; padding:1.5rem; color:var(--forest-green);">Loading articles...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="highlight">
+          <span>Need deeper editing?</span>
+          <a href="blogLogin.html#new-post" class="btn btn-secondary">Open Composer</a>
+        </div>
+      </div>
+
+      <aside>
+        <div class="card side-card">
+          <h2>Live Blog Snapshot</h2>
+          <p style="color:var(--gray-500);">Top published entries currently powering the public blog.</p>
+          <ul id="manage-preview-list">
+            <li>Waiting for data...</li>
+          </ul>
+        </div>
+        <div class="card side-card">
+          <h2>Workflow Tips</h2>
+          <ul>
+            <li>Drafts remain private until marked as Published.</li>
+            <li>Featured slot pulls the newest published story.</li>
+            <li>Use "Open Composer" for long-form editing.</li>
+            <li>"Sync Public Blog" re-fetches data on blogPublic.html tabs.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="/static/js/admin-blog-integration.js?v=2.0.1"></script>
+  <script>
+    (function() {
+      const previewList = document.getElementById('manage-preview-list');
+      const refreshBtn = document.getElementById('refreshPostsBtn');
+      const syncBtn = document.getElementById('syncBlogBtn');
+      const newArticleBtn = document.getElementById('newArticleBtn');
+      const openEditorBtn = document.getElementById('openEditorBtn');
+
+      function populatePreview(posts) {
+        if (!previewList) return;
+        if (!posts || posts.length === 0) {
+          previewList.innerHTML = '<li>No published articles yet.</li>';
+          return;
+        }
+        previewList.innerHTML = posts.slice(0, 5).map(post => {
+          const badge = post.is_published ? 'status-published' : 'status-draft';
+          const status = post.is_published ? 'Published' : 'Draft';
+          const date = post.published_at || post.created_at || '';
+          return `<li>
+            <strong>${post.title || 'Untitled'}</strong><br>
+            <span class="status-badge ${badge}">${status}</span>
+            <small style="color:var(--gray-500);">${date ? new Date(date).toLocaleDateString() : 'Date TBD'}</small>
+          </li>`;
+        }).join('');
+      }
+
+      function requestSnapshot() {
+        if (!window.alpineAPI || typeof window.alpineAPI.getAdminBlogPosts !== 'function') return;
+        window.alpineAPI.getAdminBlogPosts({ page: 1, per_page: 20 })
+          .then(response => populatePreview(response.posts || []))
+          .catch(error => {
+            console.error('Snapshot failed:', error);
+            previewList.innerHTML = '<li style="color:#b91c1c;">Unable to load preview.</li>';
+          });
+      }
+
+      function bootstrapIntegration(source) {
+        if (!window.alpineAPI || !window.AdminBlogIntegration) {
+          return false;
+        }
+        if (!window.adminBlogIntegration) {
+          console.log(`Manage page: creating AdminBlogIntegration via ${source}`);
+          window.adminBlogIntegration = new AdminBlogIntegration(window.alpineAPI, window.blogSyncManager || null);
+        }
+        window.adminBlogIntegration.loadPosts();
+        requestSnapshot();
+        return true;
+      }
+
+      function waitForIntegration() {
+        const start = Date.now();
+        const interval = setInterval(() => {
+          if (bootstrapIntegration('poll')) {
+            clearInterval(interval);
+            return;
+          }
+          if (Date.now() - start > 12000) {
+            clearInterval(interval);
+            console.error('Manage page: AdminBlogIntegration failed to initialize.');
+          }
+        }, 150);
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        refreshBtn.addEventListener('click', () => {
+          if (window.adminBlogIntegration) {
+            window.adminBlogIntegration.loadPosts();
+          }
+          requestSnapshot();
+        });
+
+        syncBtn.addEventListener('click', () => {
+          requestSnapshot();
+          window.dispatchEvent(new CustomEvent('blogSync:posts:synced', { detail: { manuallyTriggered: true } }));
+        });
+
+        newArticleBtn.addEventListener('click', () => {
+          window.location.href = 'blogLogin.html#new-post';
+        });
+
+        openEditorBtn.addEventListener('click', () => {
+          window.location.href = 'blogLogin.html#posts';
+        });
+
+        // Ensure editPost/showPage on AdminBlogIntegration open the canonical editor
+        window.showPage = function(pageId) {
+          window.location.href = `blogLogin.html#${pageId}`;
+        };
+
+        if (!bootstrapIntegration('DOMContentLoaded')) {
+          waitForIntegration();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

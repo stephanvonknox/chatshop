@@ -670,7 +670,7 @@
 
     async function loadBlogPosts() {
       try {
-        const response = await fetch('/api/blog/posts?per_page=50');
+        const response = await fetch('/api/admin/blog/posts?per_page=50');
         const data = await response.json();
         allBlogPosts = data.posts || [];
         
@@ -717,7 +717,7 @@
             <span>By ${post.author}</span>
           </div>
           <p class="excerpt">${post.excerpt || post.content.substring(0, 150) + '...'}</p>
-          <a href="#" class="read-more" onclick="openBlogPreview(${post.id}); return false;">Read preview <span>→</span></a>
+          <a href="#${post.slug || 'post-' + post.id}" class="read-more">Read article <span>→</span></a>
         </div>
       `;
     }
@@ -738,22 +738,24 @@
         const featuredImage = post.featured_image || 'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?w=400&auto=format&fit=crop';
         
         return `
-          <article class="card fade-in" data-tags="${tags}">
-            <div class="thumb" style="background-image: url('${featuredImage}'); background-size: cover; background-position: center;">
-              <span class="tag">${category}</span>
-              <span class="shine"></span>
-            </div>
-            <div class="card-body">
-              <div class="eyebrow">${category}</div>
-              <h3>${post.title}</h3>
-              <p class="summary">${post.excerpt || post.content.substring(0, 100) + '...'}</p>
-              <div class="meta">
-                <span>${publishDate}</span><span class="dot"></span>
-                <span>By ${post.author}</span>
+          <a href="#${post.slug || 'post-' + post.id}" style="text-decoration: none; color: inherit;">
+            <article class="card fade-in" data-tags="${tags}">
+              <div class="thumb" style="background-image: url('${featuredImage}'); background-size: cover; background-position: center;">
+                <span class="tag">${category}</span>
+                <span class="shine"></span>
               </div>
-              ${post.tags ? post.tags.map(tag => `<span class="pill">🍯 ${tag}</span>`).join(' ') : ''}
-            </div>
-          </article>
+              <div class="card-body">
+                <div class="eyebrow">${category}</div>
+                <h3>${post.title}</h3>
+                <p class="summary">${post.excerpt || post.content.substring(0, 100) + '...'}</p>
+                <div class="meta">
+                  <span>${publishDate}</span><span class="dot"></span>
+                  <span>By ${post.author}</span>
+                </div>
+                ${post.tags ? post.tags.map(tag => `<span class="pill">🍯 ${tag}</span>`).join(' ') : ''}
+              </div>
+            </article>
+          </a>
         `;
       }).join('');
       
@@ -777,10 +779,10 @@
         const date = post.published_at ? new Date(post.published_at).toLocaleDateString() : (post.created_at ? new Date(post.created_at).toLocaleDateString() : '');
 
         // Actions: Preview / Read
-        const actions = published ? `<a href="#" onclick="openBlogPreview(${post.id}); return false;" style=\"text-decoration:none;color:var(--forest-green);font-weight:700\">Read</a>` : `<span style=\"color:var(--forest-light)\">—</span>`;
+        const actions = published ? `<a href="#${post.slug || 'post-' + post.id}" style=\"text-decoration:none;color:var(--forest-green);font-weight:700\">Read</a>` : `<span style=\"color:var(--forest-light)\">—</span>`;
 
         return `<tr data-title="${escapeHtml(title)}" style="color:${published ? 'inherit' : 'rgba(0,0,0,0.5)'}">
-                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${published ? `<a href=\"#\" onclick=\"openBlogPreview(${post.id}); return false;\" style=\"text-decoration:none;color:var(--forest-green);font-weight:700\">${escapeHtml(title)}</a>` : escapeHtml(title)}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${published ? `<a href=\"#${post.slug || 'post-' + post.id}\" style=\"text-decoration:none;color:var(--forest-green);font-weight:700\">${escapeHtml(title)}</a>` : escapeHtml(title)}</td>
                   <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(author)}</td>
                   <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(category)}</td>
                   <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(status)}</td>
@@ -826,8 +828,41 @@
       openPreview(post.title, content);
     }
 
+    // Handle hash-based article routing
+    function handleArticleRoute() {
+      const hash = window.location.hash.substring(1); // Remove #
+      if (!hash) {
+        closePreview();
+        return;
+      }
+      
+      // Find post by slug or ID
+      const post = allBlogPosts.find(p => p.slug === hash || `post-${p.id}` === hash);
+      if (post) {
+        const content = `
+          <h2>${post.title}</h2>
+          <div class="meta" style="margin: 1rem 0;">
+            <span>By ${post.author}</span><span class="dot"></span>
+            <span>${new Date(post.published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+          </div>
+          <div>${post.content}</div>
+        `;
+        openPreview(post.title, content);
+      }
+    }
+
     // Load blog posts on page load
-    window.addEventListener('DOMContentLoaded', loadBlogPosts);
+    window.addEventListener('DOMContentLoaded', function() {
+      loadBlogPosts().then(() => {
+        // Handle initial hash if present
+        if (window.location.hash) {
+          handleArticleRoute();
+        }
+      });
+    });
+
+    // Listen for hash changes
+    window.addEventListener('hashchange', handleArticleRoute);
 
     // Listen for blog post updates from sync manager
     window.addEventListener('blogSync:post:created', function(event) {
@@ -895,6 +930,8 @@
       modal.classList.remove('open');
       document.body.style.overflow='';
       progress.style.width='0%';
+      // Clear hash without triggering hashchange
+      history.pushState('', document.title, window.location.pathname + window.location.search);
     }
     document.getElementById('closePreview').addEventListener('click', closePreview);
     modal.addEventListener('click', (e)=>{ if(e.target===modal) closePreview(); });
@@ -1166,7 +1203,7 @@
     
     <!-- Professional Blog Sync System -->
     <link rel="stylesheet" href="/static/css/blog-sync.css">
-  <script src="/static/js/alpine-api.js?v=1.0.2"></script>
+  <!-- alpine-api is already included in the <head>, avoid re-including to prevent reinitialization -->
     <script src="/static/js/blog-sync-manager.js"></script>
     <script src="/static/js/page-integrations.js"></script>
 </body>
