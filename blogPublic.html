@@ -519,6 +519,39 @@
         </div>
 
         <button id="loadmore" class="loadmore" aria-label="Load more posts" style="display: none;">Load more</button>
+
+        <!-- All posts table (synchronized with admin posts '#posts') -->
+        <section id="posts" style="margin-top:2rem;">
+          <div style="background:#fff;border-radius:12px;padding:1rem;border:1px solid rgba(212,165,116,.18);box-shadow:0 12px 26px rgba(212,165,116,.08)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+              <h3 style="margin:0;font-family:'Playfair Display',serif;color:var(--forest-green)">All Articles</h3>
+              <div>
+                <input id="postsSearch" type="text" placeholder="Search articles..." style="padding:.5rem .8rem;border:1px solid rgba(212,165,116,.22);border-radius:999px;min-width:220px;margin-right:.6rem;">
+                <a class="btn btn-primary" id="newArticleBtn" href="#" style="padding:.5rem .75rem;border-radius:999px;text-decoration:none;">+ New</a>
+              </div>
+            </div>
+
+            <div style="overflow:auto;">
+              <table id="postsTable" style="width:100%;border-collapse:collapse;min-width:820px;">
+                <thead style="background:rgba(212,165,116,.06);">
+                  <tr>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Title</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Author</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Category</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Status</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Views</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Date</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="postsTableBody">
+                  <!-- rows added dynamically -->
+                  <tr><td colspan="7" style="padding:1rem;text-align:center;color:var(--forest-green)">Loading articles...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </section>
 
       <!-- SIDEBAR -->
@@ -650,7 +683,11 @@
         }
         
         // Render blog cards
-        renderBlogCards(allBlogPosts.filter(post => post.id !== featuredPost?.id && post.is_published));
+        const publicCards = allBlogPosts.filter(post => post.id !== featuredPost?.id && post.is_published);
+        renderBlogCards(publicCards);
+
+        // Render posts table (sync with admin posts list) - show published posts
+        renderPostsTable(allBlogPosts);
         
       } catch (error) {
         console.error('Failed to load blog posts:', error);
@@ -722,6 +759,56 @@
       
       // Re-observe for intersection animations
       document.querySelectorAll('.card.fade-in').forEach(el => io.observe(el));
+    }
+
+    /* Render posts table for public view — synchronized with admin '#posts' */
+    function renderPostsTable(posts) {
+      const body = document.getElementById('postsTableBody');
+      if (!body) return;
+
+      const rows = (posts || []).map(post => {
+        // Only show public posts to visitors
+        const published = !!post.is_published;
+        const title = post.title || 'Untitled';
+        const author = post.author || 'Unknown';
+        const category = (post.tags && post.tags[0]) ? post.tags[0] : '';
+        const status = published ? 'Published' : (post.is_scheduled ? 'Scheduled' : 'Draft');
+        const views = post.views || post.view_count || '-';
+        const date = post.published_at ? new Date(post.published_at).toLocaleDateString() : (post.created_at ? new Date(post.created_at).toLocaleDateString() : '');
+
+        // Actions: Preview / Read
+        const actions = published ? `<a href="#" onclick="openBlogPreview(${post.id}); return false;" style=\"text-decoration:none;color:var(--forest-green);font-weight:700\">Read</a>` : `<span style=\"color:var(--forest-light)\">—</span>`;
+
+        return `<tr data-title="${escapeHtml(title)}" style="color:${published ? 'inherit' : 'rgba(0,0,0,0.5)'}">
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${published ? `<a href=\"#\" onclick=\"openBlogPreview(${post.id}); return false;\" style=\"text-decoration:none;color:var(--forest-green);font-weight:700\">${escapeHtml(title)}</a>` : escapeHtml(title)}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(author)}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(category)}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(status)}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(String(views))}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(date)}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${actions}</td>
+                </tr>`;
+      }).join('') || '<tr><td colspan="7" style="padding:1rem;text-align:center;color:var(--forest-green)">No articles yet.</td></tr>';
+
+      body.innerHTML = rows;
+
+      // Hook up search filter for posts table
+      const postsSearch = document.getElementById('postsSearch');
+      if (postsSearch) {
+        postsSearch.addEventListener('input', (e) => {
+          const q = (e.target.value || '').trim().toLowerCase();
+          document.querySelectorAll('#postsTableBody tr').forEach(tr => {
+            const title = (tr.getAttribute('data-title') || '').toLowerCase();
+            tr.style.display = title.includes(q) ? '' : 'none';
+          });
+        });
+      }
+    }
+
+    // Small helper to avoid inserting raw HTML
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, function (m) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[m]; });
     }
 
     function openBlogPreview(postId) {
