@@ -1146,11 +1146,11 @@
 
         <!-- NEW POST PAGE -->
         <div id="new-post-page" class="page">
-          <div class="page-header">
+            <div class="page-header">
             <h2 class="page-title">New Article</h2>
             <div>
-              <button class="btn btn-secondary">Save Draft</button>
-              <button class="btn btn-primary">Publish</button>
+              <button id="saveDraftBtn" class="btn btn-secondary">Save Draft</button>
+              <button id="publishBtn" class="btn btn-primary">Publish</button>
             </div>
           </div>
 
@@ -1160,11 +1160,11 @@
                 <div class="card-body">
                   <div class="form-group">
                     <label class="form-label">Title</label>
-                    <input type="text" class="form-input" placeholder="Enter article title">
+                    <input id="newTitle" type="text" class="form-input" placeholder="Enter article title">
                   </div>
                   <div class="form-group">
                     <label class="form-label">Excerpt</label>
-                    <textarea class="form-input form-textarea" placeholder="Brief summary of the article"></textarea>
+                    <textarea id="newExcerpt" class="form-input form-textarea" placeholder="Brief summary of the article"></textarea>
                   </div>
                   <div class="form-group">
                     <label class="form-label">Content</label>
@@ -1191,7 +1191,7 @@
                           </svg>
                         </button>
                       </div>
-                      <div class="editor-content" contenteditable="true">
+                      <div id="newContent" class="editor-content" contenteditable="true">
                         <p>Start writing your article here...</p>
                       </div>
                     </div>
@@ -1208,7 +1208,7 @@
                 <div class="card-body">
                   <div class="form-group">
                     <label class="form-label">Status</label>
-                    <select class="form-input form-select">
+                    <select id="newStatus" class="form-input form-select">
                       <option>Draft</option>
                       <option>Published</option>
                       <option>Scheduled</option>
@@ -1216,7 +1216,7 @@
                   </div>
                   <div class="form-group">
                     <label class="form-label">Publish Date</label>
-                    <input type="datetime-local" class="form-input">
+                    <input id="newPublishDate" type="datetime-local" class="form-input">
                   </div>
                   <div class="form-group">
                     <label class="form-label">Featured Image</label>
@@ -1237,7 +1237,7 @@
                 <div class="card-body">
                   <div class="form-group">
                     <label class="form-label">Category</label>
-                    <select class="form-input form-select">
+                    <select id="newCategory" class="form-input form-select">
                       <option>Select category</option>
                       <option>Beekeeping</option>
                       <option>Health</option>
@@ -1248,7 +1248,7 @@
                   </div>
                   <div class="form-group">
                     <label class="form-label">Tags</label>
-                    <input type="text" class="form-input" placeholder="Add tags separated by commas">
+                    <input id="newTags" type="text" class="form-input" placeholder="Add tags separated by commas">
                   </div>
                 </div>
               </div>
@@ -1756,6 +1756,85 @@
         showPage(hash);
       }
     });
+
+    // New-post publish/save handlers
+    (function() {
+      function getNewPostData() {
+        const title = document.getElementById('newTitle').value.trim();
+        const excerpt = document.getElementById('newExcerpt').value.trim();
+        const content = document.getElementById('newContent').innerHTML.trim();
+        const status = (document.getElementById('newStatus').value || 'Draft').toLowerCase();
+        const published_at = document.getElementById('newPublishDate').value || null;
+        const category = document.getElementById('newCategory').value || null;
+        const tagsRaw = document.getElementById('newTags').value || '';
+        const tags = tagsRaw.split(',').map(t => t.trim()).filter(Boolean);
+
+        return { title, excerpt, content, status, published_at, category, tags };
+      }
+
+      async function submitPost(payload, btn) {
+        try {
+          btn.disabled = true;
+          btn.textContent = btn.dataset.loadingText || 'Publishing...';
+
+          const resp = await fetch('/api/blog/posts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(payload)
+          });
+
+          const data = await resp.json().catch(() => ({}));
+
+          if (!resp.ok) {
+            throw new Error(data.error || `API returned ${resp.status}`);
+          }
+
+          // Success
+          alert('✅ Article saved successfully');
+          // After publish/save, go to posts page and refresh
+          showPage('posts');
+          // reload the page or refresh posts table (simpler: reload)
+          setTimeout(() => location.reload(), 600);
+        } catch (err) {
+          console.error('Failed to submit post:', err);
+          alert('Failed to save article: ' + (err.message || 'Unknown error'));
+        } finally {
+          btn.disabled = false;
+          // restore text
+          btn.textContent = btn.dataset.originalText || 'Publish';
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const saveBtn = document.getElementById('saveDraftBtn');
+        const publishBtn = document.getElementById('publishBtn');
+
+        if (saveBtn) {
+          saveBtn.dataset.originalText = saveBtn.textContent;
+          saveBtn.dataset.loadingText = 'Saving...';
+          saveBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const payload = getNewPostData();
+            payload.status = 'draft';
+            submitPost(payload, saveBtn);
+          });
+        }
+
+        if (publishBtn) {
+          publishBtn.dataset.originalText = publishBtn.textContent;
+          publishBtn.dataset.loadingText = 'Publishing...';
+          publishBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const payload = getNewPostData();
+            payload.status = 'published';
+            // ensure published_at exists for published posts
+            if (!payload.published_at) payload.published_at = new Date().toISOString();
+            submitPost(payload, publishBtn);
+          });
+        }
+      });
+    })();
   </script>
     <!-- Alpine Gold Honey API Integration -->
     <script src="/static/js/alpine-api.js"></script>
