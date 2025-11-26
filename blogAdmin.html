@@ -223,10 +223,8 @@
 
     </style>
     <script>
-        // Auth Check
-        if (sessionStorage.getItem('admin_logged_in') !== 'true') {
-            window.location.href = '/superadmin.html';
-        }
+        // Auth Check - Simplified for blog admin (no auth required)
+        // Proceed directly to blog admin
     </script>
 </head>
 <body>
@@ -245,7 +243,7 @@
         <a href="#" class="nav-item" onclick="showEditor()">
             ✍️ New Post
         </a>
-        <a href="blog.html" target="_blank" class="nav-item">
+        <a href="blogPublic.html" target="_blank" class="nav-item">
             👁️ View Live Blog
         </a>
     </nav>
@@ -352,15 +350,9 @@
         // Load posts on start
         document.addEventListener('DOMContentLoaded', loadPosts);
 
-        // Helper for Authenticated Fetch
-        async function fetchWithAuth(url, options = {}) {
+        // Helper for API calls - simplified (no auth required)
+        async function fetchAPI(url, options = {}) {
             const headers = options.headers || {};
-            
-            // Add Bearer token if available (from localStorage)
-            const token = localStorage.getItem('alpine_auth_token');
-            if (token) {
-                headers['Authorization'] = `Bearer ${token}`;
-            }
             
             // Ensure JSON content type if body exists
             if (options.body && !headers['Content-Type']) {
@@ -370,7 +362,7 @@
             const config = {
                 ...options,
                 headers: headers,
-                credentials: 'include' // Important for session cookies
+                credentials: 'include' // Keep for session cookies if needed
             };
 
             return fetch(url, config);
@@ -378,7 +370,7 @@
 
         async function loadPosts() {
             try {
-                const response = await fetchWithAuth('/api/admin/blog/posts');
+                const response = await fetchAPI('/api/admin/blog/posts');
                 const data = await response.json();
                 posts = data.posts || [];
                 renderTable(posts);
@@ -500,7 +492,7 @@
                     }
                 }
 
-                const response = await fetchWithAuth(url, {
+                const response = await fetchAPI(url, {
                     method: method,
                     body: JSON.stringify(payload)
                 });
@@ -524,7 +516,7 @@
             if (!confirm('Are you sure you want to delete this post?')) return;
 
             try {
-                const response = await fetchWithAuth(`/api/admin/blog/posts/${slug}`, {
+                const response = await fetchAPI(`/api/admin/blog/posts/${slug}`, {
                     method: 'DELETE'
                 });
 
