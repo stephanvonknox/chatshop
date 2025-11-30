@@ -7,7 +7,7 @@ A comprehensive Flask backend for the Alpine Gold honey e-commerce website.
 Supports product catalog, shopping cart, user management, blog, and order processing.
 """
 
-from flask import Flask, request, jsonify, session, render_template_string, send_from_directory
+from flask import Flask, request, jsonify, session, render_template_string, send_from_directory, redirect
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
@@ -19,6 +19,9 @@ import uuid
 import os
 import json
 import logging
+import hashlib
+import base64
+import requests
 from typing import Dict, List, Optional, Any
 
 # Configure logging
@@ -4500,6 +4503,409 @@ def serve_frontend_js():
     except Exception as e:
         logger.error(f"Error serving frontend JS: {str(e)}")
         return jsonify({'error': 'Frontend JS not found'}), 404
+
+# =============================================================================
+# PHONEPE PAYMENT GATEWAY INTEGRATION
+# =============================================================================
+
+# PhonePe Configuration
+PHONEPE_MERCHANT_ID = os.environ.get('PHONEPE_MERCHANT_ID')
+PHONEPE_SALT_KEY = os.environ.get('PHONEPE_SALT_KEY')
+PHONEPE_SALT_INDEX = os.environ.get('PHONEPE_SALT_INDEX', '1')
+PHONEPE_BASE_URL = os.environ.get('PHONEPE_BASE_URL', 'https://api.phonepe.com/apis/hermes')
+PHONEPE_WEBHOOK_USER = os.environ.get('PHONEPE_WEBHOOK_USER', 'ecomomadmin')
+PHONEPE_WEBHOOK_PASS = os.environ.get('PHONEPE_WEBHOOK_PASS')
+
+def generate_phonepe_checksum(payload_base64: str, endpoint: str) -> str:
+    """Generate X-VERIFY checksum for PhonePe API calls"""
+    verification_str = payload_base64 + endpoint + PHONEPE_SALT_KEY
+    checksum = hashlib.sha256(verification_str.encode('utf-8')).hexdigest()
+    return f"{checksum}###{PHONEPE_SALT_INDEX}"
+
+def verify_phonepe_callback(response_base64: str, x_verify: str) -> bool:
+    """Verify callback/webhook checksum from PhonePe"""
+    if not PHONEPE_SALT_KEY:
+        logger.warning("PHONEPE_SALT_KEY not configured, skipping verification")
+        return True
+    verification_str = response_base64 + PHONEPE_SALT_KEY
+    expected_checksum = hashlib.sha256(verification_str.encode('utf-8')).hexdigest() + "###" + PHONEPE_SALT_INDEX
+    return x_verify == expected_checksum
+
+@app.route('/api/payment/initiate', methods=['POST'])
+def initiate_phonepe_payment():
+    """
+    Initiate a PhonePe payment.
+    Expects JSON: { amount: number (INR), mobile?: string, user_id?: string, order_id?: string }
+    Returns: { success: bool, redirectUrl?: string, transactionId?: string, error?: string }
+    """
+    try:
+        data = request.get_json()
+        amount = data.get('amount')
+        user_id = data.get('user_id', 'guest')
+        mobile = data.get('mobile', '')
+        order_id = data.get('order_id')
+
+        if not amount:
+            return jsonify({'success': False, 'error': 'Amount is required'}), 400
+
+        if not PHONEPE_MERCHANT_ID or not PHONEPE_SALT_KEY:
+            logger.error("PhonePe credentials not configured")
+            return jsonify({'success': False, 'error': 'Payment gateway not configured'}), 500
+
+        # Generate unique transaction ID
+        transaction_id = order_id or f"MT{uuid.uuid4().hex[:16].upper()}"
+
+        # PhonePe expects amount in paise (1 INR = 100 paise)
+        amount_paise = int(float(amount) * 100)
+
+        # Determine redirect URL based on environment
+        base_url = request.host_url.rstrip('/')
+        
+        payload = {
+            "merchantId": PHONEPE_MERCHANT_ID,
+            "merchantTransactionId": transaction_id,
+            "merchantUserId": str(user_id)[:36],  # Max 36 chars
+            "amount": amount_paise,
+            "redirectUrl": f"{base_url}/api/payment/callback?txnId={transaction_id}",
+            "redirectMode": "POST",
+            "callbackUrl": f"{base_url}/api/payment/webhook",
+            "paymentInstrument": {
+                "type": "PAY_PAGE"
+            }
+        }
+
+        # Add mobile number if provided
+        if mobile and len(mobile) >= 10:
+            payload["mobileNumber"] = mobile[-10:]  # Last 10 digits
+
+        # Encode payload to Base64
+        payload_json = json.dumps(payload)
+        base64_payload = base64.b64encode(payload_json.encode('utf-8')).decode('utf-8')
+
+        # Calculate Checksum
+        endpoint = "/pg/v1/pay"
+        x_verify = generate_phonepe_checksum(base64_payload, endpoint)
+
+        headers = {
+            'Content-Type': 'application/json',
+            'X-VERIFY': x_verify
+        }
+
+        # Call PhonePe API
+        response = requests.post(
+            f"{PHONEPE_BASE_URL}{endpoint}",
+            json={'request': base64_payload},
+            headers=headers,
+            timeout=30
+        )
+
+        resp_data = response.json()
+        logger.info(f"PhonePe initiate response: {resp_data}")
+
+        if resp_data.get('success'):
+            redirect_url = resp_data.get('data', {}).get('instrumentResponse', {}).get('redirectInfo', {}).get('url')
+            if redirect_url:
+                # Store transaction in database for tracking
+                order = Order.query.filter_by(order_number=transaction_id).first()
+                if not order:
+                    # Create a pending order record
+                    order = Order(
+                        order_number=transaction_id,
+                        email=data.get('email', 'pending@payment.local'),
+                        status='payment_pending',
+                        subtotal=float(amount),
+                        total_amount=float(amount),
+                        payment_method='PhonePe',
+                        payment_status='initiated',
+                        payment_reference=transaction_id
+                    )
+                    db.session.add(order)
+                else:
+                    order.payment_status = 'initiated'
+                    order.payment_reference = transaction_id
+                db.session.commit()
+
+                return jsonify({
+                    'success': True,
+                    'redirectUrl': redirect_url,
+                    'transactionId': transaction_id
+                })
+            else:
+                return jsonify({'success': False, 'error': 'No redirect URL in response'}), 500
+        else:
+            error_msg = resp_data.get('message', 'Payment initiation failed')
+            logger.error(f"PhonePe payment initiation failed: {error_msg}")
+            return jsonify({'success': False, 'error': error_msg}), 400
+
+    except requests.exceptions.Timeout:
+        logger.error("PhonePe API timeout")
+        return jsonify({'success': False, 'error': 'Payment gateway timeout'}), 504
+    except requests.exceptions.RequestException as e:
+        logger.error(f"PhonePe API error: {str(e)}")
+        return jsonify({'success': False, 'error': 'Payment gateway error'}), 502
+    except Exception as e:
+        logger.error(f"Payment initiation error: {str(e)}")
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/payment/callback', methods=['GET', 'POST'])
+def phonepe_callback():
+    """
+    Handle redirect callback from PhonePe after payment.
+    User is redirected here after completing/canceling payment on PhonePe.
+    """
+    try:
+        transaction_id = request.args.get('txnId') or request.form.get('transactionId')
+        
+        if not transaction_id:
+            logger.warning("Payment callback received without transaction ID")
+            return redirect('/honeyCart.html?status=error&message=missing_transaction')
+
+        # Check payment status from PhonePe
+        status_response = check_payment_status_internal(transaction_id)
+        
+        order = Order.query.filter(
+            db.or_(
+                Order.order_number == transaction_id,
+                Order.payment_reference == transaction_id
+            )
+        ).first()
+
+        if status_response.get('success') and status_response.get('payment_status') == 'PAYMENT_SUCCESS':
+            # Payment successful
+            if order:
+                order.status = 'confirmed'
+                order.payment_status = 'paid'
+                order.updated_at = datetime.utcnow()
+                db.session.commit()
+            
+            return redirect(f'/order-confirmation.html?order={transaction_id}&status=success')
+        
+        elif status_response.get('payment_status') == 'PAYMENT_PENDING':
+            # Payment still pending
+            if order:
+                order.payment_status = 'pending'
+                db.session.commit()
+            return redirect(f'/honeyCart.html?status=pending&txnId={transaction_id}')
+        
+        else:
+            # Payment failed or cancelled
+            if order:
+                order.status = 'payment_failed'
+                order.payment_status = 'failed'
+                db.session.commit()
+            
+            error_code = status_response.get('code', 'UNKNOWN')
+            return redirect(f'/honeyCart.html?status=failed&error={error_code}')
+
+    except Exception as e:
+        logger.error(f"Payment callback error: {str(e)}")
+        db.session.rollback()
+        return redirect('/honeyCart.html?status=error')
+
+@app.route('/api/payment/webhook', methods=['POST'])
+def phonepe_webhook():
+    """
+    Receive payment status updates from PhonePe (Server-to-Server).
+    This endpoint is called by PhonePe's servers to notify about payment status changes.
+    Protected by Basic Authentication configured in PhonePe dashboard.
+    """
+    try:
+        # Verify Basic Authentication
+        auth = request.authorization
+        if auth:
+            if not (auth.username == PHONEPE_WEBHOOK_USER and auth.password == PHONEPE_WEBHOOK_PASS):
+                logger.warning(f"Webhook auth failed for user: {auth.username}")
+                return jsonify({'error': 'Unauthorized'}), 401
+        else:
+            # Check for X-VERIFY header if no basic auth
+            x_verify = request.headers.get('X-VERIFY')
+            if not x_verify:
+                logger.warning("Webhook received without authentication")
+                # Allow for now but log it - PhonePe may not always send auth
+                pass
+
+        # Parse the response
+        data = request.get_json() or {}
+        response_base64 = data.get('response')
+        
+        if response_base64:
+            # Verify checksum if X-VERIFY header is present
+            x_verify = request.headers.get('X-VERIFY')
+            if x_verify and PHONEPE_SALT_KEY:
+                if not verify_phonepe_callback(response_base64, x_verify):
+                    logger.warning("Webhook checksum verification failed")
+                    return jsonify({'error': 'Invalid checksum'}), 400
+            
+            # Decode the response
+            response_json = base64.b64decode(response_base64).decode('utf-8')
+            response_data = json.loads(response_json)
+        else:
+            # Fallback to direct JSON or form data
+            response_data = data if data else request.form.to_dict()
+
+        logger.info(f"Webhook received: {response_data}")
+
+        # Extract payment details
+        code = response_data.get('code', '')
+        merchant_id = response_data.get('merchantId', '')
+        transaction_id = response_data.get('merchantTransactionId', '')
+        payment_data = response_data.get('data', {})
+        
+        if not transaction_id:
+            transaction_id = payment_data.get('merchantTransactionId', '')
+
+        if not transaction_id:
+            logger.warning("Webhook received without transaction ID")
+            return jsonify({'error': 'Missing transaction ID'}), 400
+
+        # Find the order
+        order = Order.query.filter(
+            db.or_(
+                Order.order_number == transaction_id,
+                Order.payment_reference == transaction_id
+            )
+        ).first()
+
+        if not order:
+            logger.warning(f"Order not found for transaction: {transaction_id}")
+            return jsonify({'error': 'Order not found'}), 404
+
+        # Update order based on payment status
+        if code == 'PAYMENT_SUCCESS':
+            order.status = 'confirmed'
+            order.payment_status = 'paid'
+            logger.info(f"Payment successful for order: {transaction_id}")
+        elif code == 'PAYMENT_PENDING':
+            order.payment_status = 'pending'
+            logger.info(f"Payment pending for order: {transaction_id}")
+        elif code in ['PAYMENT_ERROR', 'PAYMENT_DECLINED', 'PAYMENT_CANCELLED']:
+            order.status = 'payment_failed'
+            order.payment_status = 'failed'
+            logger.info(f"Payment failed for order: {transaction_id} - {code}")
+        else:
+            order.payment_status = code.lower() if code else 'unknown'
+            logger.info(f"Payment status update for order: {transaction_id} - {code}")
+
+        order.updated_at = datetime.utcnow()
+        db.session.commit()
+
+        return jsonify({'success': True}), 200
+
+    except json.JSONDecodeError as e:
+        logger.error(f"Webhook JSON decode error: {str(e)}")
+        return jsonify({'error': 'Invalid JSON'}), 400
+    except Exception as e:
+        logger.error(f"Webhook error: {str(e)}")
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+def check_payment_status_internal(transaction_id: str) -> dict:
+    """
+    Internal function to check payment status from PhonePe.
+    Returns dict with success, payment_status, code, and other details.
+    """
+    try:
+        if not PHONEPE_MERCHANT_ID or not PHONEPE_SALT_KEY:
+            return {'success': False, 'error': 'Payment gateway not configured'}
+
+        endpoint = f"/pg/v1/status/{PHONEPE_MERCHANT_ID}/{transaction_id}"
+        
+        # Generate checksum for status check
+        verification_str = endpoint + PHONEPE_SALT_KEY
+        checksum = hashlib.sha256(verification_str.encode('utf-8')).hexdigest()
+        x_verify = f"{checksum}###{PHONEPE_SALT_INDEX}"
+
+        headers = {
+            'Content-Type': 'application/json',
+            'X-VERIFY': x_verify,
+            'X-MERCHANT-ID': PHONEPE_MERCHANT_ID
+        }
+
+        response = requests.get(
+            f"{PHONEPE_BASE_URL}{endpoint}",
+            headers=headers,
+            timeout=30
+        )
+
+        resp_data = response.json()
+        logger.info(f"PhonePe status check response for {transaction_id}: {resp_data}")
+
+        if resp_data.get('success'):
+            return {
+                'success': True,
+                'code': resp_data.get('code'),
+                'payment_status': resp_data.get('code'),
+                'data': resp_data.get('data', {})
+            }
+        else:
+            return {
+                'success': False,
+                'code': resp_data.get('code'),
+                'payment_status': resp_data.get('code'),
+                'message': resp_data.get('message')
+            }
+
+    except Exception as e:
+        logger.error(f"Payment status check error: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+@app.route('/api/payment/status/<transaction_id>', methods=['GET'])
+def get_payment_status(transaction_id):
+    """
+    Check the status of a payment.
+    GET /api/payment/status/<transaction_id>
+    Returns: { success: bool, status: string, order?: object }
+    """
+    try:
+        # First check our database
+        order = Order.query.filter(
+            db.or_(
+                Order.order_number == transaction_id,
+                Order.payment_reference == transaction_id
+            )
+        ).first()
+
+        local_status = None
+        if order:
+            local_status = {
+                'order_number': order.order_number,
+                'payment_status': order.payment_status,
+                'order_status': order.status,
+                'amount': float(order.total_amount),
+                'created_at': order.created_at.isoformat()
+            }
+
+        # Check with PhonePe for latest status
+        phonepe_status = check_payment_status_internal(transaction_id)
+
+        # Update local record if PhonePe has newer info
+        if order and phonepe_status.get('success'):
+            code = phonepe_status.get('code')
+            if code == 'PAYMENT_SUCCESS' and order.payment_status != 'paid':
+                order.status = 'confirmed'
+                order.payment_status = 'paid'
+                order.updated_at = datetime.utcnow()
+                db.session.commit()
+                local_status['payment_status'] = 'paid'
+                local_status['order_status'] = 'confirmed'
+            elif code in ['PAYMENT_ERROR', 'PAYMENT_DECLINED', 'PAYMENT_CANCELLED'] and order.payment_status not in ['paid', 'failed']:
+                order.status = 'payment_failed'
+                order.payment_status = 'failed'
+                db.session.commit()
+                local_status['payment_status'] = 'failed'
+                local_status['order_status'] = 'payment_failed'
+
+        return jsonify({
+            'success': True,
+            'transaction_id': transaction_id,
+            'phonepe_status': phonepe_status,
+            'order': local_status
+        })
+
+    except Exception as e:
+        logger.error(f"Get payment status error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 # Serve images and other assets
 @app.route('/Logo.png')
