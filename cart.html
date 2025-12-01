@@ -25,11 +25,11 @@
   </script>
 
   <!-- Alpine API -->
-  <script src="/static/js/alpine-api.js"></script>
-  <link rel="stylesheet" href="/static/css/integration-styles.css">
+  <script src="/static/js/alpine-api.js?v=2.0.2"></script>
+  <link rel="stylesheet" href="/static/css/integration-styles.css?v=2.0.2">
 
   <!-- Cart API -->
-  <script src="/static/js/cart-api.js?v=2.0.1"></script>
+  <script src="/static/js/cart-api.js?v=2.0.2"></script>
 
   <!-- Authentication Guard - Executes immediately before page renders -->
   <script>
@@ -1220,7 +1220,7 @@
       /**
        * Proceed to checkout
        */
-      window.proceedToCheckout = function() {
+      window.proceedToCheckout = async function() {
         // Validate shipping address
         const shipName = document.getElementById('shipName')?.value.trim();
         const shipAddress = document.getElementById('shipAddress')?.value.trim();
@@ -1239,6 +1239,13 @@
           return;
         }
 
+        // Validate phone number (10 digits)
+        const phoneDigits = shipPhone.replace(/\D/g, '');
+        if (phoneDigits.length < 10) {
+          alert('Please enter a valid 10-digit phone number.');
+          return;
+        }
+
         const shippingInfo = {
             name: shipName,
             address: shipAddress,
@@ -1254,8 +1261,89 @@
         // Save to localStorage for persistence across reloads/pages
         localStorage.setItem('shipping_info', JSON.stringify(shippingInfo));
 
-        // TODO: Implement checkout flow
-        alert('Shipping address saved! Checkout functionality coming soon! 🚀');
+        // Get cart data
+        const cartData = JSON.parse(localStorage.getItem('alpine_cart') || '[]');
+        if (!cartData || cartData.length === 0) {
+          alert('Your cart is empty!');
+          return;
+        }
+
+        // Calculate total
+        const subtotal = cartData.reduce((sum, item) => sum + (parseFloat(item.price) * parseInt(item.quantity)), 0);
+        
+        // Apply promo discount if any
+        let promoDiscount = 0;
+        if (window.appliedPromo && window.appliedPromo.discount_amount) {
+          promoDiscount = window.appliedPromo.discount_amount;
+        }
+        
+        const total = Math.max(0, subtotal - promoDiscount);
+
+        if (total <= 0) {
+          alert('Invalid cart total.');
+          return;
+        }
+
+        // Get checkout button and show loading state
+        const checkoutBtn = document.querySelector('.checkout-btn');
+        if (checkoutBtn) {
+          checkoutBtn.disabled = true;
+          checkoutBtn.innerHTML = '<span style="display:inline-block;animation:spin 1s linear infinite">⏳</span> Processing...';
+        }
+
+        try {
+          // Get user info if logged in
+          const user = JSON.parse(localStorage.getItem('alpine_user') || '{}');
+          const userId = user.id || user.email || 'guest_' + Date.now();
+
+          // Call payment initiation API
+          const response = await fetch('/api/payment/initiate', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              amount: total,
+              mobile: phoneDigits.slice(-10),  // Last 10 digits
+              user_id: userId,
+              email: user.email || '',
+              order_details: {
+                items: cartData,
+                shipping: shippingInfo,
+                subtotal: subtotal,
+                discount: promoDiscount,
+                promo_code: window.appliedPromo?.code || null,
+                total: total
+              }
+            })
+          });
+
+          const data = await response.json();
+
+          if (data.success && data.redirectUrl) {
+            // Store transaction ID for verification later
+            localStorage.setItem('pending_transaction_id', data.transactionId);
+            localStorage.setItem('pending_order_amount', total.toString());
+            
+            // Show success message
+            alert('Redirecting to PhonePe for payment...');
+            
+            // Redirect to PhonePe payment page
+            window.location.href = data.redirectUrl;
+          } else {
+            throw new Error(data.error || 'Payment initiation failed');
+          }
+
+        } catch (error) {
+          console.error('Checkout error:', error);
+          alert('Payment failed: ' + (error.message || 'Please try again.'));
+          
+          // Re-enable button
+          if (checkoutBtn) {
+            checkoutBtn.disabled = false;
+            checkoutBtn.innerHTML = '🔒 Secure Checkout';
+          }
+        }
       };
 
       /**
@@ -1387,6 +1475,43 @@
           applyPromoCode();
         }
       });
+
+      /**
+       * Handle payment callback status from URL parameters
+       */
+      (function handlePaymentCallback() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const status = urlParams.get('status');
+        const txnId = urlParams.get('txnId');
+        const error = urlParams.get('error');
+
+        if (status === 'success') {
+          // Payment successful - clear cart and show success
+          localStorage.removeItem('alpine_cart');
+          localStorage.removeItem('pending_transaction_id');
+          localStorage.removeItem('pending_order_amount');
+          
+          alert('🎉 Payment successful! Your order has been placed.\n\nThank you for shopping with Ecomom!');
+          
+          // Redirect to order confirmation or home
+          window.location.href = '/order-confirmation.html?order=' + (txnId || '');
+          
+        } else if (status === 'failed') {
+          alert('❌ Payment failed.\n\nError: ' + (error || 'Unknown error') + '\n\nPlease try again.');
+          // Clean URL
+          window.history.replaceState({}, document.title, window.location.pathname);
+          
+        } else if (status === 'pending') {
+          alert('⏳ Payment is being processed.\n\nWe will notify you once it is confirmed.');
+          // Clean URL
+          window.history.replaceState({}, document.title, window.location.pathname);
+          
+        } else if (status === 'error') {
+          alert('⚠️ An error occurred during payment.\n\nPlease try again or contact support.');
+          // Clean URL
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      })();
 
     })();
   </script>

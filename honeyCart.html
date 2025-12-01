@@ -472,21 +472,88 @@
     /* =========================
        CHECKOUT
        ========================= */
-    function proceedToCheckout(){
+    async function proceedToCheckout(){
       const btn = $('#checkoutBtn');
       if(!btn) return;
-      btn.disabled = true;
-      const original = btn.innerHTML;
-      btn.innerHTML = '⏳ Processing…';
+      
+      // Get cart data
+      const cartData = JSON.parse(localStorage.getItem('alpine_cart') || '[]');
+      if (!cartData || cartData.length === 0) {
+        showToast('Your cart is empty!', 'error');
+        return;
+      }
 
-      setTimeout(()=>{
-        showToast('Redirecting to secure checkout…');
-        setTimeout(()=>{
-          alert('Redirecting to secure checkout! 🔒\n\nThank you for choosing Alpine Gold!');
-          btn.disabled = false;
-          btn.innerHTML = original;
-        }, 900);
-      }, 1200);
+      // Calculate total
+      const subtotal = cartData.reduce((sum, item) => sum + (parseFloat(item.price) * parseInt(item.quantity)), 0);
+      
+      // Apply promo discount if any
+      let promoDiscount = 0;
+      if (window.appliedPromo && window.appliedPromo.rate) {
+        promoDiscount = subtotal * window.appliedPromo.rate;
+      }
+      
+      const total = Math.max(0, subtotal - promoDiscount);
+
+      if (total <= 0) {
+        showToast('Invalid cart total', 'error');
+        return;
+      }
+
+      // Disable button and show loading
+      btn.disabled = true;
+      btn.innerHTML = '⏳ Processing...';
+
+      try {
+        // Get user info if logged in
+        const user = JSON.parse(localStorage.getItem('alpine_user') || '{}');
+        const userId = user.id || user.email || 'guest_' + Date.now();
+
+        // Call payment initiation API
+        const response = await fetch('/api/payment/initiate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            amount: total,
+            user_id: userId,
+            email: user.email || '',
+            order_details: {
+              items: cartData,
+              subtotal: subtotal,
+              discount: promoDiscount,
+              promo_code: window.appliedPromo?.code || null,
+              total: total
+            }
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.success && data.redirectUrl) {
+          // Store transaction ID for verification later
+          localStorage.setItem('pending_transaction_id', data.transactionId);
+          localStorage.setItem('pending_order_amount', total.toString());
+          
+          // Show success message
+          showToast('Redirecting to payment...', 'success');
+          
+          // Redirect to PhonePe payment page
+          setTimeout(() => {
+            window.location.href = data.redirectUrl;
+          }, 500);
+        } else {
+          throw new Error(data.error || 'Payment initiation failed');
+        }
+
+      } catch (error) {
+        console.error('Checkout error:', error);
+        showToast(error.message || 'Payment failed. Please try again.', 'error');
+        
+        // Re-enable button
+        btn.disabled = false;
+        btn.innerHTML = '🔒 Secure Checkout';
+      }
     }
     
     function applyPromo(){
@@ -998,6 +1065,42 @@
 
         document.addEventListener('DOMContentLoaded', async function(){
           console.log('DOMContentLoaded - initializing cart...');
+          
+          // Handle payment callback status from URL parameters
+          const urlParams = new URLSearchParams(window.location.search);
+          const status = urlParams.get('status');
+          const txnId = urlParams.get('txnId');
+          const error = urlParams.get('error');
+
+          if (status === 'success') {
+            // Payment successful - clear cart and show success
+            localStorage.removeItem('alpine_cart');
+            localStorage.removeItem('pending_transaction_id');
+            localStorage.removeItem('pending_order_amount');
+            
+            showToast('🎉 Payment successful! Your order has been placed.', 'success');
+            
+            // Redirect to order confirmation or home
+            setTimeout(() => {
+              window.location.href = '/order-confirmation.html?order=' + (txnId || '');
+            }, 2000);
+            return;
+            
+          } else if (status === 'failed') {
+            showToast('❌ Payment failed: ' + (error || 'Unknown error'), 'error');
+            // Clean URL
+            window.history.replaceState({}, document.title, window.location.pathname);
+            
+          } else if (status === 'pending') {
+            showToast('⏳ Payment is being processed. We will notify you.', 'success');
+            // Clean URL
+            window.history.replaceState({}, document.title, window.location.pathname);
+            
+          } else if (status === 'error') {
+            showToast('⚠️ An error occurred during payment.', 'error');
+            // Clean URL
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
           
           // Ensure DOM is really ready - wait a tick
           await new Promise(resolve => setTimeout(resolve, 50));

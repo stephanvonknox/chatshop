@@ -490,9 +490,97 @@ class CartPageIntegration {
         }
     }
     
-    proceedToCheckout() {
-        // In a real app, redirect to checkout page
-        this.api.showNotification('Checkout functionality coming soon!', 'info');
+    async proceedToCheckout() {
+        // Get cart data
+        const cartData = JSON.parse(localStorage.getItem('alpine_cart') || '[]');
+        if (!cartData || cartData.length === 0) {
+            this.api.showNotification('Your cart is empty!', 'error');
+            return;
+        }
+
+        // Get shipping info if saved
+        const shippingInfo = JSON.parse(localStorage.getItem('shipping_info') || '{}');
+        
+        // Validate shipping address if on cart page
+        const shipName = document.getElementById('shipName')?.value?.trim();
+        const shipPhone = document.getElementById('shipPhone')?.value?.trim();
+        
+        if (document.getElementById('shipName') && (!shipName || !shipPhone)) {
+            this.api.showNotification('Please fill in shipping address fields', 'error');
+            const shippingSection = document.querySelector('.shipping-section');
+            if (shippingSection) {
+                shippingSection.scrollIntoView({ behavior: 'smooth' });
+            }
+            return;
+        }
+
+        // Calculate total
+        const subtotal = cartData.reduce((sum, item) => sum + (parseFloat(item.price) * parseInt(item.quantity)), 0);
+        
+        // Apply promo discount if any
+        let promoDiscount = 0;
+        if (window.appliedPromo && window.appliedPromo.discount_amount) {
+            promoDiscount = window.appliedPromo.discount_amount;
+        }
+        
+        const total = Math.max(0, subtotal - promoDiscount);
+
+        if (total <= 0) {
+            this.api.showNotification('Invalid cart total', 'error');
+            return;
+        }
+
+        // Show loading
+        this.api.showNotification('Initiating payment...', 'info');
+
+        try {
+            // Get user info if logged in
+            const user = JSON.parse(localStorage.getItem('alpine_user') || '{}');
+            const userId = user.id || user.email || 'guest_' + Date.now();
+            const phoneDigits = (shipPhone || shippingInfo.phone || '').replace(/\D/g, '');
+
+            // Call payment initiation API
+            const response = await fetch('/api/payment/initiate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    amount: total,
+                    mobile: phoneDigits.slice(-10),
+                    user_id: userId,
+                    email: user.email || '',
+                    order_details: {
+                        items: cartData,
+                        shipping: shippingInfo,
+                        subtotal: subtotal,
+                        discount: promoDiscount,
+                        promo_code: window.appliedPromo?.code || null,
+                        total: total
+                    }
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success && data.redirectUrl) {
+                // Store transaction ID for verification later
+                localStorage.setItem('pending_transaction_id', data.transactionId);
+                localStorage.setItem('pending_order_amount', total.toString());
+                
+                // Redirect to PhonePe payment page
+                this.api.showNotification('Redirecting to payment...', 'success');
+                setTimeout(() => {
+                    window.location.href = data.redirectUrl;
+                }, 500);
+            } else {
+                throw new Error(data.error || 'Payment initiation failed');
+            }
+
+        } catch (error) {
+            console.error('Checkout error:', error);
+            this.api.showNotification(error.message || 'Payment failed. Please try again.', 'error');
+        }
     }
     
     setupEventListeners() {
