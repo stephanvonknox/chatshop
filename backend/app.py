@@ -23,6 +23,10 @@ import hashlib
 import base64
 import requests
 from typing import Dict, List, Optional, Any
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -4552,6 +4556,9 @@ def initiate_phonepe_payment():
             logger.error("PhonePe credentials not configured")
             return jsonify({'success': False, 'error': 'Payment gateway not configured'}), 500
 
+        # Log configuration for debugging
+        logger.info(f"PhonePe Config - Merchant ID: {PHONEPE_MERCHANT_ID}, Base URL: {PHONEPE_BASE_URL}")
+
         # Generate unique transaction ID
         transaction_id = order_id or f"MT{uuid.uuid4().hex[:16].upper()}"
 
@@ -4585,6 +4592,8 @@ def initiate_phonepe_payment():
         # Calculate Checksum
         endpoint = "/pg/v1/pay"
         x_verify = generate_phonepe_checksum(base64_payload, endpoint)
+
+        logger.info(f"PhonePe Request - Transaction: {transaction_id}, Amount: {amount_paise} paise, URL: {PHONEPE_BASE_URL}{endpoint}")
 
         headers = {
             'Content-Type': 'application/json',
