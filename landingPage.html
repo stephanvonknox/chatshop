@@ -1039,7 +1039,7 @@
         <div class="welcome-modal">
             <div class="modal-logo">🍃</div>
             <h2>Ecomom Original Honey</h2>
-            <p>Supported by 50 tribal community families from the pristine wilderness of westrern ghats since 2017, in bringing pure honey from the hill to your homes.</p>
+            <p>Supported by 50 tribal community families from the pristine wilderness of western ghats since 2017, in bringing pure honey from the hill to your homes.</p>
             <button class="modal-btn" onclick="closeWelcomeModal()">Continue to Site</button>
         </div>
     </div>
@@ -1178,6 +1178,30 @@
                 <!-- Elfsight Google Reviews Widget -->
                 <div style="max-width: 1200px; margin: 0 auto; padding: 2rem 0;">
                     <div class="elfsight-app-b433225e-8776-411b-bb8b-ae75af6dfc0c" data-elfsight-app-lazy></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Our Products Section (Dynamic) -->
+        <section class="thumbnails-section" style="padding: 3rem 0; background: var(--forest-green);">
+            <div class="container">
+                <div class="section-header fade-in" style="margin-bottom: 2rem;">
+                    <h2 style="color: var(--cream);">Our Products</h2>
+                    <p style="color: var(--cream); opacity: 0.9;">Pure goodness from the forest</p>
+                </div>
+                <div id="dynamic-products-grid" class="thumbnails-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; max-width: 700px; margin: 0 auto;">
+                    <!-- Raw Jamun Hill Honey -->
+                    <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                        <img src="/uploads/product_20251118_165653_H06.png" alt="Raw Jamun Hill Honey" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+                        <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Jamun Hill Honey</h3>
+                        <a href="Product_Detail_Page.html?product=raw-jamun-hill-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
+                    </div>
+                    <!-- Raw Small Bee Honey -->
+                    <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                        <img src="/uploads/product_20251118_170348_H05.png" alt="Raw Small Bee Honey" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+                        <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Small Bee Honey</h3>
+                        <a href="Product_Detail_Page.html?product=raw-small-bee-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
+                    </div>
                 </div>
             </div>
         </section>
@@ -2018,8 +2042,11 @@
                 }
                 const products = await response.json();
 
+                // Handle API response structure (object with products array vs direct array)
+                const productList = Array.isArray(products) ? products : (products.products || []);
+
                 // Filter active products and take first 4
-                const activeProducts = products.filter(p => p.is_active).slice(0, 4);
+                const activeProducts = productList.filter(p => p.is_active).slice(0, 4);
 
                 const grid = document.getElementById('products-grid');
                 if (!grid) return;

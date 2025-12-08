@@ -956,9 +956,9 @@ class AlpineAPI {
             case 'Product_Listing_Page.html':
                 this.initProductListingPage();
                 break;
-            case 'Product_Detail_Page.html':
-                this.initProductDetailPage();
-                break;
+            // case 'Product_Detail_Page.html':
+            //     this.initProductDetailPage();
+            //     break;
             case 'honeyBlog.html':
                 this.initBlogPage();
                 break;
