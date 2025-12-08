@@ -1338,7 +1338,14 @@
 
         } catch (error) {
           console.error('Checkout error:', error);
-          alert('Payment failed: ' + (error.message || 'Please try again.'));
+          
+          // Show user-friendly error message
+          const errorMsg = error.message || 'Please try again.';
+          if (errorMsg.includes('Payment initiation failed') || errorMsg.includes('gateway')) {
+            alert('Our payment system is currently being activated. Please try again in a few hours or contact support at support@ecomom.in');
+          } else {
+            alert('Payment failed: ' + errorMsg);
+          }
           
           // Re-enable button
           if (checkoutBtn) {
