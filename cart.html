@@ -1261,15 +1261,17 @@
         // Save to localStorage for persistence across reloads/pages
         localStorage.setItem('shipping_info', JSON.stringify(shippingInfo));
 
-        // Get cart data
-        const cartData = JSON.parse(localStorage.getItem('alpine_cart') || '[]');
-        if (!cartData || cartData.length === 0) {
+        // Validate cart has items
+        if (!cart || !cart.items || cart.items.length === 0) {
           alert('Your cart is empty!');
           return;
         }
 
+        // Get cart items
+        const cartData = cart.items;
+
         // Calculate total
-        const subtotal = cartData.reduce((sum, item) => sum + (parseFloat(item.price) * parseInt(item.quantity)), 0);
+        const subtotal = cart.subtotal || cartData.reduce((sum, item) => sum + (parseFloat(item.price) * parseInt(item.quantity)), 0);
         
         // Apply promo discount if any
         let promoDiscount = 0;
