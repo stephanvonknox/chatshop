@@ -1341,10 +1341,13 @@
           
           // Show user-friendly error message
           const errorMsg = error.message || 'Please try again.';
-          if (errorMsg.includes('Payment initiation failed') || errorMsg.includes('gateway')) {
-            alert('Our payment system is currently being activated. Please try again in a few hours or contact support at support@ecomom.in');
+          
+          if (errorMsg.includes('activated') || errorMsg.includes('activation') || errorMsg.includes('24-48 hours')) {
+            alert('🔄 Payment Gateway Activation Pending\n\n' + errorMsg);
+          } else if (errorMsg.includes('Payment initiation failed') || errorMsg.includes('gateway')) {
+            alert('⚠️ Payment System Notice\n\nOur payment system is currently being activated by PhonePe. This usually takes 24-48 hours.\n\nPlease check back soon or contact us at support@ecomom.in for updates.\n\nThank you for your patience!');
           } else {
-            alert('Payment failed: ' + errorMsg);
+            alert('❌ Payment Error\n\n' + errorMsg + '\n\nIf the problem persists, please contact support@ecomom.in');
           }
           
           // Re-enable button

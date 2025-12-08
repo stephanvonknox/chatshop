@@ -4644,7 +4644,14 @@ def initiate_phonepe_payment():
         else:
             error_msg = resp_data.get('message', 'Payment initiation failed')
             logger.error(f"PhonePe payment initiation failed: {error_msg}")
-            return jsonify({'success': False, 'error': error_msg}), 400
+            
+            # Provide better error message for API activation pending
+            if 'Api Mapping Not Found' in error_msg or 'not found' in error_msg.lower():
+                user_msg = 'Our payment gateway is currently being activated by PhonePe. This usually takes 24-48 hours. Please check back soon or contact us at support@ecomom.in for updates.'
+            else:
+                user_msg = error_msg
+            
+            return jsonify({'success': False, 'error': user_msg}), 503  # Service Unavailable
 
     except requests.exceptions.Timeout:
         logger.error("PhonePe API timeout")
