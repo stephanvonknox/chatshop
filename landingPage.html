@@ -1191,19 +1191,12 @@
                     <h2 style="color: var(--cream);">Our Products</h2>
                     <p style="color: var(--cream); opacity: 0.9;">Pure goodness from the forest</p>
                 </div>
-                <div id="dynamic-products-grid" class="thumbnails-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; max-width: 700px; margin: 0 auto;">
-                    <!-- Raw Jamun Hill Honey -->
-                    <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
-                        <img src="/uploads/product_20251118_165653_H06.png" alt="Raw Jamun Hill Honey" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
-                        <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Jamun Hill Honey</h3>
-                        <a href="Product_Detail_Page.html?product=raw-jamun-hill-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
-                    </div>
-                    <!-- Raw Small Bee Honey -->
-                    <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
-                        <img src="/uploads/product_20251118_170348_H05.png" alt="Raw Small Bee Honey" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
-                        <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Small Bee Honey</h3>
-                        <a href="Product_Detail_Page.html?product=raw-small-bee-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
-                    </div>
+                <div id="dynamic-products-grid" class="thumbnails-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; max-width: 1050px; margin: 0 auto;">
+                    <!-- Products will be loaded dynamically from API -->
+                </div>
+                <!-- More Products Button -->
+                <div style="text-align: center; margin-top: 2rem;">
+                    <a href="https://ecomom.in/Product_Listing_Page.html" style="display: inline-block; padding: 1rem 2.5rem; background: rgba(255,255,255,0.2); color: var(--cream); text-decoration: none; border-radius: 30px; backdrop-filter: blur(10px); border: 2px solid rgba(255,255,255,0.4); font-weight: 600; font-size: 1rem; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.2);" onmouseover="this.style.background='rgba(255,255,255,0.3)'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(0,0,0,0.3)';" onmouseout="this.style.background='rgba(255,255,255,0.2)'; this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(0,0,0,0.2)';">Click Here for More Products</a>
                 </div>
             </div>
         </section>
@@ -1388,7 +1381,7 @@
                     </div>
                     <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
                         <img src="https://img.youtube.com/vi/wrE83-OSUVc/hqdefault.jpg" alt="YouTube Video" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
-                        <a href="https://youtu.be/wrE83-OSUVc" target="_blank" rel="noopener" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Click here</a>
+                        <a href="https://fb.watch/igFiymQ_Vh/?mibextid=2Rb1fB" target="_blank" rel="noopener" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Click here</a>
                     </div>
                     <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
                         <img src="person.jpg" alt="New Indian Express Article" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
@@ -2125,6 +2118,108 @@
 
         // Load products when page loads
         document.addEventListener('DOMContentLoaded', loadProducts);
+    </script>
+
+    <!-- Dynamic Thumbnail Products Loading Script -->
+    <script>
+        // Function to fetch and render thumbnail products (Our Products section)
+        async function loadThumbnailProducts() {
+            console.log('Loading thumbnail products...');
+            try {
+                const grid = document.getElementById('dynamic-products-grid');
+                console.log('Grid element found:', !!grid);
+                if (!grid) {
+                    console.error('Grid element not found!');
+                    return;
+                }
+
+                const timestamp = Date.now();
+                console.log('Fetching from API...');
+                const response = await fetch(`/api/products?_t=${timestamp}`);
+                console.log('API response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error('Failed to fetch products');
+                }
+                const data = await response.json();
+                console.log('API data received:', data);
+
+                // Handle API response structure
+                const productList = Array.isArray(data) ? data : (data.products || []);
+                console.log('Total products:', productList.length);
+
+                // Filter active products with valid images, then take first 3 for thumbnails
+                const activeProductsWithImages = productList.filter(p => 
+                    p.is_active && 
+                    p.image_url && 
+                    p.image_url !== '' && 
+                    p.image_url !== 'None' && 
+                    p.image_url !== null
+                ).slice(0, 3);
+
+                console.log('Products with images:', activeProductsWithImages.length);
+                console.log('Products to display:', activeProductsWithImages.map(p => p.name));
+
+                // Clear existing content
+                grid.innerHTML = '';
+
+                // Render thumbnail products
+                activeProductsWithImages.forEach(product => {
+                    console.log('Rendering product:', product.name);
+                    const thumbnailItem = document.createElement('div');
+                    thumbnailItem.className = 'thumbnail-item';
+                    thumbnailItem.style.cssText = 'background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center; opacity: 1; visibility: visible; display: block;';
+
+                    // Get product image URL
+                    const imageUrl = product.image_url || '/uploads/default-honey.png';
+                    
+                    // Create product link using slug
+                    const productLink = `Product_Detail_Page.html?product=${product.slug}`;
+
+                    thumbnailItem.innerHTML = `
+                        <img src="${imageUrl}" alt="${product.name}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px; display: block;" onerror="this.src='/uploads/default-honey.png'">
+                        <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem; display: block; opacity: 1;">${product.name}</h3>
+                        <a href="${productLink}" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
+                    `;
+
+                    grid.appendChild(thumbnailItem);
+                    
+                    // Trigger fade-in animation after a brief delay
+                    setTimeout(() => {
+                        thumbnailItem.classList.add('fade-in');
+                    }, 50);
+                });
+
+                console.log('Products rendered successfully!');
+
+            } catch (error) {
+                console.error('Error loading thumbnail products:', error);
+                // Fallback to static content if API fails
+                const grid = document.getElementById('dynamic-products-grid');
+                if (grid) {
+                    grid.innerHTML = `
+                        <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                            <img src="/uploads/product_20251118_165653_H06.png" alt="Raw Jamun Hill Honey" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+                            <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Jamun Hill Honey</h3>
+                            <a href="Product_Detail_Page.html?product=raw-jamun-hill-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
+                        </div>
+                        <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                            <img src="/uploads/product_20251118_170348_H05.png" alt="Raw Small Bee Honey" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+                            <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Small Bee Honey</h3>
+                            <a href="Product_Detail_Page.html?product=raw-small-bee-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
+                        </div>
+                        <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                            <img src="/uploads/product_20251118_163619_H07.png" alt="Raw Herbal Hill Honey" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+                            <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Herbal Hill Honey</h3>
+                            <a href="Product_Detail_Page.html?product=raw-herbal-hill-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // Load thumbnail products when page loads
+        document.addEventListener('DOMContentLoaded', loadThumbnailProducts);
     </script>
 </body>
 </html>
