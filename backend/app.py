@@ -4516,7 +4516,10 @@ def serve_frontend_js():
 PHONEPE_MERCHANT_ID = os.environ.get('PHONEPE_MERCHANT_ID')
 PHONEPE_SALT_KEY = os.environ.get('PHONEPE_SALT_KEY')
 PHONEPE_SALT_INDEX = os.environ.get('PHONEPE_SALT_INDEX', '1')
-PHONEPE_BASE_URL = os.environ.get('PHONEPE_BASE_URL', 'https://api.phonepe.com/apis/hermes')
+# Default to PhonePe Production PG API base URL
+# Older docs referenced "hermes"; production PG uses 
+# https://api.phonepe.com/apis/pg
+PHONEPE_BASE_URL = os.environ.get('PHONEPE_BASE_URL', 'https://api.phonepe.com/apis/pg')
 PHONEPE_WEBHOOK_USER = os.environ.get('PHONEPE_WEBHOOK_USER', 'ecomomadmin')
 PHONEPE_WEBHOOK_PASS = os.environ.get('PHONEPE_WEBHOOK_PASS')
 
