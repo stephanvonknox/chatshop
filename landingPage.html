@@ -1029,6 +1029,16 @@
                 bottom: -60px;
             }
         }
+        /* Product Thumbnail Image Fix */
+        .product-thumbnail-image {
+            width: 100% !important;
+            aspect-ratio: 3/4 !important;
+            object-fit: cover !important;
+            border-radius: 10px !important;
+            display: block !important;
+            height: auto !important;
+        }
+
     </style>
     <!-- Ecomom Original Honey Honey API Integration Styles -->
     <link rel="stylesheet" href="/static/css/integration-styles.css">
@@ -2177,7 +2187,7 @@
                     const productLink = `Product_Detail_Page.html?product=${product.slug}`;
 
                     thumbnailItem.innerHTML = `
-                        <img src="${imageUrl}" alt="${product.name}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px; display: block;" onerror="this.src='/uploads/default-honey.png'">
+                        <img src="${imageUrl}" alt="${product.name}" style="width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; display: block; height: auto;" onerror="this.src='/uploads/default-honey.png'">
                         <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem; display: block; opacity: 1;">${product.name}</h3>
                         <a href="${productLink}" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
                     `;
@@ -2199,17 +2209,17 @@
                 if (grid) {
                     grid.innerHTML = `
                         <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
-                            <img src="/uploads/product_20251118_165653_H06.png" alt="Raw Jamun Hill Honey" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+                            <img src="/uploads/product_20251118_165653_H06.png" alt="Raw Jamun Hill Honey" style="width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; display: block; height: auto;">
                             <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Jamun Hill Honey</h3>
                             <a href="Product_Detail_Page.html?product=raw-jamun-hill-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
                         </div>
                         <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
-                            <img src="/uploads/product_20251118_170348_H05.png" alt="Raw Small Bee Honey" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+                            <img src="/uploads/product_20251118_170348_H05.png" alt="Raw Small Bee Honey" style="width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; display: block; height: auto;">
                             <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Small Bee Honey</h3>
                             <a href="Product_Detail_Page.html?product=raw-small-bee-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
                         </div>
                         <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
-                            <img src="/uploads/product_20251118_163619_H07.png" alt="Raw Herbal Hill Honey" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+                            <img src="/uploads/product_20251118_163619_H07.png" alt="Raw Herbal Hill Honey" style="width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; display: block; height: auto;">
                             <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Herbal Hill Honey</h3>
                             <a href="Product_Detail_Page.html?product=raw-herbal-hill-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
                         </div>

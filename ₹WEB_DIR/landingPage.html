@@ -1,12 +1,27 @@
 <!DOCTYPE html>
 <html lang="en">
+<!-- ⚡ ECOMOM.IN UPDATED: OCT-20-2025-09:00 ⚡ -->
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Ecomom Original Honey - Pure hill Forest Honey</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Ecomom Original Honey - Pure Wild Forest Honey</title>
     <link rel="icon" type="image/png" href="Logo.png" sizes="64x64">
     <link rel="apple-touch-icon" href="Logo.png" sizes="64x64">
-    <meta name="description" content="Pure hill honey from tribal communities - A mother's promise of health and purity, collected from forest cliffs.">
+    <meta name="description" content="Pure wild honey from tribal communities - A mother's promise of health and purity, collected from forest cliffs.">
+    
+    <!-- Google Identity Services for OAuth -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+        // Google OAuth Client ID
+        window.GOOGLE_CLIENT_ID = '***REMOVED-CLIENT-ID***';
+    </script>
+    
+    <!-- Elfsight Google Reviews Widget Script -->
+    <script src="https://elfsightcdn.com/platform.js" async></script>
+    
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
 
@@ -31,6 +46,9 @@
             color: #333;
             overflow-x: hidden;
             background: var(--cream);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-size-adjust: 100%;
         }
 
         /* Custom Scrollbar */
@@ -49,33 +67,73 @@
             background: rgba(254, 249, 231, 0.95);
             backdrop-filter: blur(15px);
             z-index: 1000;
-            padding: 1rem 0;
+            padding: 0;
             transition: all 0.3s ease;
             border-bottom: 1px solid rgba(212, 165, 116, 0.2);
         }
         .header-scrolled {
-            background: rgba(254, 249, 231, 0.5);
+            background: rgba(254, 249, 231, 0.98);
             box-shadow: 0 4px 20px rgba(212, 165, 116, 0.15);
+            padding: 0;
         }
         nav {
-            display: flex; justify-content: space-between; align-items: center;
-            max-width: 1400px; margin: 0 auto; padding: 0 2rem;
-            
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            max-width: 1400px; 
+            margin: 0 auto; 
+            padding: 0.5rem 2rem;
+            min-height: 35px;
+            gap: 2rem;
         }
         .logo {
-            display: flex; align-items: center; gap: 0.5rem;
+            display: flex; 
+            align-items: center; 
+            gap: 1rem;
             font-family: 'Playfair Display', serif;
-            font-size: 1.8rem; font-weight: 700; color: var(--honey-dark);
             text-decoration: none;
+            touch-action: manipulation;
+            flex-shrink: 0;
         }
         .logo img {
-            width: 20rem; height: 5rem; animation: honeyDrip 4s ease-in-out infinite;
+            width: 80px;
+            height: 80px;
             object-fit: contain;
+            animation: honeyDrip 4s ease-in-out infinite;
         }
-        .nav-links { display: flex; list-style: none; gap: 2rem; }
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            line-height: 1.2;
+            gap: 0.1rem;
+        }
+        .logo-text .brand-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--honey-dark);
+            white-space: nowrap;
+        }
+        .logo-text .brand-subtitle {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--honey-dark);
+            opacity: 0.85;
+            white-space: nowrap;
+        }
+        .nav-links { 
+            display: flex; 
+            list-style: none; 
+            gap: 2rem; 
+            margin: 0;
+            flex: 1;
+            justify-content: center;
+        }
         .nav-links a {
             color: var(--forest-green); text-decoration: none; font-weight: 500;
             transition: all 0.3s ease; position: relative;
+            padding: 0.5rem;
+            touch-action: manipulation;
         }
         .nav-links a:hover { color: var(--honey-amber); transform: translateY(-2px); }
         .nav-links a::after {
@@ -89,14 +147,53 @@
             color: white; padding: 0.75rem 2rem; border: none; border-radius: 50px;
             font-weight: 600; cursor: pointer; transition: all 0.3s ease; text-decoration: none; display: inline-block;
             box-shadow: 0 4px 15px rgba(212, 165, 116, 0.3);
+            touch-action: manipulation;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
         .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(212, 165, 116, 0.4); }
+        
+        /* Google Sign In Button */
+        .google-signin-btn {
+            background: white;
+            color: #757575;
+            padding: 0.65rem 1.5rem;
+            border: 1px solid #dadce0;
+            border-radius: 50px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+            touch-action: manipulation;
+            min-height: 44px;
+        }
+        .google-signin-btn:hover {
+            background: #f8f9fa;
+            border-color: #d2d3d4;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            transform: translateY(-1px);
+        }
+        .google-signin-btn:active {
+            background: #f1f3f4;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            transform: translateY(0);
+        }
+        
+        @media (hover: none) and (pointer: coarse) {
+            .cta-btn:active { transform: scale(0.98); }
+        }
 
         /* Hero */
         .hero {
             min-height: 100vh; display: flex; align-items: center; position: relative;
             background: linear-gradient(135deg, var(--cream) 0%, #f5f0e1 100%); overflow: hidden;
-          margin-top: -150px;
+          margin-top: 0;
         }
         .mountain-bg {
             position: absolute; bottom: 0; left: 0; right: 0; height: 60%;
@@ -118,7 +215,7 @@
         .cloud { position: absolute; font-size: 2.5rem; animation: cloudDrift 20s linear infinite; opacity: 0.6; }
         .honeycomb-bg {
             position: absolute; width: 200px; height: 200px;
-            background: url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="https://www.w3.org/2000/svg"><defs><pattern id="honeycomb-pattern" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><polygon points="10,0 20,5.77 20,14.23 10,20 0,14.23 0,5.77" fill="none" stroke="rgba(212,165,116,0.3)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23honeycomb-pattern)"/></svg>');
+            background: url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="honeycomb-pattern" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><polygon points="10,0 20,5.77 20,14.23 10,20 0,14.23 0,5.77" fill="none" stroke="rgba(212,165,116,0.3)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23honeycomb-pattern)"/></svg>');
             animation: rotate 30s linear infinite;
         }
         .pollen { position: absolute; width: 4px; height: 4px; background: var(--honey-gold); border-radius: 50%; animation: pollenFloat 6s ease-in-out infinite; }
@@ -198,7 +295,7 @@
         }
         .section-header p { font-size: 1.2rem; color: var(--forest-light); max-width: 600px; margin: 0 auto; }
 
-        /* Our hill Honey grid */
+        /* Our Wild Honey grid */
         .products-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; }
         .product-card {
             background: var(--cream); border-radius: 20px; padding: 2rem; text-align: center;
@@ -214,6 +311,7 @@
         .product-image { font-size: 4rem; margin-bottom: 1.5rem; animation: bounce 2s ease-in-out infinite; }
         .product-card h3 { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--forest-green); margin-bottom: 1rem; }
         .product-card p { color: var(--forest-light); margin-bottom: 1.5rem; line-height: 1.6; }
+        .rating { color: var(--honey-amber); margin-bottom: 1rem; font-size: 1.1rem; }
         .price { font-size: 1.5rem; font-weight: 700; color: var(--honey-amber); margin-bottom: 1.5rem; }
         .product-btn {
             background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
@@ -227,7 +325,7 @@
         }
         .story::before {
             content: ''; position: absolute; inset: 0;
-            background: url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="https://www.w3.org/2000/svg"><defs><pattern id="honeycomb" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><polygon points="5,0 10,2.5 10,7.5 5,10 0,7.5 0,2.5" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23honeycomb)"/></svg>') no-repeat center/cover;
+            background: url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="honeycomb" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><polygon points="5,0 10,2.5 10,7.5 5,10 0,7.5 0,2.5" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23honeycomb)"/></svg>') no-repeat center/cover;
             opacity: 0.3;
         }
         .story-content { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; z-index: 1; position: relative; }
@@ -283,16 +381,6 @@
         .reviewer-name { font-weight: 600; }
         .reviewer-location { font-size: 0.9rem; color: var(--forest-light); }
 
-        /* Google Reviews Widget */
-        .google-reviews-widget {
-            text-align: center;
-            margin: 2rem 0;
-        }
-        .google-reviews-widget .elfsight-app-12345678-abcdef12 {
-            margin: 0 auto;
-            max-width: 100%;
-        }
-
         /* Bee Journey */
         .journey-steps {
             display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-top: 2rem;
@@ -314,20 +402,36 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            gap: 1.25rem;                      /* (optional) slightly tighter gap */
-            flex-wrap: nowrap;                 /* ← keep everything on one line */
-            overflow-x: auto;                  /* ← allow horizontal scroll on small screens */
-            -webkit-overflow-scrolling: touch; /* smooth scroll on iOS */
+            gap: 1.25rem;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
             background: white;
             padding: 3rem;
             border-radius: 20px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            scrollbar-width: thin;
+            scrollbar-color: var(--honey-gold) var(--cream);
+        }
+        
+        .process-container::-webkit-scrollbar {
+            height: 8px;
+        }
+        
+        .process-container::-webkit-scrollbar-track {
+            background: var(--cream);
+            border-radius: 4px;
+        }
+        
+        .process-container::-webkit-scrollbar-thumb {
+            background: var(--honey-gold);
+            border-radius: 4px;
         }
 
         /* Make both steps and arrows stay on one line and not grow/shrink */
         .process-step,
         .process-arrow {
-            flex: 0 0 auto;                    /* ← no grow/shrink, keep natural width */
+            flex: 0 0 auto;
         }
 
         .process-step {
@@ -338,7 +442,7 @@
             transition: all 0.3s ease;
             cursor: pointer;
             border: 2px solid transparent;
-            min-width: 200px;                  /* keep if you like the size */
+            min-width: 200px;
         }
         .process-step:hover, .process-step.active {
             transform: translateY(-10px); border-color: var(--honey-gold); box-shadow: 0 15px 30px rgba(212,165,116,0.3);
@@ -513,11 +617,16 @@
         /* Responsive */
         @media (max-width: 1024px){
             .hero-text h1 { font-size: 3.6rem; }
+            nav { padding: 0 1.5rem; }
+            .logo img { width: 35rem; height: 8.75rem; }
+            .logo-text .brand-name { font-size: 1.5rem; }
+            .logo-text .brand-subtitle { font-size: 0.99rem; }
         }
         @media (max-width: 768px) {
             .nav-links { display: none; }
             .hero-content { grid-template-columns: 1fr; text-align: center; }
-            .hero-text h1 { font-size: 3rem; }
+            .hero-text h1 { font-size: 2.5rem; }
+            .hero-text p { font-size: 1.1rem; }
             .story-content { grid-template-columns: 1fr; }
             .footer-content { grid-template-columns: 1fr; text-align: center; }
             .hero-stats { justify-content: center; flex-wrap: wrap; }
@@ -525,6 +634,195 @@
             .honey-jars { flex-direction: column; gap: 2rem; }
             .honey-jar:first-child { transform: none; }
             .honey-jar:last-child { transform: none; }
+            
+            /* Header adjustments */
+            nav { padding: 0 1rem; gap: 1rem; min-height: 30px; }
+            .logo { gap: 0.75rem; }
+            .logo img { width: 60px; height: 60px; }
+            .logo-text .brand-name { font-size: 1.1rem; }
+            .logo-text .brand-subtitle { font-size: 0.73rem; }
+            .nav-links { display: none; }
+            .cta-btn { padding: 0.6rem 1.2rem; font-size: 0.9rem; }
+            
+            /* Section adjustments */
+            .container { padding: 0 1rem; }
+            .section-header h2 { font-size: 2.2rem; }
+            .section-header p { font-size: 1rem; }
+            .products { padding: 4rem 0; }
+            .story { padding: 4rem 0; }
+            .testimonials { padding: 4rem 0; }
+            .story-text h2 { font-size: 2.2rem; }
+            .story-text p { font-size: 1rem; }
+            .story-visual { 
+                height: 300px; 
+                margin-top: 2rem;
+            }
+            
+            /* Button adjustments */
+            .hero-buttons { flex-direction: column; gap: 1rem; }
+            .hero-buttons .cta-btn,
+            .hero-buttons .btn-secondary { width: 100%; text-align: center; }
+            
+            .process-container { padding: 2rem 1.5rem; }
+            .process-step { min-width: 190px; }
+        }
+        
+        @media (max-width: 600px) {
+            .testimonials-slider { padding: 0 1rem; }
+            .testimonial { padding: 2rem 1.5rem; }
+            .testimonial-text { font-size: 1rem; }
+        }
+        
+        @media (max-width: 480px) {
+            .hero-text h1 { font-size: 2rem; line-height: 1.2; }
+            .hero-text p { font-size: 1rem; }
+            .logo img { width: 50px; height: 50px; }
+            .logo-text .brand-name { font-size: 1rem; }
+            .logo-text .brand-subtitle { font-size: 0.66rem; }
+            .cta-btn { padding: 0.5rem 1rem; font-size: 0.85rem; }
+            
+            nav { padding: 0 0.75rem; gap: 0.75rem; }
+            header { padding: 0.25rem 0; }
+            
+            .hero { min-height: auto; padding: 2rem 0; margin-top: 0; }
+            .honey-jar-container { height: 400px; margin-top: 0; }
+            .honey-jar { width: 200px; height: 280px; }
+            
+            .story-visual { height: 250px; }
+            
+            .fixed-contacts { 
+                left: 0.5rem; 
+                bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+                gap: 0.4rem;
+            }
+            .fixed-contacts a { width: 48px; height: 48px; }
+            
+            .process-container { 
+                padding: 1.5rem 1rem; 
+                gap: 1rem;
+            }
+            .process-step { 
+                padding: 1.5rem 1rem; 
+                min-width: 180px;
+            }
+            .process-arrow { font-size: 1.5rem; }
+            
+            .benefit-item { padding: 1rem; }
+            .benefit-icon { font-size: 2rem; }
+            
+            footer { padding: 3rem 0 1.5rem; }
+        }
+        
+        @media (max-width: 360px) {
+            .logo img { width: 45px; height: 45px; }
+            .logo-text .brand-name { font-size: 0.9rem; }
+            .logo-text .brand-subtitle { font-size: 0.6rem; }
+            .cta-btn { padding: 0.5rem 0.9rem; font-size: 0.8rem; }
+            nav { padding: 0 0.5rem; gap: 0.5rem; }
+            .hero-text h1 { font-size: 1.6rem; }
+            .section-header h2 { font-size: 1.5rem; }
+        }
+
+        /* Welcome Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .welcome-modal {
+            background: linear-gradient(135deg, #f5e6d3 0%, #e8d4b8 100%);
+            border-radius: 20px;
+            padding: 3rem 2.5rem;
+            max-width: 600px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            transform: scale(0.8);
+            transition: transform 0.4s ease;
+            position: relative;
+        }
+        .modal-overlay.active .welcome-modal {
+            transform: scale(1);
+        }
+        .welcome-modal .modal-logo {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 1rem;
+        }
+        .welcome-modal h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            font-weight: 800;
+            color: #8B4513;
+            margin-bottom: 1.5rem;
+            line-height: 1.3;
+        }
+        .welcome-modal p {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #000000;
+            line-height: 1.7;
+            margin-bottom: 2rem;
+        }
+        .modal-btn {
+            background: linear-gradient(135deg, #8b4513, #5d2e0c);
+            color: white;
+            padding: 1rem 3rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(139, 69, 19, 0.4);
+            font-family: 'Inter', sans-serif;
+        }
+        .modal-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(139, 69, 19, 0.5);
+            background: linear-gradient(135deg, #5d2e0c, #8b4513);
+        }
+        @media (max-width: 768px) {
+            .welcome-modal {
+                padding: 2.5rem 2rem;
+            }
+            .welcome-modal h2 {
+                font-size: 1.6rem;
+            }
+            .welcome-modal p {
+                font-size: 1rem;
+            }
+        }
+        @media (max-width: 480px) {
+            .welcome-modal {
+                padding: 2rem 1.5rem;
+            }
+            .welcome-modal h2 {
+                font-size: 1.4rem;
+            }
+            .welcome-modal p {
+                font-size: 0.95rem;
+            }
+            .modal-btn {
+                padding: 0.9rem 2.5rem;
+                font-size: 1rem;
+            }
         }
 
         /* Integrated Carousel Styles - Adapted to Honey Theme */
@@ -536,7 +834,8 @@
             align-items: center;
             justify-content: center;
             background: linear-gradient(135deg, var(--cream) 0%, #f5f0e1 100%);
-            padding: 8rem 2rem 0;
+            padding: 8rem 2rem 6rem;
+            margin-bottom: 4rem;
             z-index: 1;
         }
         .carousel-container {
@@ -610,11 +909,12 @@
         }
         .carousel-indicators {
             position: absolute;
-            bottom: -50px;
+            bottom: -70px;
             left: 50%;
             transform: translateX(-50%);
             display: flex;
             gap: 12px;
+            z-index: 10;
         }
         .indicator {
             width: 14px;
@@ -631,6 +931,30 @@
         }
 
         @media (max-width: 1024px) {
+            nav {
+                padding: 0 1.5rem;
+                gap: 1.5rem;
+            }
+            .logo img {
+                width: 70px;
+                height: 70px;
+            }
+            .logo-text .brand-name {
+                font-size: 1.3rem;
+            }
+            .logo-text .brand-subtitle {
+                font-size: 0.86rem;
+            }
+            .nav-links {
+                gap: 1.5rem;
+            }
+            .nav-links a {
+                font-size: 0.95rem;
+            }
+            .cta-btn {
+                padding: 0.65rem 1.3rem;
+                font-size: 0.95rem;
+            }
             .carousel-container {
                 max-width: 1100px;
                 height: 500px;
@@ -653,6 +977,10 @@
         }
 
         @media (max-width: 768px) {
+            .carousel-section {
+                padding: 8rem 2rem 4rem;
+                margin-bottom: 3rem;
+            }
             .carousel-container {
                 max-width: 800px;
                 height: 400px;
@@ -675,6 +1003,10 @@
         }
 
         @media (max-width: 480px) {
+            .carousel-section {
+                padding: 8rem 1rem 5rem;
+                margin-bottom: 4rem;
+            }
             .carousel-container {
                 height: 350px;
             }
@@ -693,26 +1025,69 @@
             .carousel-item.right {
                 right: 5px;
             }
+            .carousel-indicators {
+                bottom: -60px;
+            }
         }
+        /* Product Thumbnail Image Fix */
+        .product-thumbnail-image {
+            width: 100% !important;
+            aspect-ratio: 3/4 !important;
+            object-fit: cover !important;
+            border-radius: 10px !important;
+            display: block !important;
+            height: auto !important;
+        }
+
     </style>
     <!-- Ecomom Original Honey Honey API Integration Styles -->
     <link rel="stylesheet" href="/static/css/integration-styles.css">
 </head>
 <body>
+<!-- ✅ ECOMOM.IN - OCT 20, 2025 - 09:00 - MOBILE FIX LIVE ✅ -->
+    
+    <!-- Welcome Modal -->
+    <div class="modal-overlay" id="welcomeModal">
+        <div class="welcome-modal">
+            <div class="modal-logo">🍃</div>
+            <h2>Ecomom Original Honey</h2>
+            <p>Supported by 50 tribal community families from the pristine wilderness of western ghats since 2017, in bringing pure honey from the hill to your homes.</p>
+            <button class="modal-btn" onclick="closeWelcomeModal()">Continue to Site</button>
+        </div>
+    </div>
+
     <header id="header" role="banner" aria-label="Site Header">
+        <div style="background: var(--forest-green); color: white; text-align: center; padding: 8px 0; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.5px;">
+             Free Shipping for all over Tamil Nadu, Pondichery, Kerala, karnataka, Andhra Pradesh, Telangana 
+        </div>
         <nav>
             <a class="logo" href="#home" aria-label="Ecomom Original Honey Our Journey">
                 <img src="Logo.png" alt="Ecomom Original Honey Logo">
-                Ecomom Original Honey
+                <div class="logo-text">
+                    <span class="brand-name">Ecomom</span>
+                    <span class="brand-subtitle">Original Honey</span>
+                </div>
             </a>
             <ul class="nav-links" role="navigation" aria-label="Primary">
                 <li><a href="#home">Our Journey</a></li>
-                <li><a href="Product_Listing_Page.html">Our hill Honey</a></li>
+                <li><a href="Product_Listing_Page.html">Our Wild Honey</a></li>
+                <li><a href="blog.html">Stories</a></li>
                 <li><a href="#story">Our Story</a></li>
                 <li><a href="#testimonials">Reviews</a></li>
                 <li><a href="#contact">Learn More</a></li>
             </ul>
-            <a href="Product_Listing_Page.html" class="cta-btn" aria-label="Shop Ecomom Honey">Shop Now</a>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <button class="google-signin-btn" id="googleSignInBtn" aria-label="Sign in with Google">
+                    <svg width="18" height="18" viewBox="0 0 18 18" style="margin-right: 0.5rem;">
+                        <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+                        <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/>
+                        <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707 0-.593.102-1.167.282-1.707V4.96H.957C.347 6.175 0 7.55 0 9s.348 2.825.957 4.04l3.007-2.333z"/>
+                        <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+                    </svg>
+                    Sign in
+                </button>
+                <a href="Product_Listing_Page.html" class="cta-btn" aria-label="Shop Ecomom Honey">Shop Now</a>
+            </div>
         </nav>
     </header>
 
@@ -758,8 +1133,8 @@
 
             <div class="hero-content">
                 <div class="hero-text">
-                    <h1>Pure <span class="honey-text">hill Forest Honey</span> From Tribal Communities</h1>
-                    <p>Experience the authentic taste of hill honey collected by tribal families from forest cliffs and giant trees. Our honey is sourced from natural hives, where pure forest air and untouched nature create the world's most genuine honey.</p>
+                    <h1>Pure <span class="honey-text">Wild Forest Honey</span> From Tribal Communities</h1>
+                    <p>Experience the authentic taste of wild honey collected by tribal families from forest cliffs and giant trees. Our honey is sourced from natural hives, where pure forest air and untouched nature create the world's most genuine honey.</p>
 
                     <!-- Hero Stats -->
                     <div class="hero-stats" role="list" aria-label="Key Highlights">
@@ -767,9 +1142,9 @@
                             <div class="stat-number">50+</div>
                             <div class="stat-label">Tribal Families</div>
                         </div>
-                        <div class="stat-item" role="listitem" aria-label="100% Pure hill Honey">
+                        <div class="stat-item" role="listitem" aria-label="100% Pure Wild Honey">
                             <div class="stat-number">100%</div>
-                            <div class="stat-label">hill & Pure</div>
+                            <div class="stat-label">Wild & Pure</div>
                         </div>
                         <div class="stat-item" role="listitem" aria-label="Years of Experience">
                             <div class="stat-number">8+</div>
@@ -793,7 +1168,7 @@
                 <div class="honey-jar-container" aria-label="Honey Jar Visual">
                     <div class="honey-jars" id="mainHoneyJar" tabindex="0" role="img" aria-label="Interactive honey jars">
                         <div class="honey-jar">
-                            <img src="1st.png" alt="hillflower Honey Jar">
+                            <img src="1st.png" alt="Wildflower Honey Jar">
                         </div>
                         <div class="honey-jar">
                             <img src="2nd.png" alt="Clover Blossom Honey Jar">
@@ -804,19 +1179,34 @@
                 </div>
             </div>
         </section>
-        <!-- Featured Reviews Section -->
+        <!-- Featured Reviews Section - Google Reviews Widget -->
         <section class="featured-reviews" style="padding: 6rem 0; background: linear-gradient(135deg, #f5f0e1, var(--cream));">
             <div class="container">
                 <div class="section-header fade-in">
                     <h2>Families Share Their Stories</h2>
-                    <p>Over 10,000 families worldwide trust Ecomom Original Honey for authentic hill forest honey that brings health and goodness</p>
+                    <p>Over 10,000 families worldwide trust Ecomom Original Honey for authentic wild forest honey that brings health and goodness</p>
                 </div>
-
-                <!-- Google Reviews Widget -->
-                <div class="google-reviews-widget" style="max-width: 1200px; margin: 0 auto; padding: 2rem 0;">
-                    <!-- Elfsight Google Reviews | Untitled Google Reviews -->
-                    <script src="https://elfsightcdn.com/platform.js" async></script>
+                
+                <!-- Elfsight Google Reviews Widget -->
+                <div style="max-width: 1200px; margin: 0 auto; padding: 2rem 0;">
                     <div class="elfsight-app-b433225e-8776-411b-bb8b-ae75af6dfc0c" data-elfsight-app-lazy></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Our Products Section (Dynamic) -->
+        <section class="thumbnails-section" style="padding: 3rem 0; background: var(--forest-green);">
+            <div class="container">
+                <div class="section-header fade-in" style="margin-bottom: 2rem;">
+                    <h2 style="color: var(--cream);">Our Products</h2>
+                    <p style="color: var(--cream); opacity: 0.9;">Pure goodness from the forest</p>
+                </div>
+                <div id="dynamic-products-grid" class="thumbnails-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; max-width: 1050px; margin: 0 auto;">
+                    <!-- Products will be loaded dynamically from API -->
+                </div>
+                <!-- More Products Button -->
+                <div style="text-align: center; margin-top: 2rem;">
+                    <a href="https://ecomom.in/Product_Listing_Page.html" style="display: inline-block; padding: 1rem 2.5rem; background: rgba(255,255,255,0.2); color: var(--cream); text-decoration: none; border-radius: 30px; backdrop-filter: blur(10px); border: 2px solid rgba(255,255,255,0.4); font-weight: 600; font-size: 1rem; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.2);" onmouseover="this.style.background='rgba(255,255,255,0.3)'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(0,0,0,0.3)';" onmouseout="this.style.background='rgba(255,255,255,0.2)'; this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(0,0,0,0.2)';">Click Here for More Products</a>
                 </div>
             </div>
         </section>
@@ -825,43 +1215,12 @@
         <section class="products" style="padding: 8rem 0; background: var(--white); position: relative;">
             <div class="container">
                 <div class="section-header fade-in">
-                    <h2>Our Hill Honey Collection</h2>
-                    <p>Each jar tells a story of forest cliffs, hill blooms, and the brave tribal families who risk their lives to collect pure honey. Explore authentic hill honey from natural forest hives.</p>
+                    <h2>Our Wild Honey Collection</h2>
+                    <p>Each jar tells a story of forest cliffs, wild blooms, and the brave tribal families who risk their lives to collect pure honey. Explore authentic wild honey from natural forest hives.</p>
                 </div>
 
                 <!-- Product Cards -->
-                <div class="products-grid" role="list" aria-label="Product List">
-                    <div class="product-card fade-in" role="listitem">
-                        <div class="product-image" aria-hidden="true">🍯</div>
-                        <h3>hillflower Honey</h3>
-                        <p>A complex blend of mountain hillflowers creates this amber treasure with floral notes and a smooth finish.</p>
-                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (127 reviews)</div>
-                    </div>
-                    <div class="product-card fade-in" role="listitem">
-                        <div class="product-image" aria-hidden="true">🌸</div>
-                        <h3>Clover Blossom</h3>
-                        <p>Delicate and light, this honey captures the essence of high-altitude clover fields in every golden drop.</p>
-                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (89 reviews)</div>
-                    </div>
-                    <div class="product-card fade-in" role="listitem">
-                        <div class="product-image" aria-hidden="true">🌲</div>
-                        <h3>Pine Forest</h3>
-                        <p>Dark and robust with hints of pine and forest herbs. A unique honey from our highest elevation hives.</p>
-                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (156 reviews)</div>
-                    </div>
-                    <div class="product-card fade-in" role="listitem">
-                        <div class="product-image" aria-hidden="true">🌻</div>
-                        <h3>Sunflower Gold</h3>
-                        <p>Bright and sunny flavor from mountain sunflower fields. Perfect for tea and baking.</p>
-                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (93 reviews)</div>
-                    </div>
-                    <div class="product-card fade-in" role="listitem">
-                        <div class="product-image" aria-hidden="true">🧴</div>
-                        <h3>Raw Honeycomb</h3>
-                        <p>Authentic hill honeycomb collected from natural forest hives. Experience pure honey in its most natural form with edible wax.</p>
-                        <div class="rating" aria-label="Rated 5 stars">⭐⭐⭐⭐⭐ (74 reviews)</div>
-                    </div>
-                </div>
+                <!-- Products grid and button removed as per request -->
             </div>
         </section>
 
@@ -870,7 +1229,7 @@
             <div class="container">
                 <div class="section-header fade-in">
                     <h2>The Tribal Honey Collection Journey</h2>
-                    <p>Follow our tribal partners as they risk their lives to collect pure hill honey from forest cliffs</p>
+                    <p>Follow our tribal partners as they risk their lives to collect pure wild honey from forest cliffs</p>
                 </div>
                 <div class="journey-steps">
                     <div class="journey-step fade-in" data-step="1">
@@ -878,7 +1237,7 @@
                         <div class="step-content">
                             <div class="step-icon">�</div>
                             <h4>Forest Discovery</h4>
-                            <p>Tribal families locate hill honey hives in giant forest trees and steep cliffs</p>
+                            <p>Tribal families locate wild honey hives in giant forest trees and steep cliffs</p>
                         </div>
                     </div>
                     <div class="journey-step fade-in" data-step="2">
@@ -909,17 +1268,17 @@
             </div>
         </section>
 
-        <!-- Our hill Honey + Benefits + Recipes -->
-        <section class="products" id="products" aria-label="Our hill Honey">
+        <!-- Our Wild Honey + Benefits + Recipes -->
+        <section class="products" id="products" aria-label="Our Wild Honey">
             <div class="container">
                 <div class="section-header fade-in">
                     <h2>Our Golden Collection</h2>
-                    <p>Each jar tells a story of mountain meadows, hillflower blooms, and the dedicated bees who create liquid gold.</p>
+                    <p>Each jar tells a story of mountain meadows, wildflower blooms, and the dedicated bees who create liquid gold.</p>
                 </div>
 
                 <!-- Live Inventory Counter -->
                 <div class="inventory-alert fade-in" style="background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white; padding: 1rem 2rem; border-radius: 15px; margin: 2rem 0; text-align: center; animation: pulse 2s ease-in-out infinite;">
-                    <strong>🔥 Limited Stock Alert:</strong> Only <span id="inventory-count" aria-live="polite">23</span> jars of hillflower Honey left in stock!
+                    <strong>🔥 Limited Stock Alert:</strong> Only <span id="inventory-count" aria-live="polite">23</span> jars of Wildflower Honey left in stock!
                 </div>
 
                 <!-- Interactive Honey Process -->
@@ -928,7 +1287,7 @@
                         <div class="process-step active" data-step="1" role="listitem" tabindex="0">
                             <div class="step-icon">🌸</div>
                             <h4>Nectar Collection</h4>
-                            <p>Bees gather nectar from <br>pristine mountain hillflowers</p>
+                            <p>Bees gather nectar from <br>pristine mountain wildflowers</p>
                         </div>
                         <div class="process-arrow" aria-hidden="true">→</div>
                         <div class="process-step" data-step="2" role="listitem" tabindex="0">
@@ -979,22 +1338,22 @@
                         <div class="recipe-card">
                             <div class="recipe-icon">🥞</div>
                             <h4>Honey Pancakes</h4>
-                            <p>Fluffy pancakes drizzled with our hillflower honey</p>
+                            <p>Fluffy pancakes drizzled with our wildflower honey</p>
                         </div>
                         <div class="recipe-card">
                             <div class="recipe-icon">🍞</div>
                             <h4>Immunity-Boosting Bread</h4>
-                            <p>Homemade bread sweetened with pure hill forest honey for natural health benefits</p>
+                            <p>Homemade bread sweetened with pure wild forest honey for natural health benefits</p>
                         </div>
                         <div class="recipe-card">
                             <div class="recipe-icon">🫖</div>
                             <h4>Ginger Tea</h4>
-                            <p>Soothing tea blend with pure hill honey and fresh ginger for respiratory comfort</p>
+                            <p>Soothing tea blend with pure wild honey and fresh ginger for respiratory comfort</p>
                         </div>
                         <div class="recipe-card">
                             <div class="recipe-icon">🧈</div>
                             <h4>Honey Butter</h4>
-                            <p>Creamy butter mixed with our hill honey for daily wellness</p>
+                            <p>Creamy butter mixed with our wild honey for daily wellness</p>
                         </div>
                     </div>
                 </div>
@@ -1008,11 +1367,35 @@
                     <div class="story-text fade-in">
                         <h2>A Mother's Journey</h2>
                         <p>Ecomom Original Honey was born in 2017, from a mother's relentless search for pure honey to help her child. When my son struggled with low immunity and frequent illnesses, an Ayurvedic physician advised pure honey - but finding it was the real challenge.</p>
-                        <p>Through my father's connection with tribal communities in Mettupalayam, I discovered honey collectors who risk their lives climbing steep cliffs and giant forest trees. With just 2 kilograms of this hill honey, my son's health transformed. Today, over 50 tribal families work with us, continuing their traditional honey gathering methods.</p>
-                        <a href="Product_Listing_Page.html" class="cta-btn" style="margin-top:1rem;">Explore Our hill Honey</a>
+                        <p>Through my father's connection with tribal communities in westernghats, I discovered honey collectors who risk their lives climbing steep cliffs and giant forest trees. With just 2 kilograms of this wild honey, my son's health transformed. Today, over 50 tribal families work with us, continuing their traditional honey gathering methods.</p>
+                        <a href="Product_Listing_Page.html" class="cta-btn" style="margin-top:1rem;">Explore Our Wild Honey</a>
                     </div>
-                    <div class="story-visual" aria-hidden="true">
-    <img src="https://picsum.photos/800/500?random=42" alt="" >
+                    <div class="story-visual fade-in" aria-hidden="true">
+                        <img src="person.jpg?v=20251020" alt="Founder receiving recognition for Ecomom Original Honey" style="object-fit: contain; filter: none; background: var(--cream);">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Media Recognitions Section -->
+        <section class="thumbnails-section" style="padding: 3rem 0; background: var(--brown);">
+            <div class="container">
+                <div class="section-header fade-in" style="margin-bottom: 2rem;">
+                    <h2 style="color: var(--cream);">Media Recognitions</h2>
+                    <p style="color: var(--cream); opacity: 0.9;">A glimpse into our world of pure honey</p>
+                </div>
+                <div class="thumbnails-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; max-width: 1000px; margin: 0 auto;">
+                    <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                        <img src="thumb.png" alt="Vikatan Article" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+                        <a href="https://www.vikatan.com/business/news/this-woman-achieved-more-in-honey-business" target="_blank" rel="noopener" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Click here</a>
+                    </div>
+                    <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                        <img src="https://img.youtube.com/vi/wrE83-OSUVc/hqdefault.jpg" alt="YouTube Video" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+                        <a href="https://fb.watch/igFiymQ_Vh/?mibextid=2Rb1fB" target="_blank" rel="noopener" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Click here</a>
+                    </div>
+                    <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                        <img src="person.jpg" alt="New Indian Express Article" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+                        <a href="https://www.newindianexpress.com/amp/story/cities/chennai/2025/Apr/21/hope-from-the-hives" target="_blank" rel="noopener" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Click here</a>
                     </div>
                 </div>
             </div>
@@ -1038,7 +1421,7 @@
                     </div>
                     <div class="testimonial">
                         <div class="testimonial-avatar" aria-hidden="true">🤍</div>
-                        <div class="testimonial-text">"Genuine hill honey that helped with my family's respiratory issues. Highly recommended."</div>
+                        <div class="testimonial-text">"Genuine wild honey that helped with my family's respiratory issues. Highly recommended."</div>
                         <div class="testimonial-author">Maya • Mumbai</div>
                     </div>
                     <div class="testimonial-controls" id="testimonial-dots" role="tablist" aria-label="Testimonials navigation">
@@ -1057,10 +1440,10 @@
             <div class="footer-content">
                 <div>
                     <div class="footer-logo">
-                        <img src="logo.png" alt="Ecomom Original Honey Logo" style="width: 7.5rem; height: 7.5rem; object-fit: contain;">
+                        <img src="Logo.png" alt="Ecomom Original Honey Logo" style="width: 15rem; height: 15rem; object-fit: contain;">
                         Ecomom Original Honey
                     </div>
-                    <p class="footer-desc">A mother's promise of pure hill forest honey from tribal communities. Bringing care to families since 2017.</p>
+                    <p class="footer-desc">A mother's promise of pure wild forest honey from tribal communities. Bringing care to families since 2017.</p>
                 </div>
                 <div class="footer-section">
                     <h4>Explore</h4>
@@ -1068,17 +1451,17 @@
                         <li><a href="landingPage.html">Home</a></li>
                         <li><a href="Product_Listing_Page.html">Shop Honey</a></li>
                         <li><a href="aboutUs.html">About Us</a></li>
-                        <li><a href="honeyBlog.html">Blog</a></li>
+                        <li><a href="blog.html">Blog</a></li>
                         <li><a href="contactUs.html">Contact Us</a></li>
                     </ul>
                 </div>
                 <div class="footer-section">
-                    <h4>Support</h4>
+                    <h4>Policies</h4>
                     <ul class="footer-links">
-                        <li><a href="#">Shipping &amp; Returns</a></li>
-                        <li><a href="#">FAQs</a></li>
-                        <li><a href="#">Quality Promise</a></li>
-                        <li><a href="#">Learn More Us</a></li>
+                        <li><a href="terms.html">Terms &amp; Conditions</a></li>
+                        <li><a href="policy.html">Privacy Policy</a></li>
+                        <li><a href="refund.html">Return & Refund Policy</a></li>
+                        <li><a href="shipping.html">Shipping Policy</a></li>
                     </ul>
                 </div>
                 <div class="footer-section">
@@ -1388,8 +1771,8 @@
     </a>
     </div>
     <!-- Ecomom Original Honey Honey API Integration -->
-    <script src="/static/js/alpine-api.js"></script>
-    <script src="/static/js/page-integrations.js"></script>
+    <script src="/static/js/alpine-api.js?v=1.0.2"></script>
+    <script src="/static/js/page-integrations.js?v=1.0.2"></script>
     
     <!-- Enhanced Integration Script -->
     <script>
@@ -1617,6 +2000,244 @@
                 });
             }
         });
+
+        // Welcome Modal Functionality
+        function closeWelcomeModal() {
+            const modal = document.getElementById('welcomeModal');
+            modal.classList.remove('active');
+            // Prevent scrolling behind modal
+            document.body.style.overflow = 'auto';
+        }
+
+        // Show modal on page load
+        window.addEventListener('load', function() {
+            const modal = document.getElementById('welcomeModal');
+            // Check if user has seen modal before (using sessionStorage so it shows once per session)
+            if (!sessionStorage.getItem('welcomeModalShown')) {
+                setTimeout(function() {
+                    modal.classList.add('active');
+                    // Prevent scrolling behind modal
+                    document.body.style.overflow = 'hidden';
+                }, 500); // Small delay for smooth appearance
+                sessionStorage.setItem('welcomeModalShown', 'true');
+            }
+        });
+
+        // Close modal when clicking outside
+        document.addEventListener('click', function(event) {
+            const modal = document.getElementById('welcomeModal');
+            if (event.target === modal) {
+                closeWelcomeModal();
+            }
+        });
+    </script>
+
+    <!-- Dynamic Product Loading Script -->
+    <script>
+        // API Base URL
+        const API_BASE = '/api';
+
+        // Function to fetch and render products
+        async function loadProducts() {
+            try {
+                const timestamp = Date.now();
+                const response = await fetch(`${API_BASE}/products?_t=${timestamp}`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch products');
+                }
+                const products = await response.json();
+
+                // Handle API response structure (object with products array vs direct array)
+                const productList = Array.isArray(products) ? products : (products.products || []);
+
+                // Filter active products and take first 4
+                const activeProducts = productList.filter(p => p.is_active).slice(0, 4);
+
+                const grid = document.getElementById('products-grid');
+                if (!grid) return;
+
+                // Clear existing content
+                grid.innerHTML = '';
+
+                // Render products
+                activeProducts.forEach(product => {
+                    const defaultVariant = product.variants && product.variants.length > 0 ? product.variants[0] : null;
+                    if (!defaultVariant) return;
+
+                    const card = document.createElement('div');
+                    card.className = 'product-card fade-in';
+                    card.setAttribute('role', 'listitem');
+
+                    // Get emoji based on product name
+                    const getEmoji = (name) => {
+                        if (name.toLowerCase().includes('moringa')) return '🌿';
+                        if (name.toLowerCase().includes('jamun')) return '🍇';
+                        if (name.toLowerCase().includes('bajra')) return '🌾';
+                        if (name.toLowerCase().includes('small bee')) return '🐝';
+                        return '🍯';
+                    };
+
+                    const emoji = getEmoji(product.name);
+                    const rating = product.average_rating || 4.8;
+                    const stars = '★★★★★'.substring(0, Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
+
+                    card.innerHTML = `
+                        <div class="product-image" aria-hidden="true">${emoji}</div>
+                        <h3>${product.name}</h3>
+                        <div class="rating" aria-label="Rated ${rating} stars">${stars} ${rating.toFixed(1)}</div>
+                        <div class="price">₹${defaultVariant.price.toFixed(2)}</div>
+                    `;
+
+                    grid.appendChild(card);
+                });
+
+            } catch (error) {
+                console.error('Error loading products:', error);
+                // Fallback to static content if API fails
+                const grid = document.getElementById('products-grid');
+                if (grid) {
+                    grid.innerHTML = `
+                        <div class="product-card fade-in" role="listitem">
+                            <div class="product-image" aria-hidden="true">🌿</div>
+                            <h3>Moringa Hill Honey • 500g</h3>
+                            <div class="rating" aria-label="Rated 4.8 stars">★★★★★ 4.8</div>
+                            <div class="price">₹29.99</div>
+                        </div>
+                        <div class="product-card fade-in" role="listitem">
+                            <div class="product-image" aria-hidden="true">🍇</div>
+                            <h3>Jamun Honey • 500g</h3>
+                            <div class="rating" aria-label="Rated 4.9 stars">★★★★★ 4.9</div>
+                            <div class="price">₹27.99</div>
+                        </div>
+                        <div class="product-card fade-in" role="listitem">
+                            <div class="product-image" aria-hidden="true">🌾</div>
+                            <h3>Bajra Hill Honey • 500g</h3>
+                            <div class="rating" aria-label="Rated 4.7 stars">★★★★★ 4.7</div>
+                            <div class="price">₹31.99</div>
+                        </div>
+                        <div class="product-card fade-in" role="listitem">
+                            <div class="product-image" aria-hidden="true">🐝</div>
+                            <h3>Small Bee Honey • 350g</h3>
+                            <div class="rating" aria-label="Rated 5.0 stars">★★★★★ 5.0</div>
+                            <div class="price">₹34.99</div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // Load products when page loads
+        document.addEventListener('DOMContentLoaded', loadProducts);
+    </script>
+
+    <!-- Dynamic Thumbnail Products Loading Script -->
+    <script>
+        // Function to fetch and render thumbnail products (Our Products section)
+        async function loadThumbnailProducts() {
+            console.log('Loading thumbnail products...');
+            try {
+                const grid = document.getElementById('dynamic-products-grid');
+                console.log('Grid element found:', !!grid);
+                if (!grid) {
+                    console.error('Grid element not found!');
+                    return;
+                }
+
+                const timestamp = Date.now();
+                console.log('Fetching from API...');
+                const response = await fetch(`/api/products?_t=${timestamp}`);
+                console.log('API response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error('Failed to fetch products');
+                }
+                const data = await response.json();
+                console.log('API data received:', data);
+
+                // Handle API response structure
+                const productList = Array.isArray(data) ? data : (data.products || []);
+                console.log('Total products:', productList.length);
+
+                // Filter active products with valid images, then take first 3 for thumbnails
+                const activeProductsWithImages = productList.filter(p => 
+                    p.is_active && 
+                    p.image_url && 
+                    p.image_url !== '' && 
+                    p.image_url !== 'None' && 
+                    p.image_url !== null
+                ).slice(0, 3);
+
+                console.log('Products with images:', activeProductsWithImages.length);
+                console.log('Products to display:', activeProductsWithImages.map(p => p.name));
+
+                // Clear existing content
+                grid.innerHTML = '';
+
+                // Render thumbnail products
+                activeProductsWithImages.forEach(product => {
+                    console.log('Rendering product:', product.name);
+                    const thumbnailItem = document.createElement('div');
+                    thumbnailItem.className = 'thumbnail-item';
+                    thumbnailItem.style.cssText = 'background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center; opacity: 1; visibility: visible; display: block;';
+
+                    // Get product image URL
+                    const imageUrl = product.image_url || '/uploads/default-honey.png';
+                    
+                    // Create product link using slug
+                    const productLink = `Product_Detail_Page.html?product=${product.slug}`;
+
+                    thumbnailItem.innerHTML = `
+                        <div style="width: 100%; aspect-ratio: 3/4; overflow: hidden; border-radius: 10px; position: relative;">
+                            <img src="${imageUrl}" alt="${product.name}" style="width: 100%; height: 100%; object-fit: cover; display: block; position: absolute; top: 0; left: 0;" onerror="this.src='/uploads/default-honey.png'">
+                        </div>
+                        <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem; display: block; opacity: 1;">${product.name}</h3>
+                        <a href="${productLink}" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
+                    `;
+
+                    grid.appendChild(thumbnailItem);
+                    
+                    // Trigger fade-in animation after a brief delay
+                    setTimeout(() => {
+                        thumbnailItem.classList.add('fade-in');
+                    }, 50);
+                });
+
+                console.log('Products rendered successfully!');
+
+            } catch (error) {
+                console.error('Error loading thumbnail products:', error);
+                // Fallback to static content if API fails
+                const grid = document.getElementById('dynamic-products-grid');
+                if (grid) {
+                    grid.innerHTML = `
+                        <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                            <div style="width: 100%; aspect-ratio: 3/4; overflow: hidden; border-radius: 10px; position: relative;">
+                                <img src="/uploads/product_20251118_165653_H06.png" alt="Raw Jamun Hill Honey" style="width: 100%; height: 100%; object-fit: cover; display: block; position: absolute; top: 0; left: 0;">
+                            </div>
+                            <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Jamun Hill Honey</h3>
+                            <a href="Product_Detail_Page.html?product=raw-jamun-hill-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
+                        </div>
+                        <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                            <div style="width: 100%; aspect-ratio: 3/4; overflow: hidden; border-radius: 10px; position: relative;">
+                                <img src="/uploads/product_20251118_170348_H05.png" alt="Raw Small Bee Honey" style="width: 100%; height: 100%; object-fit: cover; display: block; position: absolute; top: 0; left: 0;">
+                            </div>
+                            <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Small Bee Honey</h3>
+                            <a href="Product_Detail_Page.html?product=raw-small-bee-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
+                        </div>
+                        <div class="thumbnail-item fade-in" style="background: rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 15px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                            <div style="width: 100%; aspect-ratio: 3/4; overflow: hidden; border-radius: 10px; position: relative;">
+                                <img src="/uploads/product_20251118_163619_H07.png" alt="Raw Herbal Hill Honey" style="width: 100%; height: 100%; object-fit: cover; display: block; position: absolute; top: 0; left: 0;">
+                            </div>
+                            <h3 style="color: var(--cream); margin-top: 1rem; font-family: 'Playfair Display', serif; font-size: 1.2rem;">Raw Herbal Hill Honey</h3>
+                            <a href="Product_Detail_Page.html?product=raw-herbal-hill-honey" class="thumbnail-btn" style="display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.25rem; background: rgba(255,255,255,0.15); color: var(--cream); text-decoration: none; border-radius: 25px; backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.3); font-weight: 500; transition: all 0.3s ease; font-size: 0.9rem;">Shop Now</a>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // Load thumbnail products when page loads
+        document.addEventListener('DOMContentLoaded', loadThumbnailProducts);
     </script>
 </body>
 </html>
