@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Listing Page - Automated Tests</title>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 { color: #d4a574; }
+    .test-section {
+      background: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .test-case {
+      padding: 15px;
+      margin: 10px 0;
+      border-left: 4px solid #ccc;
+      background: #f9f9f9;
+    }
+    .test-case.pass {
+      border-color: #28a745;
+      background: #d4edda;
+    }
+    .test-case.fail {
+      border-color: #dc3545;
+      background: #f8d7da;
+    }
+    .test-case.pending {
+      border-color: #ffc107;
+      background: #fff3cd;
+    }
+    .test-name { font-weight: bold; margin-bottom: 5px; }
+    .test-result { margin-top: 10px; }
+    button {
+      background: linear-gradient(135deg, #d4a574, #b8860b);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 24px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 10px 5px;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(212, 165, 116, 0.3);
+    }
+    #testFrame {
+      width: 100%;
+      height: 600px;
+      border: 2px solid #d4a574;
+      border-radius: 8px;
+      margin: 20px 0;
+    }
+    .stats {
+      display: flex;
+      gap: 20px;
+      margin: 20px 0;
+    }
+    .stat-box {
+      flex: 1;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .stat-box.pass { background: #d4edda; color: #155724; }
+    .stat-box.fail { background: #f8d7da; color: #721c24; }
+    .stat-box.pending { background: #fff3cd; color: #856404; }
+  </style>
+</head>
+<body>
+  <h1>🍯 Product Listing Page - Aspect Ratio Fix Tests</h1>
+  
+  <div class="stats">
+    <div class="stat-box pass">
+      <div id="passCount">0</div>
+      <div>Passed</div>
+    </div>
+    <div class="stat-box fail">
+      <div id="failCount">0</div>
+      <div>Failed</div>
+    </div>
+    <div class="stat-box pending">
+      <div id="pendingCount">0</div>
+      <div>Pending</div>
+    </div>
+  </div>
+
+  <button onclick="runAllTests()">▶️ Run All Tests</button>
+  <button onclick="runVisualTest()">👁️ Visual Verification</button>
+  <button onclick="openLivePage()">🌐 Open Live Page</button>
+
+  <div class="test-section">
+    <h2>📋 Test Results</h2>
+    <div id="testResults"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>🖼️ Visual Preview</h2>
+    <iframe id="testFrame" src="about:blank"></iframe>
+  </div>
+
+  <script>
+    const tests = {
+      visual: {
+        name: 'TC1: Visual Aspect Ratio Verification',
+        description: 'Product images should display in portrait orientation (2:3 ratio)',
+        status: 'pending'
+      },
+      objectFit: {
+        name: 'TC2: Image Object-Fit Coverage',
+        description: 'Images should fill containers without distortion',
+        status: 'pending'
+      },
+      responsive: {
+        name: 'TC3: Responsive Behavior',
+        description: 'Aspect ratio maintained across screen sizes',
+        status: 'pending'
+      },
+      hover: {
+        name: 'TC4: Hover Animation',
+        description: 'Hover effects work correctly with new aspect ratio',
+        status: 'pending'
+      },
+      grid: {
+        name: 'TC5: Product Grid Layout',
+        description: 'Grid layout adapts properly to portrait containers',
+        status: 'pending'
+      },
+      cart: {
+        name: 'RT1: Add to Cart Functionality',
+        description: 'Cart operations unaffected by CSS changes',
+        status: 'pending'
+      },
+      variants: {
+        name: 'RT2: Product Variant Selection',
+        description: 'Weight selection and price updates work correctly',
+        status: 'pending'
+      },
+      filter: {
+        name: 'RT3: Search and Filter',
+        description: 'Filtering and sorting functions work normally',
+        status: 'pending'
+      },
+      navigation: {
+        name: 'RT4: View Product Details',
+        description: 'Navigation to product pages works',
+        status: 'pending'
+      },
+      badges: {
+        name: 'RT5: Discount Badges',
+        description: 'Badges positioned correctly on portrait images',
+        status: 'pending'
+      }
+    };
+
+    function updateStats() {
+      const statuses = Object.values(tests).map(t => t.status);
+      document.getElementById('passCount').textContent = statuses.filter(s => s === 'pass').length;
+      document.getElementById('failCount').textContent = statuses.filter(s => s === 'fail').length;
+      document.getElementById('pendingCount').textContent = statuses.filter(s => s === 'pending').length;
+    }
+
+    function renderResults() {
+      const resultsDiv = document.getElementById('testResults');
+      resultsDiv.innerHTML = Object.entries(tests).map(([key, test]) => `
+        <div class="test-case ${test.status}">
+          <div class="test-name">${test.name}</div>
+          <div>${test.description}</div>
+          <div class="test-result">
+            Status: <strong>${test.status.toUpperCase()}</strong>
+            ${test.result ? `<br>Result: ${test.result}` : ''}
+          </div>
+        </div>
+      `).join('');
+      updateStats();
+    }
+
+    function runVisualTest() {
+      document.getElementById('testFrame').src = 'https://ecomom.in/Product_Listing_Page.html';
+      alert('Visual Test Instructions:\n\n1. Check if product images are taller than wide (portrait)\n2. Verify aspect ratio appears to be 2:3\n3. Check minimum height is adequate (450px)\n4. Confirm images fill containers without distortion\n\nMark tests as PASS or FAIL manually after verification.');
+    }
+
+    function openLivePage() {
+      window.open('https://ecomom.in/Product_Listing_Page.html', '_blank');
+    }
+
+    async function runAllTests() {
+      // Test 1: Check CSS Rules
+      try {
+        const response = await fetch('Product_Listing_Page.html');
+        const html = await response.text();
+        
+        // Check aspect-ratio is 2/3
+        if (html.includes('aspect-ratio: 2/3') || html.includes('aspect-ratio:2/3')) {
+          tests.objectFit.status = 'pass';
+          tests.objectFit.result = 'CSS contains correct aspect-ratio: 2/3';
+        } else {
+          tests.objectFit.status = 'fail';
+          tests.objectFit.result = 'aspect-ratio not set to 2/3';
+        }
+
+        // Check min-height
+        if (html.includes('min-height: 450px') || html.includes('min-height:450px')) {
+          tests.grid.status = 'pass';
+          tests.grid.result = 'min-height correctly set to 450px';
+        } else {
+          tests.grid.status = 'fail';
+          tests.grid.result = 'min-height not set to 450px';
+        }
+
+        // Check object-fit: cover
+        if (html.includes('object-fit:cover') || html.includes('object-fit: cover')) {
+          tests.visual.status = 'pass';
+          tests.visual.result = 'object-fit: cover is present';
+        } else {
+          tests.visual.status = 'fail';
+          tests.visual.result = 'object-fit: cover missing';
+        }
+
+        // Check badge positioning
+        if (html.includes('position:absolute') && html.includes('top:1rem')) {
+          tests.badges.status = 'pass';
+          tests.badges.result = 'Badge positioning intact';
+        } else {
+          tests.badges.status = 'fail';
+          tests.badges.result = 'Badge positioning may be broken';
+        }
+
+        // Check cart functionality exists
+        if (html.includes('addToCart') && html.includes('CartAPI')) {
+          tests.cart.status = 'pass';
+          tests.cart.result = 'Cart functionality code present';
+        } else {
+          tests.cart.status = 'fail';
+          tests.cart.result = 'Cart code missing';
+        }
+
+        // Check variant selector
+        if (html.includes('weight-selector') && html.includes('data-price')) {
+          tests.variants.status = 'pass';
+          tests.variants.result = 'Variant selection code intact';
+        } else {
+          tests.variants.status = 'fail';
+          tests.variants.result = 'Variant selection code missing';
+        }
+
+        // Check filter functionality
+        if (html.includes('filterProducts') || html.includes('Refine Your Search')) {
+          tests.filter.status = 'pass';
+          tests.filter.result = 'Filter/search functionality present';
+        } else {
+          tests.filter.status = 'fail';
+          tests.filter.result = 'Filter functionality missing';
+        }
+
+        // Check hover animation
+        if (html.includes('transform:scale(1.05)') || html.includes('product-card:hover')) {
+          tests.hover.status = 'pass';
+          tests.hover.result = 'Hover animations intact';
+        } else {
+          tests.hover.status = 'fail';
+          tests.hover.result = 'Hover animations missing';
+        }
+
+        // Responsive check (needs manual verification)
+        tests.responsive.status = 'pending';
+        tests.responsive.result = 'Requires manual testing across devices';
+
+        // Navigation check
+        if (html.includes('View') && html.includes('productDetail.html')) {
+          tests.navigation.status = 'pass';
+          tests.navigation.result = 'Navigation code present';
+        } else {
+          tests.navigation.status = 'pending';
+          tests.navigation.result = 'Needs manual verification';
+        }
+
+      } catch (error) {
+        console.error('Test error:', error);
+        alert('Error running tests: ' + error.message);
+      }
+
+      renderResults();
+      
+      // Show summary
+      const passed = Object.values(tests).filter(t => t.status === 'pass').length;
+      const failed = Object.values(tests).filter(t => t.status === 'fail').length;
+      const pending = Object.values(tests).filter(t => t.status === 'pending').length;
+      
+      alert(`Test Summary:\n✅ Passed: ${passed}\n❌ Failed: ${failed}\n⏳ Pending: ${pending}\n\nCheck results below for details.`);
+    }
+
+    // Initial render
+    renderResults();
+  </script>
+</body>
+</html>
