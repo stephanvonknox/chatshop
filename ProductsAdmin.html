@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Products Administration - Ecomom Honey v2.4</title>
+  <title>Products Administration - Ecomom Honey v2.5 CROP</title>
   <link rel="icon" type="image/png" href="Logo.png" sizes="64x64">
   
-  <!-- Cache Control - v2.4 - FIXED VARIANTS - TIMESTAMP: 20251017-1740 -->
+  <!-- Cache Control - v2.5 - IMAGE CROP FEATURE - TIMESTAMP: 20251211-2045 -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -17,6 +17,9 @@
   
   <!-- Cart Drawer Styles -->
   <link rel="stylesheet" href="/static/css/cart-drawer.css">
+  
+  <!-- Cropper.js CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css?v=1765455759">
   
   <style>
     :root {
@@ -631,6 +634,74 @@
       border: 2px solid var(--gray-300);
     }
 
+    /* Image Cropper Styles */
+    .cropper-container {
+      margin-top: 1rem;
+      display: none;
+      background: white;
+      padding: 1rem;
+      border-radius: 8px;
+      border: 2px solid var(--honey-amber);
+    }
+
+    .cropper-wrapper {
+      max-width: 100%;
+      min-height: 400px;
+      background: #f0f0f0;
+      border-radius: 8px;
+      position: relative;
+      margin-bottom: 1rem;
+    }
+
+    .cropper-wrapper img {
+      max-width: 100%;
+      display: block;
+    }
+    
+    /* Override Cropper.js default container styles */
+    .cropper-wrapper .cropper-container {
+      display: block !important;
+      margin: 0 !important;
+    }
+
+    .crop-controls {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-crop {
+      background: var(--success);
+      color: white;
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-crop:hover {
+      background: #218838;
+      transform: translateY(-1px);
+    }
+
+    .btn-cancel-crop {
+      background: var(--gray-600);
+      color: white;
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-cancel-crop:hover {
+      background: var(--gray-800);
+    }
+
     /* Variant Rows */
     .variant-row {
       display: grid;
@@ -1084,10 +1155,27 @@
                 <span>Image uploaded successfully!</span>
               </div>
               <img id="previewImg" src="" alt="Preview" style="max-width: 100%; max-height: 300px; border-radius: 8px; border: 2px solid var(--gray-300); display: block;">
-              <div style="margin-top: 1rem;">
+              <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-primary" onclick="openCropper()" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                  ✂️ Crop Image
+                </button>
                 <button type="button" class="btn btn-danger" onclick="removeProductImage()" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
                   🗑️ Remove Image
                 </button>
+              </div>
+            </div>
+            
+            <!-- Cropper Container -->
+            <div class="cropper-container" id="cropperContainer">
+              <div style="margin-bottom: 1rem; color: var(--honey-dark); font-weight: 600;">
+                ✂️ Crop your image to the perfect size
+              </div>
+              <div class="cropper-wrapper">
+                <img id="cropperImg" src="" alt="Image to crop">
+              </div>
+              <div class="crop-controls">
+                <button type="button" class="btn-crop" onclick="applyCrop()">✅ Apply Crop</button>
+                <button type="button" class="btn-cancel-crop" onclick="cancelCrop()">❌ Cancel</button>
               </div>
             </div>
           </div>
@@ -1139,10 +1227,10 @@
   <!-- JavaScript -->
   <script>
     // ============================================================================
-    // ProductsAdmin.html v2.4 - FIXED VARIANTS - October 17, 2025 17:40
+    // ProductsAdmin.html v2.5 - IMAGE CROP FEATURE - December 11, 2025 20:45
     // ============================================================================
-    console.log('🚀🚀🚀 ProductsAdmin.html v2.4 - FIXED VARIANTS! 🚀🚀🚀');
-    console.log('✨ Feature: Fixed 3 weights (250g, 500g, 1Kg) - no add/remove!');
+    console.log('🚀🚀🚀 ProductsAdmin.html v2.5 - IMAGE CROP FEATURE! 🚀🚀🚀');
+    console.log('✨ Feature: Crop images with Cropper.js library');
     console.log('📦 Always exactly 3 variants for every product');
     
     // Configuration
@@ -1940,6 +2028,116 @@
         timeout = setTimeout(later, wait);
       };
     }
+  </script>
+  
+  <!-- Cropper.js Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js?v=1765455759"></script>
+  
+  <!-- Crop Functionality -->
+  <script>
+    let cropper = null;
+    let originalImageData = null;
+
+    // Open Cropper
+    window.openCropper = function() {
+      console.log('🔧 Opening cropper...');
+      const previewImg = document.getElementById('previewImg');
+      const cropperImg = document.getElementById('cropperImg');
+      const imagePreview = document.getElementById('imagePreview');
+      const cropperContainer = document.getElementById('cropperContainer');
+      
+      if (!previewImg.src) {
+        console.error('❌ No image source found');
+        showToast('No image to crop', 'error');
+        return;
+      }
+      
+      // Store original image data
+      originalImageData = previewImg.src;
+      console.log('📸 Image source:', originalImageData.substring(0, 50) + '...');
+      
+      // Destroy existing cropper if any
+      if (cropper) {
+        cropper.destroy();
+        cropper = null;
+      }
+      
+      // Hide preview, show cropper
+      imagePreview.style.display = 'none';
+      cropperContainer.style.display = 'block';
+      
+      // Set image to cropper
+      cropperImg.src = originalImageData;
+      cropperImg.style.display = 'block';
+      cropperImg.style.maxWidth = '100%';
+      
+      // Wait a bit for DOM update, then initialize cropper
+      setTimeout(() => {
+        console.log('🎨 Initializing Cropper.js...');
+        cropper = new Cropper(cropperImg, {
+          aspectRatio: NaN, // Free aspect ratio
+          viewMode: 1,
+          dragMode: 'move',
+          autoCropArea: 0.9,
+          restore: false,
+          guides: true,
+          center: true,
+          highlight: true,
+          cropBoxMovable: true,
+          cropBoxResizable: true,
+          toggleDragModeOnDblclick: false,
+          responsive: true,
+          background: true,
+          ready: function() {
+            console.log('✅ Cropper ready!');
+          }
+        });
+      }, 100);
+    };
+
+    // Apply Crop
+    window.applyCrop = function() {
+      if (!cropper) return;
+      
+      // Get cropped canvas
+      const canvas = cropper.getCroppedCanvas({
+        maxWidth: 4096,
+        maxHeight: 4096,
+        fillColor: '#fff',
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: 'high',
+      });
+      
+      // Convert to base64
+      const croppedImageData = canvas.toDataURL('image/jpeg', 0.9);
+      
+      // Update preview image
+      const previewImg = document.getElementById('previewImg');
+      previewImg.src = croppedImageData;
+      
+      // Update hidden input
+      document.getElementById('productImage').value = croppedImageData;
+      
+      // Cleanup and show preview
+      cropper.destroy();
+      cropper = null;
+      
+      document.getElementById('cropperContainer').style.display = 'none';
+      document.getElementById('imagePreview').style.display = 'block';
+      
+      showToast('Image cropped successfully!', 'success');
+    };
+
+    // Cancel Crop
+    window.cancelCrop = function() {
+      if (cropper) {
+        cropper.destroy();
+        cropper = null;
+      }
+      
+      document.getElementById('cropperContainer').style.display = 'none';
+      document.getElementById('imagePreview').style.display = 'block';
+    };
   </script>
   
   <!-- Cart System Integration -->
