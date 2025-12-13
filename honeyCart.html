@@ -472,7 +472,7 @@
     /* =========================
        CHECKOUT
        ========================= */
-    async function proceedToCheckout(){
+    async function proceedToCheckout(paymentMethod = 'PhonePe'){
       const btn = $('#checkoutBtn');
       if(!btn) return;
       
@@ -501,6 +501,7 @@
 
       // Disable button and show loading
       btn.disabled = true;
+      const originalBtnText = btn.innerHTML;
       btn.innerHTML = '⏳ Processing...';
 
       try {
@@ -518,6 +519,7 @@
             amount: total,
             user_id: userId,
             email: user.email || '',
+            payment_method: paymentMethod,
             order_details: {
               items: cartData,
               subtotal: subtotal,
@@ -530,20 +532,41 @@
 
         const data = await response.json();
 
-        if (data.success && data.redirectUrl) {
-          // Store transaction ID for verification later
-          localStorage.setItem('pending_transaction_id', data.transactionId);
-          localStorage.setItem('pending_order_amount', total.toString());
-          
-          // Show success message
-          showToast('Redirecting to payment...', 'success');
-          
-          // Redirect to PhonePe payment page
-          setTimeout(() => {
-            window.location.href = data.redirectUrl;
-          }, 500);
+        if (data.success) {
+          if (paymentMethod === 'COD' || data.payment_method === 'COD') {
+            // COD order placed successfully
+            localStorage.setItem('pending_transaction_id', data.transactionId);
+            localStorage.setItem('pending_order_amount', total.toString());
+            
+            // Clear cart
+            localStorage.setItem('alpine_cart', '[]');
+            
+            showToast('Order placed! Pay cash on delivery.', 'success');
+            
+            // Redirect to confirmation
+            setTimeout(() => {
+              window.location.href = `/order-confirmation.html?order=${data.transactionId}&status=cod_success`;
+            }, 1000);
+          } else if (data.redirectUrl) {
+            // Online payment redirect
+            localStorage.setItem('pending_transaction_id', data.transactionId);
+            localStorage.setItem('pending_order_amount', total.toString());
+            
+            showToast('Redirecting to payment...', 'success');
+            
+            setTimeout(() => {
+              window.location.href = data.redirectUrl;
+            }, 500);
+          }
         } else {
-          throw new Error(data.error || 'Payment initiation failed');
+          // Payment failed - check if we should offer COD
+          if (data.use_cod && paymentMethod !== 'COD') {
+            showCODOption(data.error, cartData, subtotal, promoDiscount, total);
+            btn.disabled = false;
+            btn.innerHTML = originalBtnText;
+          } else {
+            throw new Error(data.error || 'Payment initiation failed');
+          }
         }
 
       } catch (error) {
@@ -552,8 +575,63 @@
         
         // Re-enable button
         btn.disabled = false;
-        btn.innerHTML = '🔒 Secure Checkout';
+        btn.innerHTML = originalBtnText || '🔒 Secure Checkout';
       }
+    }
+    
+    function showCODOption(errorMsg, cartData, subtotal, promoDiscount, total) {
+      // Create modal to offer COD option
+      const modalHTML = `
+        <div id="codModal" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 10000;">
+          <div style="background: white; padding: 30px; border-radius: 12px; max-width: 500px; margin: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+            <h2 style="color: #d4af37; margin-top: 0; font-size: 24px;">⚠️ Online Payment Unavailable</h2>
+            <p style="color: #666; margin: 15px 0;">${errorMsg}</p>
+            <div style="background: #fff8e1; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #ffc107;">
+              <strong style="color: #f57c00;">💡 Good News!</strong>
+              <p style="margin: 10px 0 0 0; color: #666;">You can still complete your order using <strong>Cash on Delivery (COD)</strong></p>
+            </div>
+            <div style="background: #f5f5f5; padding: 15px; border-radius: 8px; margin: 15px 0;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                <span>Subtotal:</span>
+                <strong>₹${subtotal.toFixed(2)}</strong>
+              </div>
+              ${promoDiscount > 0 ? `<div style="display: flex; justify-content: space-between; margin-bottom: 8px; color: #4caf50;">
+                <span>Discount:</span>
+                <strong>-₹${promoDiscount.toFixed(2)}</strong>
+              </div>` : ''}
+              <div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 2px solid #ddd; font-size: 18px;">
+                <strong>Total Amount:</strong>
+                <strong style="color: #d4af37;">₹${total.toFixed(2)}</strong>
+              </div>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+              <button onclick="closeModal()" style="flex: 1; padding: 12px; border: 2px solid #d4af37; background: white; color: #d4af37; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;">
+                Cancel
+              </button>
+              <button onclick="proceedWithCOD()" style="flex: 2; padding: 12px; border: none; background: linear-gradient(135deg, #d4af37, #f4d03f); color: white; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; box-shadow: 0 4px 12px rgba(212,175,55,0.3);">
+                💵 Pay Cash on Delivery
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      // Remove existing modal if any
+      const existing = document.getElementById('codModal');
+      if (existing) existing.remove();
+      
+      // Add modal to page
+      document.body.insertAdjacentHTML('beforeend', modalHTML);
+    }
+    
+    function closeModal() {
+      const modal = document.getElementById('codModal');
+      if (modal) modal.remove();
+    }
+    
+    function proceedWithCOD() {
+      closeModal();
+      proceedToCheckout('COD');
     }
     
     function applyPromo(){

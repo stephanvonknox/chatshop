@@ -4538,12 +4538,77 @@ def verify_phonepe_callback(response_base64: str, x_verify: str) -> bool:
     expected_checksum = hashlib.sha256(verification_str.encode('utf-8')).hexdigest() + "###" + PHONEPE_SALT_INDEX
     return x_verify == expected_checksum
 
+def handle_cod_order(data: dict, amount: float, user_id: str, order_id: str = None) -> tuple:
+    """
+    Handle Cash on Delivery order creation
+    """
+    try:
+        # Generate order ID
+        transaction_id = order_id or f"COD{uuid.uuid4().hex[:12].upper()}"
+        
+        # Get order details from request
+        order_details = data.get('order_details', {})
+        items = order_details.get('items', [])
+        email = data.get('email', 'guest@ecomom.in')
+        
+        # Get shipping info
+        shipping_info = data.get('shipping_info', {})
+        
+        # Create order with COD payment method
+        order = Order(
+            order_number=transaction_id,
+            email=email,
+            status='confirmed',  # COD orders are confirmed immediately
+            subtotal=order_details.get('subtotal', float(amount)),
+            total_amount=float(amount),
+            payment_method='COD',
+            payment_status='pending',  # Will be paid on delivery
+            payment_reference=transaction_id,
+            discount_amount=order_details.get('discount', 0),
+            shipping_address=shipping_info if shipping_info else None
+        )
+        
+        db.session.add(order)
+        
+        # Add order items
+        for item in items:
+            # Try to get product from database
+            product = Product.query.get(item.get('id'))
+            product_id = item.get('id') if product else None
+            
+            order_item = OrderItem(
+                order=order,
+                product_id=product_id,
+                product_name=item.get('name', 'Product'),
+                quantity=item.get('quantity', 1),
+                price=item.get('price', 0),
+                product_sku=item.get('sku', 'N/A')
+            )
+            db.session.add(order_item)
+        
+        db.session.commit()
+        
+        logger.info(f"COD order created: {transaction_id} for ₹{amount}")
+        
+        return jsonify({
+            'success': True,
+            'payment_method': 'COD',
+            'transactionId': transaction_id,
+            'order_number': transaction_id,
+            'message': 'Order placed successfully! Pay cash on delivery.'
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"COD order creation error: {str(e)}")
+        db.session.rollback()
+        return jsonify({'success': False, 'error': 'Failed to create COD order'}), 500
+
 @app.route('/api/payment/initiate', methods=['POST'])
 def initiate_phonepe_payment():
     """
     Initiate a PhonePe payment.
-    Expects JSON: { amount: number (INR), mobile?: string, user_id?: string, order_id?: string }
-    Returns: { success: bool, redirectUrl?: string, transactionId?: string, error?: string }
+    Expects JSON: { amount: number (INR), mobile?: string, user_id?: string, order_id?: string, payment_method?: string }
+    Returns: { success: bool, redirectUrl?: string, transactionId?: string, error?: string, use_cod?: bool }
     """
     try:
         data = request.get_json()
@@ -4551,13 +4616,22 @@ def initiate_phonepe_payment():
         user_id = data.get('user_id', 'guest')
         mobile = data.get('mobile', '')
         order_id = data.get('order_id')
+        payment_method = data.get('payment_method', 'PhonePe')
 
         if not amount:
             return jsonify({'success': False, 'error': 'Amount is required'}), 400
 
+        # Handle COD (Cash on Delivery) orders directly
+        if payment_method == 'COD':
+            return handle_cod_order(data, amount, user_id, order_id)
+
         if not PHONEPE_MERCHANT_ID or not PHONEPE_SALT_KEY:
             logger.error("PhonePe credentials not configured")
-            return jsonify({'success': False, 'error': 'Payment gateway not configured'}), 500
+            return jsonify({
+                'success': False, 
+                'error': 'Online payment temporarily unavailable. Please use Cash on Delivery.',
+                'use_cod': True
+            }), 503
 
         # Log configuration for debugging
         logger.info(f"PhonePe Config - Merchant ID: {PHONEPE_MERCHANT_ID}, Base URL: {PHONEPE_BASE_URL}")
@@ -4646,15 +4720,23 @@ def initiate_phonepe_payment():
                 return jsonify({'success': False, 'error': 'No redirect URL in response'}), 500
         else:
             error_msg = resp_data.get('message', 'Payment initiation failed')
-            logger.error(f"PhonePe payment initiation failed: {error_msg}")
+            error_code = resp_data.get('code', '')
+            logger.error(f"PhonePe payment initiation failed: {error_msg} (code: {error_code})")
             
-            # Provide better error message for API activation pending
-            if 'Api Mapping Not Found' in error_msg or 'not found' in error_msg.lower():
-                user_msg = 'Our payment gateway is currently being activated by PhonePe. This usually takes 24-48 hours. Please check back soon or contact us at support@ecomom.in for updates.'
+            # Provide better error message and suggest COD
+            if 'Api Mapping Not Found' in error_msg or 'not found' in error_msg.lower() or 'MERCHANT_NOT_ACTIVE' in error_code:
+                return jsonify({
+                    'success': False, 
+                    'error': 'Online payment is temporarily unavailable while our payment gateway completes activation. Please use Cash on Delivery option.',
+                    'use_cod': True,
+                    'activation_pending': True
+                }), 503
             else:
-                user_msg = error_msg
-            
-            return jsonify({'success': False, 'error': user_msg}), 503  # Service Unavailable
+                return jsonify({
+                    'success': False, 
+                    'error': f'Payment gateway error: {error_msg}. Please try Cash on Delivery.',
+                    'use_cod': True
+                }), 503
 
     except requests.exceptions.Timeout:
         logger.error("PhonePe API timeout")

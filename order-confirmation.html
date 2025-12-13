@@ -469,6 +469,19 @@
         return;
       }
 
+      // Handle COD orders (which don't need PhonePe status check)
+      if (status === 'cod_success') {
+        document.getElementById('loadingSection').style.display = 'none';
+        showCODSuccess(orderId);
+        
+        // Clear cart
+        localStorage.removeItem('alpine_cart');
+        localStorage.removeItem('ecomom_cart_backup');
+        localStorage.removeItem('pending_transaction_id');
+        localStorage.removeItem('pending_order_amount');
+        return;
+      }
+
       // Show loading
       document.getElementById('loadingSection').style.display = 'block';
 
@@ -500,6 +513,30 @@
         showError('Unable to verify order. Please contact support with order ID: ' + orderId);
       } finally {
         document.getElementById('loadingSection').style.display = 'none';
+      }
+
+      function showCODSuccess(orderNumber) {
+        document.getElementById('successSection').style.display = 'block';
+        document.getElementById('orderNumber').textContent = orderNumber;
+        document.getElementById('orderStatus').textContent = 'Confirmed - COD';
+        
+        // Highlight COD payment
+        const paymentStatusEl = document.querySelector('.detail-value:last-child');
+        if (paymentStatusEl) {
+          paymentStatusEl.innerHTML = '<span style="color: #ff9800; font-weight: 600;">💵 Cash on Delivery</span>';
+        }
+        
+        // Add COD notice
+        const detailsCard = document.querySelector('.details-card');
+        if (detailsCard) {
+          const codNotice = document.createElement('div');
+          codNotice.style.cssText = 'background: #fff8e1; padding: 15px; border-radius: 8px; margin-top: 20px; border-left: 4px solid #ffc107;';
+          codNotice.innerHTML = `
+            <strong style="color: #f57c00;">💡 Payment on Delivery</strong>
+            <p style="margin: 8px 0 0 0; color: #666; font-size: 14px;">Please keep exact cash ready when our delivery partner arrives. Thank you!</p>
+          `;
+          detailsCard.appendChild(codNotice);
+        }
       }
 
       function showSuccess(order) {
