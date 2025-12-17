@@ -178,6 +178,17 @@ class Product(db.Model):
     # Product variants (NEW)
     variants = db.Column(db.JSON)  # Array of variant objects
     
+    # Product detail page fields
+    ingredients = db.Column(db.Text)  # Ingredients information
+    shipping = db.Column(db.Text)  # Shipping information
+    thumbnails = db.Column(db.JSON)  # Array of thumbnail URLs
+    feature_image = db.Column(db.String(255))  # Feature image URL
+    youtube_url = db.Column(db.String(500))  # YouTube embed URL
+    youtube_title = db.Column(db.String(255))  # YouTube video title
+    youtube_description = db.Column(db.Text)  # YouTube video description
+    benefits = db.Column(db.JSON)  # Array of benefit objects {title, description}
+    faq = db.Column(db.JSON)  # Array of FAQ objects {question, answer}
+    
     # Product attributes (JSON fields)
     floral_notes = db.Column(db.JSON)  # Array of flavor notes
     harvest_location = db.Column(db.String(200))
@@ -253,6 +264,17 @@ class Product(db.Model):
             'average_rating': self.average_rating,
             'review_count': self.review_count,
             'created_at': self.created_at.isoformat(),
+            
+            # Product detail page fields
+            'ingredients': self.ingredients,
+            'shipping': self.shipping,
+            'thumbnails': self.thumbnails or [],
+            'feature_image': self.feature_image,
+            'youtube_url': self.youtube_url,
+            'youtube_title': self.youtube_title,
+            'youtube_description': self.youtube_description,
+            'benefits': self.benefits or [],
+            'faq': self.faq or [],
             
             # Variants (NEW) - safely handle variants field
             'variants': self.variants if isinstance(self.variants, list) else [],
@@ -4022,6 +4044,26 @@ def update_admin_product(product_id):
             product.is_featured = bool(data['is_featured'])
         if 'variants' in data:
             product.variants = data['variants']  # Update variants
+        
+        # Product detail page fields
+        if 'ingredients' in data:
+            product.ingredients = data['ingredients']
+        if 'shipping' in data:
+            product.shipping = data['shipping']
+        if 'thumbnails' in data:
+            product.thumbnails = data['thumbnails']
+        if 'feature_image' in data:
+            product.feature_image = data['feature_image']
+        if 'youtube_url' in data:
+            product.youtube_url = data['youtube_url']
+        if 'youtube_title' in data:
+            product.youtube_title = data['youtube_title']
+        if 'youtube_description' in data:
+            product.youtube_description = data['youtube_description']
+        if 'benefits' in data:
+            product.benefits = data['benefits']
+        if 'faq' in data:
+            product.faq = data['faq']
         
         product.updated_at = datetime.utcnow()
         

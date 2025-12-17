@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- v3.0 New Design with Full Backend Integration - Dec 17 2025 -->
+<!-- v3.1 Dynamic Content - Benefits, FAQ, Thumbnails - Dec 17 2025 -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1088,11 +1088,74 @@ function updatePageContent(product) {
     if (product.image_url) {
         mainImage.src = product.image_url;
         mainImage.alt = product.name;
-        
-        // Update thumbnails with same image
+    }
+    
+    // Update thumbnails from product data
+    if (product.thumbnails && Array.isArray(product.thumbnails) && product.thumbnails.length > 0) {
+        const thumbnailElements = document.querySelectorAll('.thumbnail-img');
+        product.thumbnails.forEach((thumbUrl, index) => {
+            if (thumbnailElements[index] && thumbUrl) {
+                thumbnailElements[index].src = thumbUrl;
+            }
+        });
+    } else if (product.image_url) {
+        // Fallback: Use main image for all thumbnails
         document.querySelectorAll('.thumbnail-img').forEach(thumb => {
             thumb.src = product.image_url;
         });
+    }
+    
+    // Update ingredients tab
+    if (product.ingredients) {
+        document.getElementById('tabIngredientsContent').innerHTML = `<p><strong>Ingredients:</strong> ${product.ingredients}</p>`;
+    }
+    
+    // Update shipping tab
+    if (product.shipping) {
+        document.getElementById('tabShippingContent').innerHTML = `<p>${product.shipping}</p>`;
+    }
+    
+    // Update feature/benefits image
+    if (product.feature_image) {
+        const benefitsImg = document.getElementById('benefitsImage');
+        if (benefitsImg) {
+            benefitsImg.src = product.feature_image;
+        }
+    }
+    
+    // Update YouTube video
+    if (product.youtube_url) {
+        const videoFrame = document.getElementById('videoFrame');
+        if (videoFrame) {
+            videoFrame.src = product.youtube_url;
+        }
+    }
+    if (product.youtube_title) {
+        const videoTitle = document.getElementById('videoTitle');
+        if (videoTitle) {
+            videoTitle.textContent = product.youtube_title;
+        }
+    }
+    if (product.youtube_description) {
+        const videoDesc1 = document.getElementById('videoDescription1');
+        const videoDesc2 = document.getElementById('videoDescription2');
+        if (videoDesc1) {
+            videoDesc1.textContent = product.youtube_description;
+        }
+        // Hide second description if we have custom one
+        if (videoDesc2 && product.youtube_description) {
+            videoDesc2.style.display = 'none';
+        }
+    }
+    
+    // Update benefits dynamically
+    if (product.benefits && Array.isArray(product.benefits) && product.benefits.length > 0) {
+        updateBenefits(product.benefits);
+    }
+    
+    // Update FAQ dynamically
+    if (product.faq && Array.isArray(product.faq) && product.faq.length > 0) {
+        updateFAQ(product.faq);
     }
     
     // Update variants/sizes
@@ -1142,6 +1205,92 @@ function updateVariants(variants) {
         
         sizeSelector.appendChild(btn);
     });
+}
+
+function updateBenefits(benefits) {
+    const benefitsContainer = document.querySelector('.kombu-content');
+    if (!benefitsContainer) return;
+    
+    // Clear existing benefits but keep the title
+    const title = benefitsContainer.querySelector('h2');
+    benefitsContainer.innerHTML = '';
+    if (title) {
+        benefitsContainer.appendChild(title);
+    } else {
+        benefitsContainer.innerHTML = '<h2 class="dramatic-reveal fly-in-right">Benefits</h2>';
+    }
+    
+    // Add dynamic benefits
+    benefits.forEach((benefit, index) => {
+        const benefitDiv = document.createElement('div');
+        benefitDiv.className = 'benefit dramatic-reveal fly-in-right';
+        benefitDiv.style.transitionDelay = `${0.2 + (index * 0.2)}s`;
+        benefitDiv.innerHTML = `
+            <h4>${index + 1}. ${benefit.title || ''}</h4>
+            <p>${benefit.description || ''}</p>
+        `;
+        benefitsContainer.appendChild(benefitDiv);
+    });
+    
+    console.log(`✅ Updated ${benefits.length} benefits`);
+}
+
+function updateFAQ(faqItems) {
+    const faqSection = document.querySelector('.faq-section .container');
+    if (!faqSection) return;
+    
+    // Clear existing FAQ items but keep the title
+    const title = faqSection.querySelector('h2');
+    faqSection.innerHTML = '';
+    if (title) {
+        faqSection.appendChild(title);
+    } else {
+        faqSection.innerHTML = '<h2 class="dramatic-reveal fly-in-left">Frequently Asked Questions</h2>';
+    }
+    
+    // Add dynamic FAQ items
+    faqItems.forEach((item, index) => {
+        const faqDiv = document.createElement('div');
+        faqDiv.className = `faq-item dramatic-reveal ${index === 0 ? 'active' : ''} ${index % 2 === 0 ? 'fly-in-left' : 'fly-in-right'}`;
+        faqDiv.style.transitionDelay = `${0.2 + (index * 0.2)}s`;
+        
+        const maxHeight = index === 0 ? '200px' : '0';
+        
+        faqDiv.innerHTML = `
+            <div class="faq-question">
+                <span>${item.question || ''}</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="faq-answer" style="max-height: ${maxHeight};">
+                <p>${item.answer || ''}</p>
+            </div>
+        `;
+        
+        // Add click handler
+        const question = faqDiv.querySelector('.faq-question');
+        question.addEventListener('click', () => {
+            // Close all other FAQ items
+            document.querySelectorAll('.faq-item').forEach(otherItem => {
+                if (otherItem !== faqDiv) {
+                    otherItem.classList.remove('active');
+                    otherItem.querySelector('.faq-answer').style.maxHeight = null;
+                }
+            });
+            
+            // Toggle this item
+            faqDiv.classList.toggle('active');
+            const answer = faqDiv.querySelector('.faq-answer');
+            if (faqDiv.classList.contains('active')) {
+                answer.style.maxHeight = answer.scrollHeight + "px";
+            } else {
+                answer.style.maxHeight = null;
+            }
+        });
+        
+        faqSection.appendChild(faqDiv);
+    });
+    
+    console.log(`✅ Updated ${faqItems.length} FAQ items`);
 }
 
 // ====================================

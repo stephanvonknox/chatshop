@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Products Administration - Ecomom Honey v2.5 CROP</title>
+  <title>Products Administration - Ecomom Honey v3.1.1 COMPLETE EDIT</title>
   <link rel="icon" type="image/png" href="Logo.png" sizes="64x64">
   
-  <!-- Cache Control - v2.5 - IMAGE CROP FEATURE - TIMESTAMP: 20251211-2045 -->
+  <!-- Cache Control - v3.1.1 - COMPLETE EDIT MODAL BUGFIX - TIMESTAMP: 20251217-1600 -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -1073,7 +1073,7 @@
     </div>
   </div>
 
-  <!-- Add/Edit Product Modal -->
+  <!-- Add/Edit Product Modal (Quick Add) -->
   <div class="modal" id="productModal">
     <div class="modal-content">
       <div class="modal-header">
@@ -1224,14 +1224,130 @@
     </div>
   </div>
 
+  <!-- Detailed Edit Product Modal -->
+  <div class="modal" id="detailedEditModal">
+    <div class="modal-content" style="max-width: 900px;">
+      <div class="modal-header">
+        <h2 id="detailedEditTitle">Edit Product Details</h2>
+        <button class="modal-close" onclick="closeDetailedEditModal()">×</button>
+      </div>
+
+      <div class="modal-body" style="padding: 30px;">
+        <form id="detailedProductForm">
+          <input type="hidden" id="detailedProductId">
+          
+          <div class="form-group">
+            <label for="detailedTitle">Product Title</label>
+            <input type="text" id="detailedTitle" name="title" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+          </div>
+          <div class="form-group">
+            <label for="detailedPrice">Price</label>
+            <input type="text" id="detailedPrice" name="price" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+          </div>
+          <div class="form-group">
+            <label for="detailedShortDescription">Short Description</label>
+            <textarea id="detailedShortDescription" name="shortDescription" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 100px; resize: vertical;"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="detailedDescription">Full Description</label>
+            <textarea id="detailedDescription" name="description" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 120px; resize: vertical;"></textarea>
+            <span class="help-text" style="display: block; margin-top: 0.5rem; font-size: 0.85rem; color: var(--gray-600);">Detailed product description shown on the product detail page</span>
+          </div>
+          <div class="form-group">
+            <label for="detailedIngredients">Ingredients</label>
+            <textarea id="detailedIngredients" name="ingredients" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 100px; resize: vertical;"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="detailedShipping">Shipping Information</label>
+            <textarea id="detailedShipping" name="shipping" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 100px; resize: vertical;"></textarea>
+          </div>
+          
+          <h3 style="margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 10px;">Images</h3>
+          <div class="form-group">
+            <label>Main Image</label>
+            <img id="detailedMainImagePreview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
+            <input type="file" id="detailedMainImageFile" accept="image/*">
+            <input type="hidden" id="detailedMainImageUrl">
+          </div>
+          <div class="form-group">
+            <label>Thumbnails</label>
+            
+            <div style="margin-bottom: 15px;">
+              <label style="font-weight:normal; font-size:0.9em;">Thumbnail 1</label>
+              <img id="detailedThumb1Preview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
+              <input type="file" id="detailedThumb1File" accept="image/*">
+              <input type="hidden" id="detailedThumb1Url">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+              <label style="font-weight:normal; font-size:0.9em;">Thumbnail 2</label>
+              <img id="detailedThumb2Preview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
+              <input type="file" id="detailedThumb2File" accept="image/*">
+              <input type="hidden" id="detailedThumb2Url">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+              <label style="font-weight:normal; font-size:0.9em;">Thumbnail 3</label>
+              <img id="detailedThumb3Preview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
+              <input type="file" id="detailedThumb3File" accept="image/*">
+              <input type="hidden" id="detailedThumb3Url">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+              <label style="font-weight:normal; font-size:0.9em;">Thumbnail 4 (Video Thumbnail)</label>
+              <img id="detailedThumb4Preview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
+              <input type="file" id="detailedThumb4File" accept="image/*">
+              <input type="hidden" id="detailedThumb4Url">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Feature Image (Kombu Benefits)</label>
+            <img id="detailedFeatureImagePreview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
+            <input type="file" id="detailedFeatureImageFile" accept="image/*">
+            <input type="hidden" id="detailedFeatureImageUrl">
+          </div>
+
+          <h3 style="margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 10px;">YouTube Video</h3>
+          <div class="form-group">
+            <label for="detailedYoutubeUrl">Video URL (Embed)</label>
+            <input type="text" id="detailedYoutubeUrl" name="youtubeUrl" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+          </div>
+          <div class="form-group">
+            <label for="detailedYoutubeTitle">Video Title</label>
+            <input type="text" id="detailedYoutubeTitle" name="youtubeTitle" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+          </div>
+          <div class="form-group">
+            <label for="detailedYoutubeDesc">Video Description</label>
+            <textarea id="detailedYoutubeDesc" name="youtubeDesc" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 100px; resize: vertical;"></textarea>
+          </div>
+
+          <h3 style="margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 10px;">Benefits</h3>
+          <div id="detailedBenefitsContainer"></div>
+          <button type="button" id="detailedAddBenefitBtn" style="background-color: #3498db; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 4px; cursor: pointer; margin-bottom: 20px;">Add Benefit</button>
+
+          <h3 style="margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 10px;">Frequently Asked Questions</h3>
+          <div id="detailedFaqContainer"></div>
+          <button type="button" id="detailedAddFaqBtn" style="background-color: #3498db; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 4px; cursor: pointer; margin-bottom: 20px;">Add Question</button>
+        </form>
+        <div id="detailedMessage" style="margin-top: 20px; padding: 10px; border-radius: 4px; display: none;"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeDetailedEditModal()">Cancel</button>
+        <button class="btn btn-success" onclick="saveDetailedProduct()">💾 Save Changes</button>
+      </div>
+    </div>
+  </div>
+
   <!-- JavaScript -->
   <script>
     // ============================================================================
-    // ProductsAdmin.html v2.5 - IMAGE CROP FEATURE - December 11, 2025 20:45
+    // ProductsAdmin.html v3.1.1 - COMPLETE EDIT MODAL BUGFIX - December 17, 2025 16:00
     // ============================================================================
-    console.log('🚀🚀🚀 ProductsAdmin.html v2.5 - IMAGE CROP FEATURE! 🚀🚀🚀');
-    console.log('✨ Feature: Crop images with Cropper.js library');
-    console.log('📦 Always exactly 3 variants for every product');
+    console.log('🚀🚀🚀 ProductsAdmin.html v3.1.1 - COMPLETE EDIT MODAL (BUGFIX)! 🚀🚀🚀');
+    console.log('✨ Feature: Complete product detail editing - ALL fields for Product_Detail_Page');
+    console.log('🐛 Fixed: editingDetailedProductId scope issue causing save failures');
+    console.log('📝 All fields: name, price, description, short_description, ingredients, shipping, images, thumbnails, YouTube, benefits, FAQ');
     
     // Configuration
     const API_BASE = '/api';
@@ -1242,6 +1358,7 @@
     let filteredProducts = [];
     let currentPage = 1;
     let editingProductId = null;
+    let editingDetailedProductId = null;
 
     // Initialize
     document.addEventListener('DOMContentLoaded', () => {
@@ -1665,10 +1782,70 @@
     }
 
     // Edit Product
-    window.editProduct = function editProduct(productId) {
-      console.log(`✏️ EDIT BUTTON CLICKED for product ${productId}`);
-      // Redirect to detailed product edit page
-      window.location.href = `ProductDetailEdit.html?id=${productId}`;
+    window.editProduct = async function editProduct(productId) {
+      console.log(`✏️✏️✏️ DETAILED EDIT MODAL OPENING for product ${productId} ✏️✏️✏️`);
+      
+      // Find the product in our local data
+      const product = allProducts.find(p => p.id === productId);
+      if (!product) {
+        showToast('Product not found', 'error');
+        return;
+      }
+      
+      console.log('📝 Product data:', product);
+      
+      // Store the product ID for saving later
+      editingDetailedProductId = productId;
+      
+      // Set the modal title
+      document.getElementById('detailedEditTitle').textContent = `Edit: ${product.name}`;
+      document.getElementById('detailedProductId').value = productId;
+      
+      // Populate basic fields
+      document.getElementById('detailedTitle').value = product.name || '';
+      document.getElementById('detailedPrice').value = product.price || '';
+      document.getElementById('detailedShortDescription').value = product.short_description || '';
+      document.getElementById('detailedDescription').value = product.description || '';
+      document.getElementById('detailedIngredients').value = product.ingredients || '';
+      document.getElementById('detailedShipping').value = product.shipping || '';
+      
+      // Clear and populate images
+      setDetailedImageField('detailedMainImage', product.image_url);
+      setDetailedImageField('detailedFeatureImage', product.feature_image);
+      
+      if (product.thumbnails && Array.isArray(product.thumbnails)) {
+        setDetailedImageField('detailedThumb1', product.thumbnails[0]);
+        setDetailedImageField('detailedThumb2', product.thumbnails[1]);
+        setDetailedImageField('detailedThumb3', product.thumbnails[2]);
+        setDetailedImageField('detailedThumb4', product.thumbnails[3]);
+      } else {
+        setDetailedImageField('detailedThumb1', '');
+        setDetailedImageField('detailedThumb2', '');
+        setDetailedImageField('detailedThumb3', '');
+        setDetailedImageField('detailedThumb4', '');
+      }
+      
+      // Populate YouTube fields
+      document.getElementById('detailedYoutubeUrl').value = product.youtube_url || '';
+      document.getElementById('detailedYoutubeTitle').value = product.youtube_title || '';
+      document.getElementById('detailedYoutubeDesc').value = product.youtube_description || '';
+      
+      // Clear and populate benefits
+      const benefitsContainer = document.getElementById('detailedBenefitsContainer');
+      benefitsContainer.innerHTML = '';
+      if (product.benefits && Array.isArray(product.benefits)) {
+        product.benefits.forEach(benefit => addDetailedBenefitField(benefit));
+      }
+      
+      // Clear and populate FAQ
+      const faqContainer = document.getElementById('detailedFaqContainer');
+      faqContainer.innerHTML = '';
+      if (product.faq && Array.isArray(product.faq)) {
+        product.faq.forEach(item => addDetailedFaqField(item));
+      }
+      
+      // Show the modal
+      document.getElementById('detailedEditModal').classList.add('active');
     }
 
     // Save Product
@@ -1877,6 +2054,240 @@
       document.getElementById('productModal').classList.remove('active');
       editingProductId = null;
     }
+
+    // Close Detailed Edit Modal
+    window.closeDetailedEditModal = function closeDetailedEditModal() {
+      document.getElementById('detailedEditModal').classList.remove('active');
+      editingDetailedProductId = null;
+    }
+
+    // Set image field for detailed edit modal
+    function setDetailedImageField(idPrefix, url) {
+      const hiddenInput = document.getElementById(idPrefix + 'Url');
+      const preview = document.getElementById(idPrefix + 'Preview');
+      
+      if (url) {
+        hiddenInput.value = url;
+        preview.src = url;
+        preview.style.display = 'block';
+      } else {
+        hiddenInput.value = '';
+        preview.style.display = 'none';
+      }
+    }
+
+    // Add benefit field for detailed edit
+    function addDetailedBenefitField(benefit = { title: '', description: '' }) {
+      const container = document.getElementById('detailedBenefitsContainer');
+      const div = document.createElement('div');
+      div.className = 'item-box detailed-benefit-item';
+      div.style.cssText = 'background: #f9f9f9; padding: 15px; border: 1px solid #eee; margin-bottom: 10px; border-radius: 4px;';
+      div.innerHTML = `
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+          <strong>Benefit</strong>
+          <button type="button" style="background-color: #e74c3c; color: white; border: none; padding: 5px 10px; font-size: 12px; border-radius: 4px; cursor: pointer;" onclick="this.parentElement.parentElement.remove()">Remove</button>
+        </div>
+        <div class="form-group">
+          <label>Title</label>
+          <input type="text" class="detailed-benefit-title" value="${escapeHtml(benefit.title || '')}" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea class="detailed-benefit-desc" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 80px; resize: vertical;">${escapeHtml(benefit.description || '')}</textarea>
+        </div>
+      `;
+      container.appendChild(div);
+    }
+
+    // Add FAQ field for detailed edit
+    function addDetailedFaqField(item = { question: '', answer: '' }) {
+      const container = document.getElementById('detailedFaqContainer');
+      const div = document.createElement('div');
+      div.className = 'item-box detailed-faq-item';
+      div.style.cssText = 'background: #f9f9f9; padding: 15px; border: 1px solid #eee; margin-bottom: 10px; border-radius: 4px;';
+      div.innerHTML = `
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+          <strong>Question</strong>
+          <button type="button" style="background-color: #e74c3c; color: white; border: none; padding: 5px 10px; font-size: 12px; border-radius: 4px; cursor: pointer;" onclick="this.parentElement.parentElement.remove()">Remove</button>
+        </div>
+        <div class="form-group">
+          <label>Question</label>
+          <input type="text" class="detailed-faq-question" value="${escapeHtml(item.question || '')}" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+        </div>
+        <div class="form-group">
+          <label>Answer</label>
+          <textarea class="detailed-faq-answer" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 80px; resize: vertical;">${escapeHtml(item.answer || '')}</textarea>
+        </div>
+      `;
+      container.appendChild(div);
+    }
+
+    // Handle file select for detailed edit preview
+    function handleDetailedFileSelect(event, previewElement) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          previewElement.src = e.target.result;
+          previewElement.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    // Upload file for detailed edit
+    async function uploadDetailedFile(file) {
+      const formData = new FormData();
+      formData.append('image', file);
+      
+      const response = await fetch(`${API_BASE}/admin/upload-image`, {
+        method: 'POST',
+        credentials: 'include',
+        body: formData
+      });
+      
+      if (!response.ok) throw new Error('Upload failed');
+      const data = await response.json();
+      return data.url;
+    }
+
+    // Get image URL helper for detailed edit
+    async function getDetailedImageUrl(fileInputId, hiddenInputId) {
+      const fileInput = document.getElementById(fileInputId);
+      const hiddenInput = document.getElementById(hiddenInputId);
+      
+      if (fileInput && fileInput.files.length > 0) {
+        return await uploadDetailedFile(fileInput.files[0]);
+      }
+      return hiddenInput ? hiddenInput.value : '';
+    }
+
+    // Save detailed product
+    window.saveDetailedProduct = async function saveDetailedProduct() {
+      console.log(`💾 Saving product with ID: ${editingDetailedProductId}`);
+      
+      if (!editingDetailedProductId) {
+        console.error('❌ ERROR: No product ID set for editing');
+        showDetailedMessage('No product selected for editing', 'error');
+        return;
+      }
+
+      try {
+        // Upload images if new files selected
+        const mainImageUrl = await getDetailedImageUrl('detailedMainImageFile', 'detailedMainImageUrl');
+        const featureImageUrl = await getDetailedImageUrl('detailedFeatureImageFile', 'detailedFeatureImageUrl');
+        const thumb1Url = await getDetailedImageUrl('detailedThumb1File', 'detailedThumb1Url');
+        const thumb2Url = await getDetailedImageUrl('detailedThumb2File', 'detailedThumb2Url');
+        const thumb3Url = await getDetailedImageUrl('detailedThumb3File', 'detailedThumb3Url');
+        const thumb4Url = await getDetailedImageUrl('detailedThumb4File', 'detailedThumb4Url');
+
+        // Collect benefits
+        const benefits = [];
+        document.querySelectorAll('.detailed-benefit-item').forEach(item => {
+          const title = item.querySelector('.detailed-benefit-title').value.trim();
+          const description = item.querySelector('.detailed-benefit-desc').value.trim();
+          if (title || description) {
+            benefits.push({ title, description });
+          }
+        });
+
+        // Collect FAQ
+        const faq = [];
+        document.querySelectorAll('.detailed-faq-item').forEach(item => {
+          const question = item.querySelector('.detailed-faq-question').value.trim();
+          const answer = item.querySelector('.detailed-faq-answer').value.trim();
+          if (question || answer) {
+            faq.push({ question, answer });
+          }
+        });
+
+        const productData = {
+          name: document.getElementById('detailedTitle').value.trim(),
+          price: parseFloat(document.getElementById('detailedPrice').value) || 0,
+          short_description: document.getElementById('detailedShortDescription').value.trim(),
+          description: document.getElementById('detailedDescription').value.trim(),
+          ingredients: document.getElementById('detailedIngredients').value.trim(),
+          shipping: document.getElementById('detailedShipping').value.trim(),
+          image_url: mainImageUrl,
+          feature_image: featureImageUrl,
+          thumbnails: [thumb1Url, thumb2Url, thumb3Url, thumb4Url].filter(url => url),
+          youtube_url: document.getElementById('detailedYoutubeUrl').value.trim(),
+          youtube_title: document.getElementById('detailedYoutubeTitle').value.trim(),
+          youtube_description: document.getElementById('detailedYoutubeDesc').value.trim(),
+          benefits: benefits,
+          faq: faq
+        };
+
+        const response = await fetch(`${API_BASE}/admin/products/${editingDetailedProductId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include',
+          body: JSON.stringify(productData)
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || 'Failed to save product');
+        }
+
+        showToast('Product updated successfully!', 'success');
+        closeDetailedEditModal();
+        await loadProducts();
+        
+      } catch (error) {
+        console.error('Error saving detailed product:', error);
+        showDetailedMessage('Error saving: ' + error.message, 'error');
+      }
+    }
+
+    // Show message in detailed modal
+    function showDetailedMessage(msg, type) {
+      const el = document.getElementById('detailedMessage');
+      el.textContent = msg;
+      el.style.display = 'block';
+      el.style.backgroundColor = type === 'error' ? '#f8d7da' : '#d4edda';
+      el.style.color = type === 'error' ? '#721c24' : '#155724';
+      el.style.border = type === 'error' ? '1px solid #f5c6cb' : '1px solid #c3e6cb';
+      setTimeout(() => {
+        el.style.display = 'none';
+      }, 3000);
+    }
+
+    // Setup event listeners for detailed edit modal
+    document.addEventListener('DOMContentLoaded', () => {
+      // Add benefit button
+      const addBenefitBtn = document.getElementById('detailedAddBenefitBtn');
+      if (addBenefitBtn) {
+        addBenefitBtn.addEventListener('click', () => addDetailedBenefitField());
+      }
+
+      // Add FAQ button
+      const addFaqBtn = document.getElementById('detailedAddFaqBtn');
+      if (addFaqBtn) {
+        addFaqBtn.addEventListener('click', () => addDetailedFaqField());
+      }
+
+      // Setup image preview listeners for detailed edit
+      ['detailedMainImage', 'detailedFeatureImage', 'detailedThumb1', 'detailedThumb2', 'detailedThumb3', 'detailedThumb4'].forEach(idPrefix => {
+        const fileInput = document.getElementById(idPrefix + 'File');
+        const preview = document.getElementById(idPrefix + 'Preview');
+        if (fileInput && preview) {
+          fileInput.addEventListener('change', (e) => handleDetailedFileSelect(e, preview));
+        }
+      });
+
+      // Close modal on outside click
+      const detailedModal = document.getElementById('detailedEditModal');
+      if (detailedModal) {
+        detailedModal.addEventListener('click', function(e) {
+          if (e.target === this) {
+            closeDetailedEditModal();
+          }
+        });
+      }
+    });
 
     // Remove Product Image
     window.removeProductImage = function removeProductImage() {
