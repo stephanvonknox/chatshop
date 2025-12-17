@@ -1298,7 +1298,7 @@
         
         return `
           <article class="product-card" data-id="${product.id}">
-            <div class="product-image">
+            <div class="product-image" onclick="viewProduct('${product.slug}')" style="cursor: pointer;">
               ${badgeHtml}
               <img src="${productImage}" 
                    alt="${product.name}" 
