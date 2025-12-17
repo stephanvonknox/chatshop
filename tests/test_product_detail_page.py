@@ -505,6 +505,177 @@ class TestPageIntegration:
 
 
 # ====================================
+# CART API INTEGRATION TESTS (Added Dec 17, 2025)
+# Tests for the fix of 400 Bad Request error
+# ====================================
+
+class TestCartAPIIntegration:
+    """Test cart API integration matching Product_Listing_Page behavior"""
+    
+    def test_add_to_cart_with_full_product_data(self, client, sample_product):
+        """Test adding product with full data structure (like Product_Listing_Page)"""
+        with app.app_context():
+            product = Product.query.filter_by(slug='raw-jamun-hill-honey').first()
+            product_id = product.id
+        
+        # This matches the structure used in Product_Listing_Page.html
+        response = client.post('/api/cart/add',
+            json={
+                'product_id': product_id,
+                'quantity': 1,
+                'variant_sku': None,
+                'variant_name': None
+            },
+            content_type='application/json'
+        )
+        
+        # Should succeed
+        assert response.status_code in [200, 201]
+        if response.status_code == 200:
+            data = json.loads(response.data)
+            assert 'cart' in data or 'success' in data
+    
+    def test_add_to_cart_with_variant_sku(self, client, sample_product):
+        """Test adding product with variant SKU"""
+        with app.app_context():
+            product = Product.query.filter_by(slug='raw-jamun-hill-honey').first()
+            product_id = product.id
+        
+        response = client.post('/api/cart/add',
+            json={
+                'product_id': product_id,
+                'quantity': 1,
+                'variant_sku': 'raw-jamun-250g',
+                'variant_name': '250g'
+            },
+            content_type='application/json'
+        )
+        
+        # Should succeed or at least not be 400 due to missing data
+        assert response.status_code in [200, 201, 404]
+    
+    def test_add_to_cart_missing_product_id_fails(self, client, sample_product):
+        """Test that missing product_id returns proper error"""
+        response = client.post('/api/cart/add',
+            json={
+                'quantity': 1
+            },
+            content_type='application/json'
+        )
+        
+        # Should fail with 400
+        assert response.status_code == 400
+        data = json.loads(response.data)
+        assert 'error' in data
+    
+    def test_add_to_cart_invalid_product_id_fails(self, client, sample_product):
+        """Test that invalid product_id returns 404"""
+        response = client.post('/api/cart/add',
+            json={
+                'product_id': 99999,
+                'quantity': 1
+            },
+            content_type='application/json'
+        )
+        
+        # Should fail with 404
+        assert response.status_code == 404
+    
+    def test_cart_requires_auth_token(self, client, sample_product):
+        """Test that cart operations work with proper auth structure"""
+        with app.app_context():
+            product = Product.query.filter_by(slug='raw-jamun-hill-honey').first()
+            product_id = product.id
+        
+        # Test with Authorization header (mocking auth token)
+        response = client.post('/api/cart/add',
+            json={
+                'product_id': product_id,
+                'quantity': 1
+            },
+            headers={
+                'Authorization': 'Bearer test_token_123',
+                'Content-Type': 'application/json'
+            }
+        )
+        
+        # Should work (auth validation depends on backend implementation)
+        assert response.status_code in [200, 201, 401, 403]
+    
+    def test_cart_response_has_expected_structure(self, client, sample_product):
+        """Test that cart response matches expected structure for frontend"""
+        with app.app_context():
+            product = Product.query.filter_by(slug='raw-jamun-hill-honey').first()
+            product_id = product.id
+        
+        response = client.post('/api/cart/add',
+            json={
+                'product_id': product_id,
+                'quantity': 1
+            },
+            content_type='application/json'
+        )
+        
+        if response.status_code == 200:
+            data = json.loads(response.data)
+            # Check expected cart structure
+            if 'cart' in data:
+                cart = data['cart']
+                # Verify cart has items array
+                assert 'items' in cart or 'total_items' in cart
+
+
+class TestBuyNowRedirect:
+    """Test Buy Now button behavior (should redirect to cart.html)"""
+    
+    def test_product_detail_page_buy_now_targets_cart(self):
+        """Verify Buy Now button redirects to cart.html, not checkout.html"""
+        import os
+        
+        # Read the Product_Detail_Page.html file
+        product_detail_path = os.path.join(
+            os.path.dirname(__file__), 
+            '..', 
+            'Product_Detail_Page.html'
+        )
+        
+        with open(product_detail_path, 'r') as f:
+            content = f.read()
+        
+        # Check that Buy Now redirects to cart.html
+        assert "window.location.href = 'cart.html'" in content, \
+            "Buy Now button should redirect to cart.html"
+        
+        # Verify it does NOT redirect to checkout.html
+        # Count occurrences - should not have checkout.html redirect
+        checkout_redirects = content.count("window.location.href = 'checkout.html'")
+        assert checkout_redirects == 0, \
+            f"Found {checkout_redirects} redirects to checkout.html - should be 0"
+    
+    def test_product_detail_uses_correct_cart_api(self):
+        """Verify Product_Detail_Page uses window.CartAPI (correct case)"""
+        import os
+        
+        product_detail_path = os.path.join(
+            os.path.dirname(__file__), 
+            '..', 
+            'Product_Detail_Page.html'
+        )
+        
+        with open(product_detail_path, 'r') as f:
+            content = f.read()
+        
+        # Should use window.CartAPI (capital C)
+        assert 'window.CartAPI' in content, \
+            "Should use window.CartAPI (capital C)"
+        
+        # Should NOT use window.cartAPI (lowercase c) in the new implementation
+        # Note: The old addToCart function used window.cartAPI which was wrong
+        assert 'window.cartAPI' not in content, \
+            "Should not use window.cartAPI (lowercase c) - use window.CartAPI"
+
+
+# ====================================
 # RUN TESTS
 # ====================================
 

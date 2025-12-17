@@ -16,10 +16,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 
     <!-- Cart Drawer CSS -->
-    <link rel="stylesheet" href="/static/css/cart-drawer.css">
+    <link rel="stylesheet" href="/static/css/cart-drawer.css?v=1.0.4">
     
     <!-- Cart API Integration -->
-    <script src="/static/js/cart-api.js?v=1.0.3"></script>
+    <script src="/static/js/cart-api.js?v=1.0.4"></script>
 
     <style>
         /* 1. Variables & Design Tokens */
@@ -1345,43 +1345,53 @@ function initializeCartButtons() {
             }
             
             await addToCart(currentProduct, selectedVariant);
-            // Redirect to checkout
-            window.location.href = 'checkout.html';
+            // Redirect to cart page
+            window.location.href = 'cart.html';
         });
     }
 }
 
 async function addToCart(product, variant) {
     try {
-        // Check if CartAPI is available
-        if (typeof window.cartAPI !== 'undefined') {
-            const productToAdd = variant || product;
-            await window.cartAPI.addItem(productToAdd, 1);
-            showToast('Added to cart!');
-        } else {
-            // Fallback to direct API call
-            const response = await fetch('/api/cart/add', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    product_id: variant ? variant.id : product.id,
-                    quantity: 1
-                })
+        // Wait for CartAPI to be ready (capital C - correct case)
+        if (!window.CartAPI) {
+            await new Promise((resolve, reject) => {
+                const timeout = setTimeout(() => reject(new Error('CartAPI not ready')), 5000);
+                window.addEventListener('cart:api-ready', () => {
+                    clearTimeout(timeout);
+                    resolve();
+                }, { once: true });
             });
-            
-            if (response.ok) {
-                showToast('Added to cart!');
-                // Trigger cart update event
-                window.dispatchEvent(new CustomEvent('cart:updated'));
-            } else {
-                throw new Error('Failed to add to cart');
-            }
         }
+
+        // Prepare product data matching Product_Listing_Page structure
+        const productToAdd = {
+            id: product.id,
+            name: product.name,
+            price: variant ? parseFloat(variant.price) : parseFloat(product.price),
+            quantity: 1,
+            image: product.image_url || product.image,
+            variant: variant ? variant.name : null,
+            variant_sku: variant ? variant.sku : null
+        };
+
+        console.log('🛒 Adding to cart:', productToAdd);
+
+        // Add to cart via CartAPI
+        const cart = await window.CartAPI.addItem(productToAdd);
+        
+        showToast(`Added "${product.name}" to cart!`);
+        
+        // Open cart drawer if available
+        if (window.cartDrawer) {
+            setTimeout(() => window.cartDrawer.open(), 100);
+        }
+        
+        return cart;
     } catch (error) {
         console.error('Failed to add to cart:', error);
         showToast('Failed to add to cart. Please try again.', 'error');
+        throw error;
     }
 }
 
@@ -1529,6 +1539,9 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 </script>
+
+<!-- Cart Drawer Component - Must be loaded after CartAPI -->
+<script src="/static/js/cart-drawer.js?v=1.0.4"></script>
 
 </body>
 </html>
