@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- v3.1 Dynamic Content - Benefits, FAQ, Thumbnails - Dec 17 2025 -->
+<!-- v3.1.1 Dynamic Content + YouTube Embed Fix - Dec 17 2025 -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1127,7 +1127,23 @@ function updatePageContent(product) {
     if (product.youtube_url) {
         const videoFrame = document.getElementById('videoFrame');
         if (videoFrame) {
-            videoFrame.src = product.youtube_url;
+            // Convert YouTube URL to embed format
+            let embedUrl = product.youtube_url;
+            
+            // Handle different YouTube URL formats
+            if (embedUrl.includes('youtube.com/watch?v=')) {
+                const videoId = embedUrl.split('watch?v=')[1].split('&')[0];
+                embedUrl = `https://www.youtube.com/embed/${videoId}`;
+            } else if (embedUrl.includes('youtu.be/')) {
+                const videoId = embedUrl.split('youtu.be/')[1].split('?')[0];
+                embedUrl = `https://www.youtube.com/embed/${videoId}`;
+            } else if (!embedUrl.includes('/embed/')) {
+                // If it's not already an embed URL and doesn't match above patterns, don't set it
+                console.warn('⚠️ Invalid YouTube URL format:', embedUrl);
+                return;
+            }
+            
+            videoFrame.src = embedUrl;
         }
     }
     if (product.youtube_title) {
