@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice - Ecomom</title>
+    <style>
+        :root {
+            --text-color: #000;
+            --light-gray: #f5f5f5;
+            --border-color: #000;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            color: var(--text-color);
+        }
+
+        /* Paper Layout */
+        .invoice-box {
+            background-color: #fff;
+            width: 100%;
+            max-width: 800px;
+            min-height: 1000px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.15);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* --- Header --- */
+        header {
+            background-color: #fff;
+            color: #000;
+            padding: 40px 40px 20px 40px;
+            border-bottom: 2px solid #333;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        h1.invoice-title {
+            font-family: serif;
+            font-size: 3rem;
+            margin-bottom: 10px;
+            color: #000;
+        }
+
+        .invoice-details-row {
+            display: flex;
+            gap: 40px;
+            font-size: 0.9rem;
+        }
+
+        .invoice-details-row div span {
+            display: inline-block;
+            width: 60px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .company-address {
+            text-align: right;
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+
+        .company-name {
+            font-weight: bold;
+            font-size: 1rem;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        /* --- Main Content --- */
+        main {
+            padding: 20px 40px;
+            flex-grow: 1;
+        }
+
+        .addresses {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            margin-top: 10px;
+        }
+
+        .address-col {
+            width: 45%;
+        }
+
+        .address-col h3 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #000;
+        }
+
+        .address-col p {
+            margin-bottom: 5px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        /* --- Table --- */
+        .table-container {
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        th {
+            border: 2px solid var(--border-color);
+            padding: 8px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-align: center;
+        }
+        
+        th:nth-child(2) { text-align: left; }
+
+        td {
+            border: 2px solid var(--border-color);
+            padding: 10px 8px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        td:nth-child(2) {
+            text-align: left;
+        }
+
+        /* --- Totals Section --- */
+        .totals-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+
+        .tax-breakdown {
+            width: 40%;
+        }
+
+        .tax-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .tax-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .final-totals {
+            width: 40%;
+            text-align: right;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .total-row.final {
+            background-color: #f2f2f2;
+            padding: 5px;
+            font-weight: bold;
+        }
+
+        /* --- Footer Info --- */
+        .info-section h4 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+            color: #000;
+        }
+
+        .info-section p {
+            font-size: 0.9rem;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        /* --- Bottom Footer --- */
+        footer {
+            background-color: #fff;
+            color: #000;
+            padding: 20px 40px;
+            min-height: 80px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: flex-end;
+            border-top: 2px solid #333;
+        }
+
+        .contact-info {
+            text-align: right;
+            font-size: 0.8rem;
+        }
+
+        .contact-info div {
+            margin-bottom: 3px;
+        }
+
+        /* Print Button Styles */
+        .print-btn-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+        
+        .print-btn {
+            background-color: #333;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        .print-btn:hover {
+            background-color: #000;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            font-size: 1.5rem;
+            color: #333;
+        }
+
+        .error-message {
+            color: red;
+            text-align: center;
+            padding: 20px;
+        }
+
+        @media print {
+            body { 
+                background-color: #fff; 
+                padding: 0;
+            }
+            .invoice-box {
+                box-shadow: none;
+                width: 100%;
+                max-width: 100%;
+            }
+            .print-btn-container {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="invoice-box">
+        <div id="loading" class="loading-overlay">Loading Invoice...</div>
+        <div id="error" class="error-message" style="display: none;"></div>
+
+        <header>
+            <div class="header-top">
+                <div class="left">
+                    <h1 class="invoice-title">Invoice</h1>
+                    <div class="invoice-details-row">
+                        <div><span>Invoice#</span> <span id="invoice-number"></span></div>
+                        <div><span>Date</span> <span id="invoice-date"></span></div>
+                    </div>
+                </div>
+                <div class="right company-address">
+                    <span class="company-name">Ecomom</span>
+                    <br>
+                    <br>
+                    
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <section class="addresses">
+                <div class="address-col">
+                    <h3>Bill to</h3>
+                    <div id="billing-address"></div>
+                </div>
+                <div class="address-col">
+                    <h3>Ship to</h3>
+                    <div id="shipping-address"></div>
+                </div>
+            </section>
+
+            <section class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Service / Description</th>
+                            <th>HSN/SAC</th>
+                            <th>GST %</th>
+                            <th>Rate</th>
+                            <th>Qty.</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="items-body">
+                        <!-- Items will be inserted here -->
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="totals-section">
+                <div class="tax-breakdown">
+                    <div class="tax-header">
+                        <span>Tax Name</span>
+                        <span>Amount</span>
+                    </div>
+                    <div class="tax-row">
+                        <span>Tax</span>
+                        <span id="tax-amount">0.00</span>
+                    </div>
+                </div>
+
+                <div class="final-totals">
+                    <div class="total-row">
+                        <span><strong>Sub Total</strong></span>
+                        <span id="subtotal">0.00</span>
+                    </div>
+                    <div class="total-row">
+                        <span><strong>Tax</strong></span>
+                        <span id="total-tax">0.00</span>
+                    </div>
+                    <div class="total-row">
+                        <span><strong>Shipping</strong></span>
+                        <span id="shipping-amount">0.00</span>
+                    </div>
+                    <div class="total-row">
+                        <span><strong>Discount</strong></span>
+                        <span id="discount-amount">0.00</span>
+                    </div>
+                    <div class="total-row final">
+                        <span>Total</span>
+                        <span id="total-amount">0.00</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="info-section">
+                <h4>Payment Information</h4>
+                <p>Payment Method: <span id="payment-method"></span></p>
+                <p>Payment Status: <span id="payment-status"></span></p>
+
+                <h4>Terms & Conditions</h4>
+                <p>Thank you for shopping with Ecomom.</p>
+            </section>
+        </main>
+
+        <footer>
+            <div class="contact-info">
+                <div>support@ecomom.in</div>
+            </div>
+        </footer>
+    </div>
+
+    <div class="print-btn-container">
+        <button class="print-btn" onclick="window.print()">Print Invoice</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const orderNumber = urlParams.get('order');
+
+            if (!orderNumber) {
+                showError('No order number provided.');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/orders/${orderNumber}`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch order details');
+                }
+                const data = await response.json();
+                const order = data.order;
+
+                populateInvoice(order);
+                document.getElementById('loading').style.display = 'none';
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Error loading invoice: ' + error.message);
+            }
+        });
+
+        function showError(msg) {
+            document.getElementById('loading').style.display = 'none';
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = msg;
+            errorDiv.style.display = 'block';
+        }
+
+        function populateInvoice(order) {
+            // Header
+            document.getElementById('invoice-number').textContent = order.order_number;
+            const date = new Date(order.created_at);
+            document.getElementById('invoice-date').textContent = date.toLocaleDateString('en-IN');
+
+            // Addresses
+            document.getElementById('billing-address').innerHTML = formatAddress(order.billing_address);
+            document.getElementById('shipping-address').innerHTML = formatAddress(order.shipping_address);
+
+            // Items
+            const tbody = document.getElementById('items-body');
+            tbody.innerHTML = '';
+            order.items.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${String(index + 1).padStart(3, '0')}</td>
+                    <td>${item.product_name} ${item.variant_name ? '(' + item.variant_name + ')' : ''}</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>${item.price.toFixed(2)}</td>
+                    <td>${item.quantity}</td>
+                    <td>${item.total_price.toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Totals
+            document.getElementById('subtotal').textContent = order.subtotal.toFixed(2);
+            document.getElementById('tax-amount').textContent = order.tax_amount.toFixed(2);
+            document.getElementById('total-tax').textContent = order.tax_amount.toFixed(2);
+            document.getElementById('shipping-amount').textContent = order.shipping_amount.toFixed(2);
+            document.getElementById('discount-amount').textContent = order.discount_amount.toFixed(2);
+            document.getElementById('total-amount').textContent = order.total_amount.toFixed(2);
+
+            // Payment Info
+            document.getElementById('payment-method').textContent = order.payment_method || 'N/A';
+            document.getElementById('payment-status').textContent = order.payment_status || 'N/A';
+        }
+
+        function formatAddress(addr) {
+            if (!addr) return 'N/A';
+            // If addr is a string (JSON string), parse it
+            if (typeof addr === 'string') {
+                try {
+                    addr = JSON.parse(addr);
+                } catch (e) {
+                    return addr;
+                }
+            }
+            
+            return `
+                <p><strong>${addr.first_name || ''} ${addr.last_name || ''}</strong></p>
+                <p>${addr.address_line_1 || ''}</p>
+                ${addr.address_line_2 ? `<p>${addr.address_line_2}</p>` : ''}
+                <p>${addr.city || ''}, ${addr.state || ''} - ${addr.postal_code || ''}</p>
+                <p>${addr.country || ''}</p>
+                <p>${addr.phone || ''}</p>
+            `;
+        }
+    </script>
+</body>
+</html>

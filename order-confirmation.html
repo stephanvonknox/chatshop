@@ -420,6 +420,7 @@
         <div class="action-buttons">
           <a href="/" class="btn btn-primary">Continue Shopping</a>
           <a href="/Product_Listing_Page.html" class="btn btn-secondary">View Products</a>
+          <a href="#" id="printBillBtn" class="btn btn-secondary" target="_blank" style="display:none;">Print Bill</a>
         </div>
       </div>
 
@@ -520,6 +521,13 @@
         document.getElementById('orderNumber').textContent = orderNumber;
         document.getElementById('orderStatus').textContent = 'Confirmed - COD';
         
+        // Update Print Bill button
+        const printBtn = document.getElementById('printBillBtn');
+        if (printBtn) {
+            printBtn.href = `/print-bill.html?order=${orderNumber}`;
+            printBtn.style.display = 'inline-block';
+        }
+        
         // Highlight COD payment
         const paymentStatusEl = document.querySelector('.detail-value:last-child');
         if (paymentStatusEl) {
@@ -544,6 +552,13 @@
         document.getElementById('orderNumber').textContent = order.order_number;
         document.getElementById('orderStatus').textContent = formatStatus(order.order_status);
         document.getElementById('orderAmount').textContent = '₹' + parseFloat(order.amount).toFixed(2);
+        
+        // Update Print Bill button
+        const printBtn = document.getElementById('printBillBtn');
+        if (printBtn) {
+            printBtn.href = `/print-bill.html?order=${order.order_number}`;
+            printBtn.style.display = 'inline-block';
+        }
         
         // Format date
         const date = new Date(order.created_at);
