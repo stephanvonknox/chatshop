@@ -1218,7 +1218,7 @@ class AlpineAPI {
                     background: rgba(255, 255, 255, 0.5);
                     border-radius: 50px;
                     border: 1px solid rgba(212, 165, 116, 0.3);
-                    cursor: default;
+                    cursor: pointer;
                     min-height: 44px;
                 }
             `;
@@ -1243,8 +1243,12 @@ class AlpineAPI {
                         userDisplay = document.createElement('div');
                         userDisplay.id = 'user-profile-display';
                         userDisplay.className = 'user-profile-display';
+                        userDisplay.title = 'Click to log out';
                         googleSignInBtn.parentNode.insertBefore(userDisplay, googleSignInBtn.nextSibling);
                     }
+                    
+                    // Ensure cursor is pointer
+                    userDisplay.style.cursor = 'pointer';
                     
                     userDisplay.innerHTML = `
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1282,6 +1286,21 @@ class AlpineAPI {
                 this.handleGoogleSignIn();
             });
             googleSignInBtn.setAttribute('data-listener-attached', 'true');
+        }
+
+        // Global delegation for logout click (safer than attaching to element)
+        if (!window.alpineLogoutListenerAttached) {
+            document.addEventListener('click', (e) => {
+                const profile = e.target.closest('#user-profile-display');
+                if (profile) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (confirm('Do you want to log out?')) {
+                        this.logout();
+                    }
+                }
+            });
+            window.alpineLogoutListenerAttached = true;
         }
     }
 
