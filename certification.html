@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Certification - Ecomom Honey</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>body{font-family:Inter,Arial,sans-serif;background:#fef9e7;color:#2d5016;padding:3rem;}
+  .card{background:#fff;border-radius:12px;padding:2rem;box-shadow:0 10px 30px rgba(0,0,0,.06);}
+  .center{max-width:980px;margin:0 auto}</style>
+</head>
+<body>
+  <div class="center">
+    <div class="card">
+      <h1>Certification</h1>
+      <p id="hint">Loading certification…</p>
+      <div id="viewer" style="margin-top:1rem;min-height:420px"></div>
+    </div>
+  </div>
+
+  <script>
+    async function loadCertification(){
+      try{
+        const res = await fetch('/api/certification/latest');
+        if (!res.ok){
+          document.getElementById('hint').textContent = 'No certification available at the moment.';
+          return;
+        }
+        const d = await res.json();
+        const fileUrl = d.certification.file_url;
+        document.getElementById('hint').textContent = '';
+        const viewer = document.getElementById('viewer');
+        // Embed PDF
+        const iframe = document.createElement('iframe');
+        iframe.src = fileUrl;
+        iframe.style.width = '100%';
+        iframe.style.height = '720px';
+        iframe.style.border = '1px solid #eee';
+        viewer.appendChild(iframe);
+      }catch(e){
+        document.getElementById('hint').textContent = 'Failed to load certification.';
+        console.error(e);
+      }
+    }
+    loadCertification();
+  </script>
+</body>
+</html>

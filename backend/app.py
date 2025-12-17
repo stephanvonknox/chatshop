@@ -182,6 +182,9 @@ class Product(db.Model):
     floral_notes = db.Column(db.JSON)  # Array of flavor notes
     harvest_location = db.Column(db.String(200))
     harvest_altitude = db.Column(db.Integer)  # in meters
+
+
+
     harvest_season = db.Column(db.String(50))
     certifications = db.Column(db.JSON)  # Array of certifications
     nutritional_info = db.Column(db.JSON)  # Nutritional information
@@ -2076,6 +2079,20 @@ def upload_certification():
         # Build accessible URL (served by static route)
         file_url = f"/uploads/certifications/{unique_name}"
 
+        # Persist a `latest.json` record
+        try:
+            latest = {
+                'file_url': file_url,
+                'uploaded_by': user_id,
+                'created_at': datetime.utcnow().isoformat()
+            }
+            cert_meta_path = os.path.join(cert_dir, 'latest.json')
+            with open(cert_meta_path, 'w') as f:
+                import json
+                json.dump(latest, f)
+        except Exception as e:
+            logger.error(f"Failed to write latest certification metadata: {e}")
+
         logger.info(f"User {user_id} uploaded certification: {file_url}")
         return jsonify({'success': True, 'file_url': file_url}), 200
 
@@ -2133,6 +2150,24 @@ def update_user_profile():
         db.session.rollback()
         logger.error(f"Profile update error: {str(e)}")
         return jsonify({'error': 'Failed to update profile'}), 500
+
+
+@app.route('/api/certification/latest', methods=['GET'])
+def get_latest_certification():
+    """Return the latest certification record (from latest.json)"""
+    try:
+        upload_root = app.config.get('UPLOAD_FOLDER') or os.path.join('..', 'uploads')
+        cert_dir = os.path.join(upload_root, 'certifications')
+        cert_meta_path = os.path.join(cert_dir, 'latest.json')
+        if not os.path.exists(cert_meta_path):
+            return jsonify({'found': False, 'message': 'No certification available'}), 404
+        import json
+        with open(cert_meta_path, 'r') as f:
+            latest = json.load(f)
+        return jsonify({'found': True, 'certification': latest}), 200
+    except Exception as e:
+        logger.error(f"Failed to fetch latest certification: {e}")
+        return jsonify({'found': False, 'error': 'Failed to fetch certification'}), 500
 
 @app.route('/api/auth/google', methods=['POST'])
 def google_oauth_login():
