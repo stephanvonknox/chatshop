@@ -17,10 +17,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   
   <!-- Cart Drawer Styles -->
-  <link rel="stylesheet" href="/static/css/cart-drawer.css?v=1.0.4">
+  <link rel="stylesheet" href="/static/css/cart-drawer.css?v=2.0.2">
   
   <!-- Cart API Integration -->
-  <script src="/static/js/cart-api.js?v=1.0.4"></script>
+  <script src="/static/js/cart-api.js?v=2.0.2"></script>
 
   <!-- Google Identity Services for OAuth -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -30,8 +30,8 @@
   </script>
 
   <!-- Alpine API -->
-  <script src="/static/js/alpine-api.js"></script>
-  <link rel="stylesheet" href="/static/css/integration-styles.css">
+  <script src="/static/js/alpine-api.js?v=2.0.2"></script>
+  <link rel="stylesheet" href="/static/css/integration-styles.css?v=2.0.2">
   
   <style>
     :root{
@@ -1087,18 +1087,23 @@
       try {
         // Add timestamp to prevent caching
         const timestamp = new Date().getTime();
+        console.log('Fetching products from API...');
+        
         const response = await fetch(`${API_BASE}/products?_t=${timestamp}`, {
           cache: 'no-store',
           headers: {
-            'Cache-Control': 'no-cache'
+            'Cache-Control': 'no-cache',
+            'Accept': 'application/json'
           }
         });
         
         if (!response.ok) {
-          throw new Error('Failed to fetch products');
+          console.error('API Error:', response.status, response.statusText);
+          throw new Error(`Failed to fetch products: ${response.status}`);
         }
         
         const data = await response.json();
+        console.log('API Data received:', data);
         allProducts = Array.isArray(data) ? data : (data.products || []);
         
         console.log(`🔍 API Response - Total: ${data.pagination?.total || 'N/A'}, Received: ${allProducts.length}`);
@@ -1106,9 +1111,9 @@
         // Filter only active products
         allProducts = allProducts.filter(p => p.is_active !== false);
 
-        // Remove specific products as requested
-        const excludedProducts = ['Wildflower Honey', 'Alpine Squeeze'];
-        allProducts = allProducts.filter(p => !excludedProducts.includes(p.name));
+        // Remove specific products as requested - REMOVED
+        // const excludedProducts = ['Wildflower Honey', 'Alpine Squeeze'];
+        // allProducts = allProducts.filter(p => !excludedProducts.includes(p.name));
         
         console.log(`✅ Loaded ${allProducts.length} active products from API`);
         console.log(`📦 Product IDs:`, allProducts.map(p => p.id).join(', '));
@@ -1260,10 +1265,18 @@
       grid.innerHTML = filteredProducts.map(product => {
         // Get variants from API (no more calculations!)
         const variants = product.variants || [];
-        const defaultVariant = product.default_variant || variants[0];
         
-        if (!variants.length || !defaultVariant) {
-          console.warn(`Product ${product.id} has no variants`);
+        // FIX: Handle products without variants (Simple Products)
+        const defaultVariant = product.default_variant || variants[0] || {
+            price: product.price,
+            compare_at_price: product.compare_at_price,
+            stock_quantity: product.stock_quantity,
+            sku: product.sku,
+            id: product.id
+        };
+        
+        if (!defaultVariant) {
+          console.warn(`Product ${product.id} has no data`);
           return '';
         }
         
@@ -1666,6 +1679,6 @@
   </script>
   
   <!-- Cart Drawer Integration -->
-  <script src="/static/js/cart-drawer.js?v=1.0.4"></script>
+  <script src="/static/js/cart-drawer.js?v=2.0.2"></script>
 </body>
 </html>

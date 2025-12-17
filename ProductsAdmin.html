@@ -1262,6 +1262,20 @@
             <textarea id="detailedShipping" name="shipping" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 100px; resize: vertical;"></textarea>
           </div>
           
+          <h3 style="margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 10px;">Product Variants</h3>
+          <div class="form-section" style="background: #f9f9f9; padding: 1.5rem; border-radius: 12px; margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+              <div>
+                <p style="margin: 0; color: var(--gray-600); font-size: 0.9rem;">
+                  Set prices and stock for the three standard sizes: 250g, 500g, and 1Kg
+                </p>
+              </div>
+            </div>
+            <div id="detailedVariantsContainer">
+              <!-- Variants rendered here -->
+            </div>
+          </div>
+
           <h3 style="margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 10px;">Images</h3>
           <div class="form-group">
             <label>Main Image</label>
@@ -1359,6 +1373,7 @@
     let currentPage = 1;
     let editingProductId = null;
     let editingDetailedProductId = null;
+    let editingDetailedProductSku = null;
 
     // Initialize
     document.addEventListener('DOMContentLoaded', () => {
@@ -1770,12 +1785,23 @@
       document.getElementById('productActive').checked = true;
       document.getElementById('imagePreview').style.display = 'none';
       
-      // Render fixed 3 variants
+      // Render fixed 3 variants with data if available
       const variantsContainer = document.getElementById('variantsContainer');
+      
+      // Helper to find variant by weight
+      const findVariant = (weight) => {
+        if (!product.variants || !Array.isArray(product.variants)) return null;
+        return product.variants.find(v => v.weight === weight || v.weight === `${weight}g` || v.weight === (weight === '1000' ? '1 Kg' : `${weight}g`));
+      };
+
+      const v250 = findVariant('250') || findVariant('250g');
+      const v500 = findVariant('500') || findVariant('500g');
+      const v1000 = findVariant('1000') || findVariant('1 Kg');
+
       variantsContainer.innerHTML = `
-        ${renderFixedVariant('250', '', 0, false)}
-        ${renderFixedVariant('500', '', 0, true)}
-        ${renderFixedVariant('1000', '', 0, false)}
+        ${renderFixedVariant('250', v250 ? v250.price : '', v250 ? v250.stock_quantity : 0, v250 ? v250.is_default : false, v250 ? v250.compare_at_price : '')}
+        ${renderFixedVariant('500', v500 ? v500.price : '', v500 ? v500.stock_quantity : 0, v500 ? v500.is_default : true, v500 ? v500.compare_at_price : '')}
+        ${renderFixedVariant('1000', v1000 ? v1000.price : '', v1000 ? v1000.stock_quantity : 0, v1000 ? v1000.is_default : false, v1000 ? v1000.compare_at_price : '')}
       `;
       
       document.getElementById('productModal').classList.add('active');
@@ -1796,6 +1822,7 @@
       
       // Store the product ID for saving later
       editingDetailedProductId = productId;
+      editingDetailedProductSku = product.sku;
       
       // Set the modal title
       document.getElementById('detailedEditTitle').textContent = `Edit: ${product.name}`;
@@ -1844,6 +1871,25 @@
         product.faq.forEach(item => addDetailedFaqField(item));
       }
       
+      // Render variants in detailed modal
+      const variantsContainer = document.getElementById('detailedVariantsContainer');
+      
+      // Helper to find variant by weight
+      const findVariant = (weight) => {
+        if (!product.variants || !Array.isArray(product.variants)) return null;
+        return product.variants.find(v => v.weight === weight || v.weight === `${weight}g` || v.weight === (weight === '1000' ? '1 Kg' : `${weight}g`));
+      };
+
+      const v250 = findVariant('250') || findVariant('250g');
+      const v500 = findVariant('500') || findVariant('500g');
+      const v1000 = findVariant('1000') || findVariant('1 Kg');
+
+      variantsContainer.innerHTML = `
+        ${renderFixedVariant('250', v250 ? v250.price : '', v250 ? v250.stock_quantity : 0, v250 ? v250.is_default : false, v250 ? v250.compare_at_price : '')}
+        ${renderFixedVariant('500', v500 ? v500.price : '', v500 ? v500.stock_quantity : 0, v500 ? v500.is_default : true, v500 ? v500.compare_at_price : '')}
+        ${renderFixedVariant('1000', v1000 ? v1000.price : '', v1000 ? v1000.stock_quantity : 0, v1000 ? v1000.is_default : false, v1000 ? v1000.compare_at_price : '')}
+      `;
+
       // Show the modal
       document.getElementById('detailedEditModal').classList.add('active');
     }
@@ -2059,6 +2105,7 @@
     window.closeDetailedEditModal = function closeDetailedEditModal() {
       document.getElementById('detailedEditModal').classList.remove('active');
       editingDetailedProductId = null;
+      editingDetailedProductSku = null;
     }
 
     // Set image field for detailed edit modal
@@ -2162,6 +2209,50 @@
       return hiddenInput ? hiddenInput.value : '';
     }
 
+    function getDetailedVariantsData(baseSku) {
+      const container = document.getElementById('detailedVariantsContainer');
+      const variants = [];
+      const weights = [
+        { value: '250', display: '250g' },
+        { value: '500', display: '500g' },
+        { value: '1000', display: '1Kg' }
+      ];
+
+      weights.forEach(w => {
+        const row = container.querySelector(`.variant-row[data-weight="${w.value}"]`);
+        if (!row) return;
+
+        const priceInput = row.querySelector('.variant-price');
+        const compareInput = row.querySelector('.variant-compare-price');
+        const stockInput = row.querySelector('.variant-stock');
+        const isDefault = row.querySelector('.variant-default-radio').checked;
+
+        const price = parseFloat(priceInput.value);
+        if (isNaN(price) || price < 0) return; 
+
+        const variantSku = w.value === '1000' ? `${baseSku}-1KG` : `${baseSku}-${w.value}G`;
+
+        variants.push({
+          weight: w.display,
+          weight_grams: parseInt(w.value),
+          price: price,
+          compare_at_price: compareInput.value ? parseFloat(compareInput.value) : null,
+          stock_quantity: parseInt(stockInput.value) || 0,
+          sku: variantSku,
+          is_default: isDefault
+        });
+      });
+      
+      // Ensure one default
+      if (variants.length > 0 && !variants.some(v => v.is_default)) {
+         const v500 = variants.find(v => v.weight_grams === 500);
+         if (v500) v500.is_default = true;
+         else variants[0].is_default = true;
+      }
+
+      return variants;
+    }
+
     // Save detailed product
     window.saveDetailedProduct = async function saveDetailedProduct() {
       console.log(`💾 Saving product with ID: ${editingDetailedProductId}`);
@@ -2201,6 +2292,9 @@
           }
         });
 
+        // Collect Variants
+        const variants = getDetailedVariantsData(editingDetailedProductSku);
+
         const productData = {
           name: document.getElementById('detailedTitle').value.trim(),
           price: parseFloat(document.getElementById('detailedPrice').value) || 0,
@@ -2215,7 +2309,8 @@
           youtube_title: document.getElementById('detailedYoutubeTitle').value.trim(),
           youtube_description: document.getElementById('detailedYoutubeDesc').value.trim(),
           benefits: benefits,
-          faq: faq
+          faq: faq,
+          variants: variants
         };
 
         const response = await fetch(`${API_BASE}/admin/products/${editingDetailedProductId}`, {
@@ -2470,7 +2565,7 @@
   </script>
   
   <!-- Cart System Integration -->
-  <script src="/static/js/cart-api.js"></script>
-  <script src="/static/js/cart-drawer.js"></script>
+  <script src="/static/js/cart-api.js?v=2.0.3"></script>
+  <script src="/static/js/cart-drawer.js?v=1.0.1"></script>
 </body>
 </html>

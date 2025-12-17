@@ -32,7 +32,7 @@
             const timeout = setTimeout(() => {
               console.error('[CartDrawer] CartAPI timeout');
               resolve();
-            }, 5000);
+            }, 12000);
             
             window.addEventListener('cart:api-ready', () => {
               clearTimeout(timeout);

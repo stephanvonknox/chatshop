@@ -72,7 +72,7 @@
      */
     async checkBackendHealth() {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3000);
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
 
       try {
         const response = await fetch(`${CONFIG.API_BASE_URL}`, {
@@ -85,6 +85,7 @@
         return response.ok;
       } catch (error) {
         clearTimeout(timeoutId);
+        console.error('❌ [CartAPI] Health check failed:', error);
         throw error;
       }
     }
