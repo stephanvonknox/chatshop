@@ -338,6 +338,7 @@
         <a class="btn btn-ghost btn-sm" href="/code.html" role="button">🎫 Code</a>
         <a class="btn btn-ghost btn-sm" href="/blogAdmin.html" role="button">✍️ Write</a>
         <a class="btn btn-ghost btn-sm" href="/honey/Product_Listing_Page.html" role="button">View Store</a>
+        <button class="btn btn-ghost btn-sm" onclick="openCertificationModal()" role="button">📜 Certification</button>
         <button class="btn btn-primary btn-sm" onclick="logout()" role="button">Logout</button>
       </div>
     </div>
@@ -1417,9 +1418,63 @@
       window.location.href = '/superadmin.html';
     }
 
+    // Certification modal functions
+    function openCertificationModal() {
+      document.getElementById('certificationModal').style.display = 'flex';
+    }
+
+    function closeCertificationModal() {
+      document.getElementById('certificationModal').style.display = 'none';
+      document.getElementById('certificationForm').reset();
+    }
+
     // Initialize dashboard on load
     document.addEventListener('DOMContentLoaded', () => {
       // Dashboard is active by default
+      
+      // Certification form submission
+      document.getElementById('certificationForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const fileInput = document.getElementById('certificationPdf');
+        if (!fileInput.files[0]) {
+          toast('Please select a PDF file', 'error');
+          return;
+        }
+        
+        if (fileInput.files[0].type !== 'application/pdf') {
+          toast('Please select a valid PDF file', 'error');
+          return;
+        }
+        
+        const formData = new FormData();
+        formData.append('pdf', fileInput.files[0]);
+        
+        try {
+          const response = await fetch('/api/certification/upload', {
+            method: 'POST',
+            body: formData,
+            credentials: 'include'
+          });
+          
+          if (response.ok) {
+            toast('Certification uploaded successfully!', 'success');
+            closeCertificationModal();
+          } else {
+            const error = await response.json();
+            toast(error.message || 'Upload failed. Please try again.', 'error');
+          }
+        } catch (error) {
+          toast('Error uploading file: ' + error.message, 'error');
+        }
+      });
+      
+      // Close modal when clicking outside
+      document.getElementById('certificationModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+          closeCertificationModal();
+        }
+      });
     });
   </script>
   <script>
@@ -1446,5 +1501,22 @@
       }
     })();
   </script>
+
+  <!-- Certification Upload Modal -->
+  <div id="certificationModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 2.5rem; border-radius: 18px; max-width: 500px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+      <h2 style="margin-bottom: 1.5rem; color: var(--forest-green); font-family: 'Playfair Display', serif; font-size: 1.75rem;">Upload Certification PDF</h2>
+      <form id="certificationForm" enctype="multipart/form-data">
+        <div style="margin-bottom: 1.5rem;">
+          <label for="certificationPdf" style="display: block; margin-bottom: 0.5rem; color: var(--ink); font-weight: 600;">Select PDF File</label>
+          <input type="file" id="certificationPdf" accept="application/pdf" required style="width: 100%; padding: 0.75rem; border: 2px solid #ddd; border-radius: 8px; font-family: Inter, sans-serif;">
+        </div>
+        <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+          <button type="button" onclick="closeCertificationModal()" class="btn btn-ghost btn-sm">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Upload PDF</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </body>
 </html>

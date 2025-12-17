@@ -8,6 +8,10 @@ Supports product catalog, shopping cart, user management, blog, and order proces
 """
 
 from flask import Flask, request, jsonify, session, render_template_string, send_from_directory, redirect
+from werkzeug.utils import secure_filename
+import io
+import uuid
+import pathlib
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
@@ -2009,7 +2013,6 @@ def verify_auth():
     """Verify authentication token/session"""
     try:
         user_id = session.get('user_id')
-        
         # If no session, check for Bearer token
         if not user_id:
             auth_header = request.headers.get('Authorization')
@@ -2025,20 +2028,60 @@ def verify_auth():
 
         if not user_id:
             return jsonify({'valid': False, 'error': 'No active session'}), 401
-        
+
         user = User.query.get(user_id)
         if not user or not user.is_active:
             session.clear()
             return jsonify({'valid': False, 'error': 'Invalid user'}), 401
-        
+
         return jsonify({
             'valid': True,
             'user': user.to_dict()
         })
-        
     except Exception as e:
         logger.error(f"Auth verification error: {str(e)}")
         return jsonify({'valid': False, 'error': 'Verification failed'}), 500
+
+
+# Certification upload endpoint
+@app.route('/api/certification/upload', methods=['POST'])
+def upload_certification():
+    """Upload a certification PDF (admin-only/signed-in users)"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'Unauthorized'}), 401
+
+        if 'pdf' not in request.files:
+            return jsonify({'error': 'No file part'}), 400
+
+        file = request.files['pdf']
+        if not file or file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+
+        filename = secure_filename(file.filename)
+        if not filename.lower().endswith('.pdf'):
+            return jsonify({'error': 'Only PDF files are allowed'}), 400
+
+        # Ensure uploads folder exists
+        upload_root = app.config.get('UPLOAD_FOLDER') or os.path.join('..', 'uploads')
+        cert_dir = os.path.join(upload_root, 'certifications')
+        os.makedirs(cert_dir, exist_ok=True)
+
+        # Create unique filename to avoid collisions
+        unique_name = f"{uuid.uuid4().hex}_{filename}"
+        save_path = os.path.join(cert_dir, unique_name)
+        file.save(save_path)
+
+        # Build accessible URL (served by static route)
+        file_url = f"/uploads/certifications/{unique_name}"
+
+        logger.info(f"User {user_id} uploaded certification: {file_url}")
+        return jsonify({'success': True, 'file_url': file_url}), 200
+
+    except Exception as e:
+        logger.error(f"Certification upload error: {str(e)}")
+        return jsonify({'error': 'Upload failed'}), 500
 
 @app.route('/api/auth/profile', methods=['GET'])
 def get_user_profile():
@@ -5024,9 +5067,15 @@ def serve_project_files(filename):
     """Catch-all route to serve any file from the project directory"""
     try:
         # Only serve safe file types
-        safe_extensions = ['.html', '.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.txt']
+        safe_extensions = ['.html', '.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.txt', '.pdf']
         if any(filename.lower().endswith(ext) for ext in safe_extensions):
-            return send_from_directory('..', filename)
+            response = send_from_directory('..', filename)
+            # Disable caching for HTML files
+            if filename.endswith('.html'):
+                response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+                response.headers['Pragma'] = 'no-cache'
+                response.headers['Expires'] = '0'
+            return response
         else:
             return jsonify({'error': 'File type not allowed'}), 403
     except Exception as e:
