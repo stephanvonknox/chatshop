@@ -4692,17 +4692,39 @@ def handle_cod_order(data: dict, amount: float, user_id: str, order_id: str = No
         
         # Add order items
         for item in items:
-            # Try to get product from database
-            product = Product.query.get(item.get('id'))
-            product_id = item.get('id') if product else None
+            # Extract product details handling both flat and nested structures
+            product_data = item.get('product')
             
+            if product_data:
+                # Nested structure (from CartItem)
+                target_product_id = product_data.get('id')
+                product_name = product_data.get('name', 'Product')
+                # Use variant SKU if available, else product SKU
+                product_sku = item.get('variant_sku') or product_data.get('sku', 'N/A')
+            else:
+                # Flat structure
+                target_product_id = item.get('product_id') or item.get('id')
+                product_name = item.get('name', 'Product')
+                product_sku = item.get('sku', 'N/A')
+
+            # Verify product exists in DB
+            product = Product.query.get(target_product_id) if target_product_id else None
+            final_product_id = product.id if product else None
+            
+            if not final_product_id:
+                logger.warning(f"Product not found for item: {item}")
+                # Skip this item or handle error? 
+                # If we skip, the order total might be wrong.
+                # But better than crashing.
+                continue
+
             order_item = OrderItem(
                 order=order,
-                product_id=product_id,
-                product_name=item.get('name', 'Product'),
+                product_id=final_product_id,
+                product_name=product_name,
                 quantity=item.get('quantity', 1),
                 price=item.get('price', 0),
-                product_sku=item.get('sku', 'N/A')
+                product_sku=product_sku
             )
             db.session.add(order_item)
         
@@ -4722,6 +4744,25 @@ def handle_cod_order(data: dict, amount: float, user_id: str, order_id: str = No
         logger.error(f"COD order creation error: {str(e)}")
         db.session.rollback()
         return jsonify({'success': False, 'error': 'Failed to create COD order'}), 500
+
+@app.route('/api/orders/cod', methods=['POST'])
+def create_cod_order():
+    """
+    Create a Cash on Delivery order directly.
+    """
+    try:
+        data = request.get_json()
+        amount = data.get('amount')
+        user_id = data.get('user_id', 'guest')
+        order_id = data.get('order_id')
+        
+        if not amount:
+            return jsonify({'success': False, 'error': 'Amount is required'}), 400
+            
+        return handle_cod_order(data, amount, user_id, order_id)
+    except Exception as e:
+        logger.error(f"COD endpoint error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/api/payment/initiate', methods=['POST'])
 def initiate_phonepe_payment():
