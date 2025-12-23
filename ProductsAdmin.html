@@ -1256,10 +1256,24 @@
           <div class="form-group">
             <label for="detailedIngredients">Ingredients</label>
             <textarea id="detailedIngredients" name="ingredients" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 100px; resize: vertical;"></textarea>
+            <span class="help-text" style="display: block; margin-top: 0.5rem; font-size: 0.85rem; color: var(--gray-600);">Use new lines to show multiple lines in the Ingredients tab (e.g., add a second line like “No added sugar, preservatives, or artificial flavors.”).</span>
           </div>
           <div class="form-group">
-            <label for="detailedShipping">Shipping Information</label>
+            <label for="detailedShipping">Shipping & Returns</label>
             <textarea id="detailedShipping" name="shipping" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 100px; resize: vertical;"></textarea>
+            <span class="help-text" style="display: block; margin-top: 0.5rem; font-size: 0.85rem; color: var(--gray-600);">Use new lines to include both Shipping and Returns text (each line displays separately on the product page).</span>
+          </div>
+
+          <h3 style="margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 10px;">How to Use Section</h3>
+          <div class="form-group">
+            <label for="detailedHowToUseTitle">How to Use Title</label>
+            <input type="text" id="detailedHowToUseTitle" name="howToUseTitle" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+            <span class="help-text" style="display: block; margin-top: 0.5rem; font-size: 0.85rem; color: var(--gray-600);">Shown as the heading above the “How to Use” instructions on the product page.</span>
+          </div>
+          <div class="form-group">
+            <label for="detailedHowToUse">How to Use Content</label>
+            <textarea id="detailedHowToUse" name="howToUse" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 120px; resize: vertical;"></textarea>
+            <span class="help-text" style="display: block; margin-top: 0.5rem; font-size: 0.85rem; color: var(--gray-600);">Use new lines for separate lines/paragraphs in the section.</span>
           </div>
           
           <h3 style="margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 10px;">Product Variants</h3>
@@ -1835,6 +1849,8 @@
       document.getElementById('detailedDescription').value = product.description || '';
       document.getElementById('detailedIngredients').value = product.ingredients || '';
       document.getElementById('detailedShipping').value = product.shipping || '';
+      document.getElementById('detailedHowToUseTitle').value = product.how_to_use_title || '';
+      document.getElementById('detailedHowToUse').value = product.how_to_use || '';
       
       // Clear and populate images
       setDetailedImageField('detailedMainImage', product.image_url);
@@ -2302,6 +2318,8 @@
           description: document.getElementById('detailedDescription').value.trim(),
           ingredients: document.getElementById('detailedIngredients').value.trim(),
           shipping: document.getElementById('detailedShipping').value.trim(),
+          how_to_use_title: document.getElementById('detailedHowToUseTitle').value.trim(),
+          how_to_use: document.getElementById('detailedHowToUse').value.trim(),
           image_url: mainImageUrl,
           feature_image: featureImageUrl,
           thumbnails: [thumb1Url, thumb2Url, thumb3Url, thumb4Url].filter(url => url),

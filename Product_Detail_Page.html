@@ -849,9 +849,11 @@
 <!-- How to Use Section -->
 <section class="how-to-use">
     <div class="container">
-        <h2 class="dramatic-reveal fly-in-left">How to Use Kombu Honey?</h2>
-        <p class="dramatic-reveal fly-in-right" style="transition-delay: 0.2s;">Take 1 spoon in the morning, or use it with warm water, milk, or herbal teas.</p>
-        <p class="dramatic-reveal fly-in-right" style="transition-delay: 0.4s;">Perfect as a natural sweetener for your daily diet.</p>
+        <h2 class="dramatic-reveal fly-in-left" id="howToUseTitle">How to Use Kombu Honey?</h2>
+        <div id="howToUseContent">
+            <p class="dramatic-reveal fly-in-right" style="transition-delay: 0.2s;">Take 1 spoon in the morning, or use it with warm water, milk, or herbal teas.</p>
+            <p class="dramatic-reveal fly-in-right" style="transition-delay: 0.4s;">Perfect as a natural sweetener for your daily diet.</p>
+        </div>
     </div>
 </section>
 
@@ -1137,6 +1139,31 @@ function updatePageContent(product) {
                     if (index > 0) shippingEl.appendChild(document.createElement('br'));
                     shippingEl.appendChild(document.createTextNode(line));
                 });
+        }
+    }
+
+    // Update How to Use section
+    const howToUseTitleEl = document.getElementById('howToUseTitle');
+    if (howToUseTitleEl && product.how_to_use_title) {
+        howToUseTitleEl.textContent = String(product.how_to_use_title).trim() || howToUseTitleEl.textContent;
+    }
+
+    const howToUseContentEl = document.getElementById('howToUseContent');
+    if (howToUseContentEl && product.how_to_use) {
+        const lines = String(product.how_to_use)
+            .split(/\r?\n/)
+            .map(line => line.trim())
+            .filter(Boolean);
+
+        if (lines.length > 0) {
+            howToUseContentEl.innerHTML = '';
+            lines.forEach((line, index) => {
+                const p = document.createElement('p');
+                p.className = 'dramatic-reveal fly-in-right';
+                p.style.transitionDelay = `${0.2 + (index * 0.2)}s`;
+                p.textContent = line;
+                howToUseContentEl.appendChild(p);
+            });
         }
     }
     
