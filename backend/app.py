@@ -183,6 +183,7 @@ class Product(db.Model):
     shipping = db.Column(db.Text)  # Shipping information
     how_to_use_title = db.Column(db.String(255))  # How to Use section heading
     how_to_use = db.Column(db.Text)  # How to Use section content (newline-separated)
+    benefits_title = db.Column(db.String(255))  # Benefits section heading
     thumbnails = db.Column(db.JSON)  # Array of thumbnail URLs
     feature_image = db.Column(db.String(255))  # Feature image URL
     youtube_url = db.Column(db.String(500))  # YouTube embed URL
@@ -272,6 +273,7 @@ class Product(db.Model):
             'shipping': self.shipping,
             'how_to_use_title': self.how_to_use_title,
             'how_to_use': self.how_to_use,
+            'benefits_title': self.benefits_title,
             'thumbnails': self.thumbnails or [],
             'feature_image': self.feature_image,
             'youtube_url': self.youtube_url,
@@ -4000,6 +4002,7 @@ def create_admin_product():
             shipping=data.get('shipping', ''),
             how_to_use_title=data.get('how_to_use_title', ''),
             how_to_use=data.get('how_to_use', ''),
+            benefits_title=data.get('benefits_title', ''),
             thumbnails=data.get('thumbnails', []),
             feature_image=data.get('feature_image', ''),
             youtube_url=data.get('youtube_url', ''),
@@ -4069,6 +4072,8 @@ def update_admin_product(product_id):
             product.how_to_use_title = data['how_to_use_title']
         if 'how_to_use' in data:
             product.how_to_use = data['how_to_use']
+        if 'benefits_title' in data:
+            product.benefits_title = data['benefits_title']
         if 'thumbnails' in data:
             product.thumbnails = data['thumbnails']
         if 'feature_image' in data:

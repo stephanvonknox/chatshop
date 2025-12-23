@@ -1350,6 +1350,11 @@
           </div>
 
           <h3 style="margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 10px;">Benefits</h3>
+          <div class="form-group">
+            <label for="detailedBenefitsTitle">Benefits Section Title</label>
+            <input type="text" id="detailedBenefitsTitle" name="benefitsTitle" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+            <span class="help-text" style="display: block; margin-top: 0.5rem; font-size: 0.85rem; color: var(--gray-600);">This is the heading shown above the benefits list on the product page (e.g., “How ___ Supports Your Health?”).</span>
+          </div>
           <div id="detailedBenefitsContainer"></div>
           <button type="button" id="detailedAddBenefitBtn" style="background-color: #3498db; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 4px; cursor: pointer; margin-bottom: 20px;">Add Benefit</button>
 
@@ -1872,6 +1877,10 @@
       document.getElementById('detailedYoutubeUrl').value = product.youtube_url || '';
       document.getElementById('detailedYoutubeTitle').value = product.youtube_title || '';
       document.getElementById('detailedYoutubeDesc').value = product.youtube_description || '';
+
+      // Benefits section title
+      const benefitsTitleInput = document.getElementById('detailedBenefitsTitle');
+      if (benefitsTitleInput) benefitsTitleInput.value = product.benefits_title || '';
       
       // Clear and populate benefits
       const benefitsContainer = document.getElementById('detailedBenefitsContainer');
@@ -2326,6 +2335,7 @@
           youtube_url: document.getElementById('detailedYoutubeUrl').value.trim(),
           youtube_title: document.getElementById('detailedYoutubeTitle').value.trim(),
           youtube_description: document.getElementById('detailedYoutubeDesc').value.trim(),
+          benefits_title: (document.getElementById('detailedBenefitsTitle')?.value || '').trim(),
           benefits: benefits,
           faq: faq,
           variants: variants

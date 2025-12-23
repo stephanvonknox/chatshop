@@ -878,7 +878,7 @@
             <img id="benefitsImage" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='800'%3E%3Crect fill='%23f3e5ab' width='800' height='800'/%3E%3Ctext x='50%25' y='50%25' font-size='64' fill='%23cca735' text-anchor='middle' dominant-baseline='middle'%3E🍯%3C/text%3E%3C/svg%3E" alt="How Kombu Honey Supports Your Health" loading="lazy" width="800" height="800">
         </div>
         <div class="kombu-content">
-            <h2 class="dramatic-reveal fly-in-right">How Kombu Honey Supports Your Health?</h2>
+            <h2 class="dramatic-reveal fly-in-right" id="benefitsTitle">How Kombu Honey Supports Your Health?</h2>
             <div class="benefit dramatic-reveal fly-in-right" style="transition-delay: 0.2s;">
                 <h4>1. Builds strong natural immunity</h4>
                 <p>Packed with antioxidants, it helps your body fight everyday infections.</p>
@@ -1218,7 +1218,7 @@ function updatePageContent(product) {
     
     // Update benefits dynamically
     if (product.benefits && Array.isArray(product.benefits) && product.benefits.length > 0) {
-        updateBenefits(product.benefits);
+        updateBenefits(product.benefits, product.benefits_title);
     }
     
     // Update FAQ dynamically
@@ -1275,18 +1275,24 @@ function updateVariants(variants) {
     });
 }
 
-function updateBenefits(benefits) {
+function updateBenefits(benefits, titleText) {
     const benefitsContainer = document.querySelector('.kombu-content');
     if (!benefitsContainer) return;
     
     // Clear existing benefits but keep the title
-    const title = benefitsContainer.querySelector('h2');
+    const existingTitle = benefitsContainer.querySelector('h2');
     benefitsContainer.innerHTML = '';
-    if (title) {
-        benefitsContainer.appendChild(title);
-    } else {
-        benefitsContainer.innerHTML = '<h2 class="dramatic-reveal fly-in-right">Benefits</h2>';
+    let title = existingTitle;
+    if (!title) {
+        title = document.createElement('h2');
+        title.className = 'dramatic-reveal fly-in-right';
+        title.id = 'benefitsTitle';
+        title.textContent = 'Benefits';
     }
+    if (titleText && String(titleText).trim()) {
+        title.textContent = String(titleText).trim();
+    }
+    benefitsContainer.appendChild(title);
     
     // Add dynamic benefits
     benefits.forEach((benefit, index) => {
