@@ -477,6 +477,15 @@
             color: var(--primary-green);
             margin-bottom: 5px;
             font-weight: 700;
+            position: relative;
+            padding-left: 1.1em;
+        }
+
+        .benefit h4::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            top: 0;
         }
 
         .benefit p {
@@ -880,19 +889,19 @@
         <div class="kombu-content">
             <h2 class="dramatic-reveal fly-in-right" id="benefitsTitle">How Kombu Honey Supports Your Health?</h2>
             <div class="benefit dramatic-reveal fly-in-right" style="transition-delay: 0.2s;">
-                <h4>1. Builds strong natural immunity</h4>
+                <h4>Builds strong natural immunity</h4>
                 <p>Packed with antioxidants, it helps your body fight everyday infections.</p>
             </div>
             <div class="benefit dramatic-reveal fly-in-right" style="transition-delay: 0.4s;">
-                <h4>2. Helps you maintain a healthy weight</h4>
+                <h4>Helps you maintain a healthy weight</h4>
                 <p>Supports metabolism and reduces unhealthy cravings when taken on an empty stomach.</p>
             </div>
             <div class="benefit dramatic-reveal fly-in-right" style="transition-delay: 0.6s;">
-                <h4>3. Glowing skin from the inside</h4>
+                <h4>Glowing skin from the inside</h4>
                 <p>The high pollen and herbal nectar nourish your system, enhancing skin clarity and radiance.</p>
             </div>
             <div class="benefit dramatic-reveal fly-in-right" style="transition-delay: 0.8s;">
-                <h4>4. Gut-friendly natural healer</h4>
+                <h4>Gut-friendly natural healer</h4>
                 <p>Aids digestion and keeps your stomach calm and balanced.</p>
             </div>
         </div>
@@ -1296,12 +1305,16 @@ function updateBenefits(benefits, titleText) {
     
     // Add dynamic benefits
     benefits.forEach((benefit, index) => {
+        const benefitObj = (benefit && typeof benefit === 'object') ? benefit : { title: String(benefit ?? ''), description: '' };
+        const cleanTitle = String(benefitObj.title || '').replace(/^\s*\d+\.\s*/, '').trim();
+        const cleanDescription = String(benefitObj.description || '').trim();
+
         const benefitDiv = document.createElement('div');
         benefitDiv.className = 'benefit dramatic-reveal fly-in-right';
         benefitDiv.style.transitionDelay = `${0.2 + (index * 0.2)}s`;
         benefitDiv.innerHTML = `
-            <h4>${index + 1}. ${benefit.title || ''}</h4>
-            <p>${benefit.description || ''}</p>
+            <h4>${cleanTitle}</h4>
+            <p>${cleanDescription}</p>
         `;
         benefitsContainer.appendChild(benefitDiv);
     });
