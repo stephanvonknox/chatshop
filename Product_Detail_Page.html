@@ -838,11 +838,9 @@
         </div>
         <div class="tab-content" id="ingredients">
             <p id="tabIngredientsContent"><strong>Ingredients:</strong> 100% Raw Hill Honey, Organic Ceylon Cinnamon Bark Extract.</p>
-            <p>No added sugar, preservatives, or artificial flavors.</p>
         </div>
         <div class="tab-content" id="shipping">
             <p id="tabShippingContent"><strong>Shipping:</strong> Free shipping on orders over ₹999. Orders ship within 24 hours via express courier.</p>
-            <p><strong>Returns:</strong> We offer a 30-day return policy for unopened bottles. If you receive a damaged bottle, we will replace it immediately.</p>
         </div>
     </div>
 
@@ -1106,13 +1104,40 @@ function updatePageContent(product) {
     }
     
     // Update ingredients tab
-    if (product.ingredients) {
-        document.getElementById('tabIngredientsContent').innerHTML = `<p><strong>Ingredients:</strong> ${product.ingredients}</p>`;
+    const ingredientsEl = document.getElementById('tabIngredientsContent');
+    if (ingredientsEl) {
+        ingredientsEl.innerHTML = '';
+        if (product.ingredients) {
+            const strong = document.createElement('strong');
+            strong.textContent = 'Ingredients:';
+            ingredientsEl.appendChild(strong);
+            ingredientsEl.appendChild(document.createTextNode(' '));
+
+            String(product.ingredients)
+                .split(/\r?\n/)
+                .map(line => line.trim())
+                .filter(Boolean)
+                .forEach((line, index) => {
+                    if (index > 0) ingredientsEl.appendChild(document.createElement('br'));
+                    ingredientsEl.appendChild(document.createTextNode(line));
+                });
+        }
     }
     
     // Update shipping tab
-    if (product.shipping) {
-        document.getElementById('tabShippingContent').innerHTML = `<p>${product.shipping}</p>`;
+    const shippingEl = document.getElementById('tabShippingContent');
+    if (shippingEl) {
+        shippingEl.innerHTML = '';
+        if (product.shipping) {
+            String(product.shipping)
+                .split(/\r?\n/)
+                .map(line => line.trim())
+                .filter(Boolean)
+                .forEach((line, index) => {
+                    if (index > 0) shippingEl.appendChild(document.createElement('br'));
+                    shippingEl.appendChild(document.createTextNode(line));
+                });
+        }
     }
     
     // Update feature/benefits image
