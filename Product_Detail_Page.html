@@ -1190,24 +1190,33 @@ function updatePageContent(product) {
         if (videoFrame) {
             // Convert YouTube URL to embed format
             let embedUrl = product.youtube_url;
+            console.log('🎥 Processing YouTube URL:', embedUrl);
             
             // Handle different YouTube URL formats
             if (embedUrl.includes('youtube.com/watch?v=')) {
                 const videoId = embedUrl.split('watch?v=')[1].split('&')[0];
                 embedUrl = `https://www.youtube.com/embed/${videoId}`;
+                console.log('✅ Converted from watch?v= format:', embedUrl);
             } else if (embedUrl.includes('youtu.be/')) {
                 const videoId = embedUrl.split('youtu.be/')[1].split('?')[0];
                 embedUrl = `https://www.youtube.com/embed/${videoId}`;
+                console.log('✅ Converted from youtu.be format:', embedUrl);
             } else if (embedUrl.includes('youtube.com/shorts/')) {
                 const videoId = embedUrl.split('youtube.com/shorts/')[1].split('?')[0];
                 embedUrl = `https://www.youtube.com/embed/${videoId}`;
-            } else if (!embedUrl.includes('/embed/')) {
-                // If it's not already an embed URL and doesn't match above patterns, don't set it
-                console.warn('⚠️ Invalid YouTube URL format:', embedUrl);
-                return;
+                console.log('✅ Converted from Shorts format:', embedUrl);
+            } else if (embedUrl.includes('/embed/')) {
+                console.log('✅ Already in embed format:', embedUrl);
+            } else {
+                console.warn('⚠️ Invalid YouTube URL format, skipping update:', embedUrl);
+                // Don't return - continue with other updates
             }
             
-            videoFrame.src = embedUrl;
+            // Only update if we have a valid embed URL
+            if (embedUrl.includes('/embed/') || embedUrl.includes('youtube.com/')) {
+                videoFrame.src = embedUrl;
+                console.log('✅ Video frame updated with:', embedUrl);
+            }
         }
     }
     if (product.youtube_title) {
