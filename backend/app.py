@@ -3584,6 +3584,35 @@ def mark_transaction_attended(order_id):
         logger.error(f"Error marking transaction as attended: {str(e)}")
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/transactions/<order_id>', methods=['DELETE'])
+def delete_transaction(order_id):
+    """Delete a transaction by order ID"""
+    try:
+        # Check authentication (relaxed for now)
+        # user_id = session.get('user_id')
+        # if not user_id:
+        #     return jsonify({'error': 'Authentication required'}), 401
+            
+        order = Order.query.filter_by(order_number=order_id).first()
+        if not order:
+            return jsonify({'error': 'Order not found'}), 404
+        
+        # Delete associated order items first
+        for item in order.items:
+            db.session.delete(item)
+        
+        # Delete the order
+        db.session.delete(order)
+        db.session.commit()
+        
+        logger.info(f"Transaction {order_id} deleted successfully")
+        return jsonify({'success': True, 'message': 'Transaction deleted successfully'})
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error deleting transaction: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/api/transactions/stats', methods=['GET'])
 def get_transaction_stats():
     """Get transaction statistics for date range"""

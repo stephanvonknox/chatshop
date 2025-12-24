@@ -92,6 +92,8 @@
       border:2px solid var(--honey-gold); color:var(--forest-green); background:transparent;
     }
     .btn-ghost:hover{background:var(--honey-gold);color:#fff}
+    .btn-danger{background:var(--danger);color:#fff}
+    .btn-danger:hover{background:#c82333;transform:translateY(-2px)}
     /* ===============================
        MAIN CONTENT AREA
     ================================*/
@@ -380,10 +382,11 @@
               <th>Date</th>
               <th>Attended Date</th>
               <th>Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody id="attended-orders">
-            <tr><td colspan="9" class="empty-state">No attended orders yet.</td></tr>
+            <tr><td colspan="10" class="empty-state">No attended orders yet.</td></tr>
           </tbody>
         </table>
       </div>
@@ -652,6 +655,32 @@
       }
     }
 
+    async function deleteTransaction(orderId) {
+      // Confirm before deleting
+      if (!confirm(`Are you sure you want to delete order ${orderId}? This action cannot be undone.`)) {
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/transactions/${encodeURIComponent(orderId)}`, {
+          method: 'DELETE',
+          credentials: 'include'
+        });
+
+        if (!res.ok) {
+          const errorData = await res.json();
+          throw new Error(errorData.error || 'Failed to delete transaction');
+        }
+
+        await loadTransactions();
+        updateStats();
+        alert('Transaction deleted successfully!');
+      } catch (err) {
+        console.error('Error deleting transaction', err);
+        alert('Failed to delete transaction: ' + err.message);
+      }
+    }
+
     async function addManualTransaction() {
       const modal = document.getElementById('add-transaction-modal');
       const inputs = modal.querySelectorAll('input, textarea, select');
@@ -839,8 +868,9 @@
             <td><strong>₹${t.total.toFixed(2)}</strong></td>
             <td>${formatDate(t.date)}</td>
             <td><span class="status-badge ${t.type === 'manual' ? 'status-manual' : 'status-pending'}">${t.type === 'manual' ? 'Manual' : 'Pending'}</span></td>
-            <td>
+            <td style="display:flex;gap:0.5rem;flex-wrap:wrap">
               <button class="btn btn-success btn-sm" onclick="markAsAttended('${t.id}')">✅ Attend</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteTransaction('${t.id}')">🗑️ Delete</button>
             </td>
           </tr>
         `).join('');
@@ -848,7 +878,7 @@
 
       // Render attended orders
       if (attended.length === 0) {
-        attendedTbody.innerHTML = '<tr><td colspan="9" class="empty-state">No attended orders.</td></tr>';
+        attendedTbody.innerHTML = '<tr><td colspan="10" class="empty-state">No attended orders.</td></tr>';
       } else {
         console.log('Rendering attended orders HTML...');
         const attendedHTML = attended.map(t => `
@@ -862,6 +892,9 @@
             <td>${formatDate(t.date)}</td>
             <td>${t.attendedDate ? formatDate(t.attendedDate) : '—'}</td>
             <td><span class="status-badge ${t.type === 'manual' ? 'status-manual' : 'status-attended'}">${t.type === 'manual' ? 'Manual' : 'Attended'}</span></td>
+            <td>
+              <button class="btn btn-danger btn-sm" onclick="deleteTransaction('${t.id}')">🗑️ Delete</button>
+            </td>
           </tr>
         `).join('');
         
