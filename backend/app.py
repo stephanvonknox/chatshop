@@ -2495,13 +2495,30 @@ def add_to_cart():
         if not product:
             return jsonify({'error': 'Product not found'}), 404
         
-        # Check stock availability
-        if product.stock_quantity < quantity:
-            return jsonify({'error': 'Insufficient stock'}), 400
-        
         # Get variant information from request
         variant_sku = data.get('variant_sku')
         variant_name = data.get('variant_name')
+        
+        # Determine the correct price and stock based on variant
+        item_price = product.price  # Default to product price
+        available_stock = product.stock_quantity  # Default to product stock
+        
+        if variant_sku and product.variants:
+            # Find the matching variant and use its price and stock
+            variant_found = False
+            for variant in product.variants:
+                if variant.get('sku') == variant_sku:
+                    item_price = variant.get('price', product.price)
+                    available_stock = variant.get('stock_quantity', product.stock_quantity)
+                    variant_found = True
+                    break
+            
+            if not variant_found:
+                return jsonify({'error': 'Variant not found'}), 404
+        
+        # Check stock availability
+        if available_stock < quantity:
+            return jsonify({'error': 'Insufficient stock'}), 400
         
         # Get or create cart
         session_id = session.get('session_id', str(uuid.uuid4()))
@@ -2521,7 +2538,7 @@ def add_to_cart():
         if existing_item:
             # Update quantity
             new_quantity = existing_item.quantity + quantity
-            if product.stock_quantity < new_quantity:
+            if available_stock < new_quantity:
                 return jsonify({'error': 'Insufficient stock'}), 400
             existing_item.quantity = new_quantity
         else:
@@ -2530,7 +2547,7 @@ def add_to_cart():
                 cart_id=cart.id,
                 product_id=product_id,
                 quantity=quantity,
-                price=product.price,
+                price=item_price,
                 variant_sku=variant_sku,
                 variant_name=variant_name
             )

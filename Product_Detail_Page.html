@@ -1442,7 +1442,7 @@ async function addToCart(product, variant) {
             price: variant ? parseFloat(variant.price) : parseFloat(product.price),
             quantity: 1,
             image: product.image_url || product.image,
-            variant: variant ? variant.name : null,
+            variant: variant ? variant.weight : null,
             variant_sku: variant ? variant.sku : null
         };
 
