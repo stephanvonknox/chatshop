@@ -1807,20 +1807,10 @@
       // Render fixed 3 variants with data if available
       const variantsContainer = document.getElementById('variantsContainer');
       
-      // Helper to find variant by weight
-      const findVariant = (weight) => {
-        if (!product.variants || !Array.isArray(product.variants)) return null;
-        return product.variants.find(v => v.weight === weight || v.weight === `${weight}g` || v.weight === (weight === '1000' ? '1 Kg' : `${weight}g`));
-      };
-
-      const v250 = findVariant('250') || findVariant('250g');
-      const v500 = findVariant('500') || findVariant('500g');
-      const v1000 = findVariant('1000') || findVariant('1 Kg');
-
       variantsContainer.innerHTML = `
-        ${renderFixedVariant('250', v250 ? v250.price : '', v250 ? v250.stock_quantity : 0, v250 ? v250.is_default : false, v250 ? v250.compare_at_price : '')}
-        ${renderFixedVariant('500', v500 ? v500.price : '', v500 ? v500.stock_quantity : 0, v500 ? v500.is_default : true, v500 ? v500.compare_at_price : '')}
-        ${renderFixedVariant('1000', v1000 ? v1000.price : '', v1000 ? v1000.stock_quantity : 0, v1000 ? v1000.is_default : false, v1000 ? v1000.compare_at_price : '')}
+        ${renderFixedVariant('250', '', 0, false, '')}
+        ${renderFixedVariant('500', '', 0, true, '')}
+        ${renderFixedVariant('1000', '', 0, false, '')}
       `;
       
       document.getElementById('productModal').classList.add('active');
@@ -1899,15 +1889,15 @@
       // Render variants in detailed modal
       const variantsContainer = document.getElementById('detailedVariantsContainer');
       
-      // Helper to find variant by weight
-      const findVariant = (weight) => {
+      // Helper to find variant by weight_grams (more reliable than string matching)
+      const findVariantByGrams = (grams) => {
         if (!product.variants || !Array.isArray(product.variants)) return null;
-        return product.variants.find(v => v.weight === weight || v.weight === `${weight}g` || v.weight === (weight === '1000' ? '1 Kg' : `${weight}g`));
+        return product.variants.find(v => v.weight_grams === grams || v.weight_grams === parseInt(grams));
       };
 
-      const v250 = findVariant('250') || findVariant('250g');
-      const v500 = findVariant('500') || findVariant('500g');
-      const v1000 = findVariant('1000') || findVariant('1 Kg');
+      const v250 = findVariantByGrams(250);
+      const v500 = findVariantByGrams(500);
+      const v1000 = findVariantByGrams(1000);
 
       variantsContainer.innerHTML = `
         ${renderFixedVariant('250', v250 ? v250.price : '', v250 ? v250.stock_quantity : 0, v250 ? v250.is_default : false, v250 ? v250.compare_at_price : '')}
