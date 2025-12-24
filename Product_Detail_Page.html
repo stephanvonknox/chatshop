@@ -1198,6 +1198,9 @@ function updatePageContent(product) {
             } else if (embedUrl.includes('youtu.be/')) {
                 const videoId = embedUrl.split('youtu.be/')[1].split('?')[0];
                 embedUrl = `https://www.youtube.com/embed/${videoId}`;
+            } else if (embedUrl.includes('youtube.com/shorts/')) {
+                const videoId = embedUrl.split('youtube.com/shorts/')[1].split('?')[0];
+                embedUrl = `https://www.youtube.com/embed/${videoId}`;
             } else if (!embedUrl.includes('/embed/')) {
                 // If it's not already an embed URL and doesn't match above patterns, don't set it
                 console.warn('⚠️ Invalid YouTube URL format:', embedUrl);
