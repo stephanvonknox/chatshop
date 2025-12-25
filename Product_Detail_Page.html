@@ -918,7 +918,7 @@
                 <span>Why is Kombu Honey considered more beneficial than regular honey?</span>
                 <i class="fas fa-chevron-down"></i>
             </div>
-            <div class="faq-answer" style="max-height: 200px;">
+            <div class="faq-answer">
                 <p>Kombu honey is made by tiny Apis Florea bees that collect nectar from small wild medicinal plants. This gives it higher pollen, stronger medicinal value, and a more nutrient-rich profile than common farmed honey. Many people prefer it for immunity and skincare support.</p>
             </div>
         </div>
@@ -1353,43 +1353,73 @@ function updateFAQ(faqItems) {
         faqDiv.className = `faq-item dramatic-reveal ${index === 0 ? 'active' : ''} ${index % 2 === 0 ? 'fly-in-left' : 'fly-in-right'}`;
         faqDiv.style.transitionDelay = `${0.2 + (index * 0.2)}s`;
         
-        const maxHeight = index === 0 ? '200px' : '0';
-        
         faqDiv.innerHTML = `
             <div class="faq-question">
                 <span>${item.question || ''}</span>
                 <i class="fas fa-chevron-down"></i>
             </div>
-            <div class="faq-answer" style="max-height: ${maxHeight};">
+            <div class="faq-answer">
                 <p>${item.answer || ''}</p>
             </div>
         `;
         
-        // Add click handler
-        const question = faqDiv.querySelector('.faq-question');
-        question.addEventListener('click', () => {
-            // Close all other FAQ items
-            document.querySelectorAll('.faq-item').forEach(otherItem => {
-                if (otherItem !== faqDiv) {
-                    otherItem.classList.remove('active');
-                    otherItem.querySelector('.faq-answer').style.maxHeight = null;
-                }
-            });
-            
-            // Toggle this item
-            faqDiv.classList.toggle('active');
-            const answer = faqDiv.querySelector('.faq-answer');
-            if (faqDiv.classList.contains('active')) {
-                answer.style.maxHeight = answer.scrollHeight + "px";
-            } else {
-                answer.style.maxHeight = null;
-            }
-        });
-        
         faqSection.appendChild(faqDiv);
     });
+
+    // Ensure accordion behavior remains wired after DOM rebuild
+    initializeFAQAccordion();
     
     console.log(`✅ Updated ${faqItems.length} FAQ items`);
+}
+
+function refreshFAQAccordionHeights(faqContainer) {
+    if (!faqContainer) return;
+    faqContainer.querySelectorAll('.faq-item').forEach(item => {
+        const answer = item.querySelector('.faq-answer');
+        if (!answer) return;
+        if (item.classList.contains('active')) {
+            answer.style.maxHeight = `${answer.scrollHeight}px`;
+        } else {
+            answer.style.maxHeight = '0px';
+        }
+    });
+}
+
+function initializeFAQAccordion() {
+    const faqContainer = document.querySelector('.faq-section .container');
+    if (!faqContainer) return;
+
+    // Bind once (event delegation) so it keeps working after dynamic FAQ updates
+    if (faqContainer.dataset.faqInitialized !== 'true') {
+        faqContainer.dataset.faqInitialized = 'true';
+
+        faqContainer.addEventListener('click', (event) => {
+            const questionEl = event.target.closest('.faq-question');
+            if (!questionEl || !faqContainer.contains(questionEl)) return;
+
+            const item = questionEl.closest('.faq-item');
+            if (!item) return;
+
+            // Close others
+            faqContainer.querySelectorAll('.faq-item').forEach(otherItem => {
+                if (otherItem === item) return;
+                const otherAnswer = otherItem.querySelector('.faq-answer');
+                if (!otherAnswer) return;
+                otherItem.classList.remove('active');
+                otherAnswer.style.maxHeight = '0px';
+            });
+
+            const answer = item.querySelector('.faq-answer');
+            if (!answer) return;
+
+            const willOpen = !item.classList.contains('active');
+            item.classList.toggle('active', willOpen);
+            answer.style.maxHeight = willOpen ? `${answer.scrollHeight}px` : '0px';
+        });
+    }
+
+    // Set initial heights (handles default active item)
+    refreshFAQAccordionHeights(faqContainer);
 }
 
 // ====================================
@@ -1549,30 +1579,8 @@ function initializeUIInteractions() {
         });
     });
 
-    // FAQ Accordion
-    const faqItems = document.querySelectorAll('.faq-item');
-
-    faqItems.forEach(item => {
-        const question = item.querySelector('.faq-question');
-        if (question) {
-            question.addEventListener('click', () => {
-                faqItems.forEach(otherItem => {
-                    if (otherItem !== item) {
-                        otherItem.classList.remove('active');
-                        otherItem.querySelector('.faq-answer').style.maxHeight = null;
-                    }
-                });
-
-                item.classList.toggle('active');
-                const answer = item.querySelector('.faq-answer');
-                if (item.classList.contains('active')) {
-                    answer.style.maxHeight = answer.scrollHeight + "px";
-                } else {
-                    answer.style.maxHeight = null;
-                }
-            });
-        }
-    });
+    // FAQ Accordion (delegated so it works after dynamic updates)
+    initializeFAQAccordion();
     
     // Initialize cart buttons
     initializeCartButtons();
