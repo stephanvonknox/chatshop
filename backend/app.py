@@ -4699,22 +4699,84 @@ def serve_frontend_js():
         return jsonify({'error': 'Frontend JS not found'}), 404
 
 # =============================================================================
-# PHONEPE PAYMENT GATEWAY INTEGRATION
+# PHONEPE PAYMENT GATEWAY INTEGRATION (V2 API with OAuth)
 # =============================================================================
 
-# PhonePe Configuration
+# PhonePe Configuration - V2 API (OAuth-based)
+PHONEPE_CLIENT_ID = os.environ.get('PHONEPE_CLIENT_ID')
+PHONEPE_CLIENT_SECRET = os.environ.get('PHONEPE_CLIENT_SECRET')
+PHONEPE_CLIENT_VERSION = os.environ.get('PHONEPE_CLIENT_VERSION', '1')
+
+# Legacy V1 API Configuration (for backward compatibility)
 PHONEPE_MERCHANT_ID = os.environ.get('PHONEPE_MERCHANT_ID')
 PHONEPE_SALT_KEY = os.environ.get('PHONEPE_SALT_KEY')
 PHONEPE_SALT_INDEX = os.environ.get('PHONEPE_SALT_INDEX', '1')
-# Default to PhonePe Production PG API base URL
-# Older docs referenced "hermes"; production PG uses 
-# https://api.phonepe.com/apis/pg
-PHONEPE_BASE_URL = os.environ.get('PHONEPE_BASE_URL', 'https://api.phonepe.com/apis/pg')
+
+# PhonePe API URLs
+# V2 API (OAuth): https://api.phonepe.com/apis/pg/checkout/v2/pay
+# V1 API (legacy): https://api.phonepe.com/apis/pg/pg/v1/pay
+PHONEPE_ENV = os.environ.get('PHONEPE_ENV', 'production')
+
+if PHONEPE_ENV == 'sandbox':
+    PHONEPE_BASE_URL = 'https://api-preprod.phonepe.com/apis/pg-sandbox'
+    PHONEPE_AUTH_URL = 'https://api-preprod.phonepe.com/apis/pg-sandbox/v1/oauth/token'
+else:
+    PHONEPE_BASE_URL = 'https://api.phonepe.com/apis/pg'
+    PHONEPE_AUTH_URL = 'https://api.phonepe.com/apis/identity-manager/v1/oauth/token'
+
 PHONEPE_WEBHOOK_USER = os.environ.get('PHONEPE_WEBHOOK_USER', 'ecomomadmin')
 PHONEPE_WEBHOOK_PASS = os.environ.get('PHONEPE_WEBHOOK_PASS')
 
+# OAuth token cache
+_phonepe_token_cache = {
+    'access_token': None,
+    'expires_at': 0
+}
+
+def get_phonepe_oauth_token() -> Optional[str]:
+    """
+    Get OAuth access token for PhonePe V2 API.
+    Caches token until expiry.
+    """
+    import time
+    
+    # Check if we have a valid cached token
+    if _phonepe_token_cache['access_token'] and _phonepe_token_cache['expires_at'] > time.time():
+        return _phonepe_token_cache['access_token']
+    
+    if not PHONEPE_CLIENT_ID or not PHONEPE_CLIENT_SECRET:
+        logger.warning("PhonePe OAuth credentials not configured")
+        return None
+    
+    try:
+        response = requests.post(
+            PHONEPE_AUTH_URL,
+            headers={'Content-Type': 'application/x-www-form-urlencoded'},
+            data={
+                'client_id': PHONEPE_CLIENT_ID,
+                'client_version': PHONEPE_CLIENT_VERSION,
+                'client_secret': PHONEPE_CLIENT_SECRET,
+                'grant_type': 'client_credentials'
+            },
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            _phonepe_token_cache['access_token'] = data.get('access_token')
+            # Set expiry with 5-minute buffer
+            _phonepe_token_cache['expires_at'] = data.get('expires_at', time.time() + 3600) - 300
+            logger.info("PhonePe OAuth token obtained successfully")
+            return _phonepe_token_cache['access_token']
+        else:
+            logger.error(f"Failed to get PhonePe OAuth token: {response.status_code} - {response.text}")
+            return None
+    except Exception as e:
+        logger.error(f"Error getting PhonePe OAuth token: {str(e)}")
+        return None
+
 def generate_phonepe_checksum(payload_base64: str, endpoint: str) -> str:
-    """Generate X-VERIFY checksum for PhonePe API calls"""
+    """Generate X-VERIFY checksum for PhonePe V1 API calls"""
     verification_str = payload_base64 + endpoint + PHONEPE_SALT_KEY
     checksum = hashlib.sha256(verification_str.encode('utf-8')).hexdigest()
     return f"{checksum}###{PHONEPE_SALT_INDEX}"
@@ -4837,7 +4899,7 @@ def create_cod_order():
 @app.route('/api/payment/initiate', methods=['POST'])
 def initiate_phonepe_payment():
     """
-    Initiate a PhonePe payment.
+    Initiate a PhonePe payment using V2 API (OAuth) or fallback to V1 API.
     Expects JSON: { amount: number (INR), mobile?: string, user_id?: string, order_id?: string, payment_method?: string }
     Returns: { success: bool, redirectUrl?: string, transactionId?: string, error?: string, use_cod?: bool }
     """
@@ -4856,118 +4918,34 @@ def initiate_phonepe_payment():
         if payment_method == 'COD':
             return handle_cod_order(data, amount, user_id, order_id)
 
-        if not PHONEPE_MERCHANT_ID or not PHONEPE_SALT_KEY:
-            logger.error("PhonePe credentials not configured")
-            return jsonify({
-                'success': False, 
-                'error': 'Online payment temporarily unavailable. Please use Cash on Delivery.',
-                'use_cod': True
-            }), 503
-
-        # Log configuration for debugging
-        logger.info(f"PhonePe Config - Merchant ID: {PHONEPE_MERCHANT_ID}, Base URL: {PHONEPE_BASE_URL}")
-
         # Generate unique transaction ID
         transaction_id = order_id or f"MT{uuid.uuid4().hex[:16].upper()}"
-
+        
         # PhonePe expects amount in paise (1 INR = 100 paise)
         amount_paise = int(float(amount) * 100)
-
+        
         # Determine redirect URL based on environment
         base_url = request.host_url.rstrip('/')
+
+        # Try V2 API first (OAuth-based)
+        oauth_token = get_phonepe_oauth_token()
         
-        payload = {
-            "merchantId": PHONEPE_MERCHANT_ID,
-            "merchantTransactionId": transaction_id,
-            "merchantUserId": str(user_id)[:36],  # Max 36 chars
-            "amount": amount_paise,
-            "redirectUrl": f"{base_url}/api/payment/callback?txnId={transaction_id}",
-            "redirectMode": "POST",
-            "callbackUrl": f"{base_url}/api/payment/webhook",
-            "paymentInstrument": {
-                "type": "PAY_PAGE"
-            }
-        }
-
-        # Add mobile number if provided
-        if mobile and len(mobile) >= 10:
-            payload["mobileNumber"] = mobile[-10:]  # Last 10 digits
-
-        # Encode payload to Base64
-        payload_json = json.dumps(payload)
-        base64_payload = base64.b64encode(payload_json.encode('utf-8')).decode('utf-8')
-
-        # Calculate Checksum
-        endpoint = "/pg/v1/pay"
-        x_verify = generate_phonepe_checksum(base64_payload, endpoint)
-
-        logger.info(f"PhonePe Request - Transaction: {transaction_id}, Amount: {amount_paise} paise, URL: {PHONEPE_BASE_URL}{endpoint}")
-
-        headers = {
-            'Content-Type': 'application/json',
-            'X-VERIFY': x_verify
-        }
-
-        # Call PhonePe API
-        response = requests.post(
-            f"{PHONEPE_BASE_URL}{endpoint}",
-            json={'request': base64_payload},
-            headers=headers,
-            timeout=30
-        )
-
-        resp_data = response.json()
-        logger.info(f"PhonePe initiate response: {resp_data}")
-
-        if resp_data.get('success'):
-            redirect_url = resp_data.get('data', {}).get('instrumentResponse', {}).get('redirectInfo', {}).get('url')
-            if redirect_url:
-                # Store transaction in database for tracking
-                order = Order.query.filter_by(order_number=transaction_id).first()
-                if not order:
-                    # Create a pending order record
-                    order = Order(
-                        order_number=transaction_id,
-                        email=data.get('email', 'pending@payment.local'),
-                        status='payment_pending',
-                        subtotal=float(amount),
-                        total_amount=float(amount),
-                        payment_method='PhonePe',
-                        payment_status='initiated',
-                        payment_reference=transaction_id
-                    )
-                    db.session.add(order)
-                else:
-                    order.payment_status = 'initiated'
-                    order.payment_reference = transaction_id
-                db.session.commit()
-
-                return jsonify({
-                    'success': True,
-                    'redirectUrl': redirect_url,
-                    'transactionId': transaction_id
-                })
-            else:
-                return jsonify({'success': False, 'error': 'No redirect URL in response'}), 500
-        else:
-            error_msg = resp_data.get('message', 'Payment initiation failed')
-            error_code = resp_data.get('code', '')
-            logger.error(f"PhonePe payment initiation failed: {error_msg} (code: {error_code})")
-            
-            # Provide better error message and suggest COD
-            if 'Api Mapping Not Found' in error_msg or 'not found' in error_msg.lower() or 'MERCHANT_NOT_ACTIVE' in error_code:
-                return jsonify({
-                    'success': False, 
-                    'error': 'Online payment is temporarily unavailable while our payment gateway completes activation. Please use Cash on Delivery option.',
-                    'use_cod': True,
-                    'activation_pending': True
-                }), 503
-            else:
-                return jsonify({
-                    'success': False, 
-                    'error': f'Payment gateway error: {error_msg}. Please try Cash on Delivery.',
-                    'use_cod': True
-                }), 503
+        if oauth_token:
+            logger.info("Using PhonePe V2 API with OAuth")
+            return initiate_payment_v2(data, transaction_id, amount_paise, base_url, oauth_token)
+        
+        # Fallback to V1 API (Checksum-based)
+        if PHONEPE_MERCHANT_ID and PHONEPE_SALT_KEY:
+            logger.info("Using PhonePe V1 API with checksum")
+            return initiate_payment_v1(data, transaction_id, amount_paise, base_url, user_id, mobile)
+        
+        # No valid credentials
+        logger.error("PhonePe credentials not configured (neither OAuth nor legacy)")
+        return jsonify({
+            'success': False, 
+            'error': 'Online payment temporarily unavailable. Please use Cash on Delivery.',
+            'use_cod': True
+        }), 503
 
     except requests.exceptions.Timeout:
         logger.error("PhonePe API timeout")
@@ -4979,6 +4957,200 @@ def initiate_phonepe_payment():
         logger.error(f"Payment initiation error: {str(e)}")
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+def initiate_payment_v2(data: dict, transaction_id: str, amount_paise: int, base_url: str, oauth_token: str) -> tuple:
+    """
+    Initiate payment using PhonePe V2 API (OAuth-based Standard Checkout)
+    """
+    try:
+        # V2 API payload format
+        payload = {
+            "merchantOrderId": transaction_id,
+            "amount": amount_paise,
+            "expireAfter": 1200,  # 20 minutes
+            "paymentFlow": {
+                "type": "PG_CHECKOUT",
+                "message": "Payment for Ecomom Honey Order",
+                "merchantUrls": {
+                    "redirectUrl": f"{base_url}/api/payment/callback?txnId={transaction_id}"
+                }
+            }
+        }
+        
+        # Add metadata if available
+        order_details = data.get('order_details', {})
+        if order_details:
+            payload["metaInfo"] = {
+                "udf1": data.get('email', ''),
+                "udf2": data.get('user_id', 'guest'),
+                "udf3": str(order_details.get('subtotal', '')),
+                "udf4": order_details.get('promo_code', '')
+            }
+        
+        endpoint = "/checkout/v2/pay"
+        url = f"{PHONEPE_BASE_URL}{endpoint}"
+        
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'O-Bearer {oauth_token}'
+        }
+        
+        logger.info(f"PhonePe V2 Request - Transaction: {transaction_id}, Amount: {amount_paise} paise, URL: {url}")
+        
+        response = requests.post(url, json=payload, headers=headers, timeout=30)
+        resp_data = response.json()
+        
+        logger.info(f"PhonePe V2 response: {resp_data}")
+        
+        # V2 API returns orderId and redirectUrl directly
+        if response.status_code == 200 and resp_data.get('redirectUrl'):
+            redirect_url = resp_data.get('redirectUrl')
+            phonepe_order_id = resp_data.get('orderId')
+            
+            # Store transaction in database for tracking
+            amount = amount_paise / 100
+            order = Order.query.filter_by(order_number=transaction_id).first()
+            if not order:
+                order = Order(
+                    order_number=transaction_id,
+                    email=data.get('email', 'pending@payment.local'),
+                    status='payment_pending',
+                    subtotal=float(amount),
+                    total_amount=float(amount),
+                    payment_method='PhonePe',
+                    payment_status='initiated',
+                    payment_reference=phonepe_order_id or transaction_id
+                )
+                db.session.add(order)
+            else:
+                order.payment_status = 'initiated'
+                order.payment_reference = phonepe_order_id or transaction_id
+            db.session.commit()
+            
+            return jsonify({
+                'success': True,
+                'redirectUrl': redirect_url,
+                'transactionId': transaction_id,
+                'orderId': phonepe_order_id
+            })
+        else:
+            error_msg = resp_data.get('message', 'Payment initiation failed')
+            error_code = resp_data.get('code', '')
+            logger.error(f"PhonePe V2 payment failed: {error_msg} (code: {error_code})")
+            
+            return jsonify({
+                'success': False, 
+                'error': f'Payment gateway error: {error_msg}. Please try Cash on Delivery.',
+                'use_cod': True
+            }), 503
+            
+    except Exception as e:
+        logger.error(f"PhonePe V2 initiation error: {str(e)}")
+        raise
+
+
+def initiate_payment_v1(data: dict, transaction_id: str, amount_paise: int, base_url: str, user_id: str, mobile: str) -> tuple:
+    """
+    Initiate payment using PhonePe V1 API (Checksum-based)
+    """
+    # Log configuration for debugging
+    logger.info(f"PhonePe V1 Config - Merchant ID: {PHONEPE_MERCHANT_ID}, Base URL: {PHONEPE_BASE_URL}")
+    
+    payload = {
+        "merchantId": PHONEPE_MERCHANT_ID,
+        "merchantTransactionId": transaction_id,
+        "merchantUserId": str(user_id)[:36],  # Max 36 chars
+        "amount": amount_paise,
+        "redirectUrl": f"{base_url}/api/payment/callback?txnId={transaction_id}",
+        "redirectMode": "POST",
+        "callbackUrl": f"{base_url}/api/payment/webhook",
+        "paymentInstrument": {
+            "type": "PAY_PAGE"
+        }
+    }
+
+    # Add mobile number if provided
+    if mobile and len(mobile) >= 10:
+        payload["mobileNumber"] = mobile[-10:]  # Last 10 digits
+
+    # Encode payload to Base64
+    payload_json = json.dumps(payload)
+    base64_payload = base64.b64encode(payload_json.encode('utf-8')).decode('utf-8')
+
+    # Calculate Checksum
+    endpoint = "/pg/v1/pay"
+    x_verify = generate_phonepe_checksum(base64_payload, endpoint)
+
+    logger.info(f"PhonePe V1 Request - Transaction: {transaction_id}, Amount: {amount_paise} paise, URL: {PHONEPE_BASE_URL}{endpoint}")
+
+    headers = {
+        'Content-Type': 'application/json',
+        'X-VERIFY': x_verify
+    }
+
+    # Call PhonePe API
+    response = requests.post(
+        f"{PHONEPE_BASE_URL}{endpoint}",
+        json={'request': base64_payload},
+        headers=headers,
+        timeout=30
+    )
+
+    resp_data = response.json()
+    logger.info(f"PhonePe V1 response: {resp_data}")
+
+    if resp_data.get('success'):
+        redirect_url = resp_data.get('data', {}).get('instrumentResponse', {}).get('redirectInfo', {}).get('url')
+        if redirect_url:
+            # Store transaction in database for tracking
+            amount = amount_paise / 100
+            order = Order.query.filter_by(order_number=transaction_id).first()
+            if not order:
+                # Create a pending order record
+                order = Order(
+                    order_number=transaction_id,
+                    email=data.get('email', 'pending@payment.local'),
+                    status='payment_pending',
+                    subtotal=float(amount),
+                    total_amount=float(amount),
+                    payment_method='PhonePe',
+                    payment_status='initiated',
+                    payment_reference=transaction_id
+                )
+                db.session.add(order)
+            else:
+                order.payment_status = 'initiated'
+                order.payment_reference = transaction_id
+            db.session.commit()
+
+            return jsonify({
+                'success': True,
+                'redirectUrl': redirect_url,
+                'transactionId': transaction_id
+            })
+        else:
+            return jsonify({'success': False, 'error': 'No redirect URL in response'}), 500
+    else:
+        error_msg = resp_data.get('message', 'Payment initiation failed')
+        error_code = resp_data.get('code', '')
+        logger.error(f"PhonePe V1 payment initiation failed: {error_msg} (code: {error_code})")
+        
+        # Provide better error message and suggest COD
+        if 'Api Mapping Not Found' in error_msg or 'not found' in error_msg.lower() or 'MERCHANT_NOT_ACTIVE' in error_code:
+            return jsonify({
+                'success': False, 
+                'error': 'Online payment is temporarily unavailable while our payment gateway completes activation. Please use Cash on Delivery option.',
+                'use_cod': True,
+                'activation_pending': True
+            }), 503
+        else:
+            return jsonify({
+                'success': False, 
+                'error': f'Payment gateway error: {error_msg}. Please try Cash on Delivery.',
+                'use_cod': True
+            }), 503
+
 
 @app.route('/api/payment/callback', methods=['GET', 'POST'])
 def phonepe_callback():
