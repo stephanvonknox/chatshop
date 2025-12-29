@@ -5163,7 +5163,7 @@ def phonepe_callback():
         
         if not transaction_id:
             logger.warning("Payment callback received without transaction ID")
-            return redirect('/honeyCart.html?status=error&message=missing_transaction')
+            return redirect('https://ecomom.in/cart.html?status=error&message=missing_transaction')
 
         # Check payment status from PhonePe
         status_response = check_payment_status_internal(transaction_id)
@@ -5183,14 +5183,14 @@ def phonepe_callback():
                 order.updated_at = datetime.utcnow()
                 db.session.commit()
             
-            return redirect(f'/order-confirmation.html?order={transaction_id}&status=success')
+            return redirect(f'https://ecomom.in/order-confirmation.html?order={transaction_id}&status=success')
         
         elif status_response.get('payment_status') == 'PAYMENT_PENDING':
             # Payment still pending
             if order:
                 order.payment_status = 'pending'
                 db.session.commit()
-            return redirect(f'/honeyCart.html?status=pending&txnId={transaction_id}')
+            return redirect(f'https://ecomom.in/cart.html?status=pending&txnId={transaction_id}')
         
         else:
             # Payment failed or cancelled
@@ -5200,12 +5200,12 @@ def phonepe_callback():
                 db.session.commit()
             
             error_code = status_response.get('code', 'UNKNOWN')
-            return redirect(f'/honeyCart.html?status=failed&error={error_code}')
+            return redirect(f'https://ecomom.in/cart.html?status=failed&error={error_code}')
 
     except Exception as e:
         logger.error(f"Payment callback error: {str(e)}")
         db.session.rollback()
-        return redirect('/honeyCart.html?status=error')
+        return redirect('https://ecomom.in/cart.html?status=error')
 
 @app.route('/api/payment/webhook', methods=['POST'])
 def phonepe_webhook():
@@ -5307,9 +5307,65 @@ def phonepe_webhook():
 def check_payment_status_internal(transaction_id: str) -> dict:
     """
     Internal function to check payment status from PhonePe.
+    Supports both V2 (OAuth) and V1 (Checksum) APIs.
     Returns dict with success, payment_status, code, and other details.
     """
     try:
+        # Try V2 API first (OAuth-based)
+        oauth_token = get_phonepe_oauth_token()
+        
+        if oauth_token:
+            try:
+                # V2 API uses GET with merchant order ID in path
+                endpoint = f"/checkout/v2/order/{transaction_id}/status"
+                url = f"{PHONEPE_BASE_URL}{endpoint}"
+                
+                headers = {
+                    'Content-Type': 'application/json',
+                    'Authorization': f'O-Bearer {oauth_token}'
+                }
+                
+                response = requests.get(url, headers=headers, timeout=30)
+                resp_data = response.json()
+                
+                logger.info(f"PhonePe V2 status check response for {transaction_id}: {resp_data}")
+                
+                # V2 API returns state field
+                state = resp_data.get('state', '').upper()
+                
+                if state == 'COMPLETED':
+                    return {
+                        'success': True,
+                        'code': 'PAYMENT_SUCCESS',
+                        'payment_status': 'PAYMENT_SUCCESS',
+                        'data': resp_data
+                    }
+                elif state == 'PENDING':
+                    return {
+                        'success': False,
+                        'code': 'PAYMENT_PENDING',
+                        'payment_status': 'PAYMENT_PENDING',
+                        'data': resp_data
+                    }
+                elif state == 'FAILED':
+                    return {
+                        'success': False,
+                        'code': 'PAYMENT_FAILED',
+                        'payment_status': 'PAYMENT_FAILED',
+                        'data': resp_data
+                    }
+                else:
+                    return {
+                        'success': False,
+                        'code': state or 'UNKNOWN',
+                        'payment_status': state or 'UNKNOWN',
+                        'message': resp_data.get('message', 'Unknown status'),
+                        'data': resp_data
+                    }
+            except Exception as e:
+                logger.warning(f"V2 API status check failed, trying V1: {str(e)}")
+        
+        # Fallback to V1 API (Checksum-based)
         if not PHONEPE_MERCHANT_ID or not PHONEPE_SALT_KEY:
             return {'success': False, 'error': 'Payment gateway not configured'}
 
@@ -5333,7 +5389,7 @@ def check_payment_status_internal(transaction_id: str) -> dict:
         )
 
         resp_data = response.json()
-        logger.info(f"PhonePe status check response for {transaction_id}: {resp_data}")
+        logger.info(f"PhonePe V1 status check response for {transaction_id}: {resp_data}")
 
         if resp_data.get('success'):
             return {
