@@ -1,4 +1,5 @@
 import unittest
+import uuid
 
 
 class InvoiceAmountsTests(unittest.TestCase):
@@ -9,7 +10,7 @@ class InvoiceAmountsTests(unittest.TestCase):
         cls.client = app.test_client()
 
     def test_cod_order_persists_gst_and_shipping(self):
-        order_id = 'CODTEST_INVOICE_001'
+        order_id = f"CODTEST_INVOICE_{uuid.uuid4().hex[:12].upper()}"
         payload = {
             'amount': 123.45,
             'email': 'test@example.com',

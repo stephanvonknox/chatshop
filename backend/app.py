@@ -5297,12 +5297,12 @@ def initiate_payment_v2(data: dict, transaction_id: str, amount_paise: int, base
                             target_product_id = product_data.get('id')
                             product_name = product_data.get('name', 'Product')
                             product_sku = item.get('variant_sku') or product_data.get('sku', 'N/A')
-                            variant_name = item.get('variant_name')
+                            # variant_name is not stored in OrderItem schema; keep in product_name/sku only
                         else:
                             target_product_id = item.get('product_id') or item.get('id')
                             product_name = item.get('name', 'Product')
                             product_sku = item.get('sku', 'N/A')
-                            variant_name = item.get('variant_name')
+                            # variant_name is not stored in OrderItem schema; keep in product_name/sku only
 
                         product = Product.query.get(target_product_id) if target_product_id else None
                         final_product_id = product.id if product else None
@@ -5316,8 +5316,7 @@ def initiate_payment_v2(data: dict, transaction_id: str, amount_paise: int, base
                             product_name=product_name,
                             quantity=item.get('quantity', 1),
                             price=item.get('price', 0),
-                            product_sku=product_sku,
-                            variant_name=variant_name
+                            product_sku=product_sku
                         )
                         db.session.add(order_item)
             else:
@@ -5443,12 +5442,12 @@ def initiate_payment_v1(data: dict, transaction_id: str, amount_paise: int, base
                             target_product_id = product_data.get('id')
                             product_name = product_data.get('name', 'Product')
                             product_sku = item.get('variant_sku') or product_data.get('sku', 'N/A')
-                            variant_name = item.get('variant_name')
+                            # variant_name is not stored in OrderItem schema; keep in product_name/sku only
                         else:
                             target_product_id = item.get('product_id') or item.get('id')
                             product_name = item.get('name', 'Product')
                             product_sku = item.get('sku', 'N/A')
-                            variant_name = item.get('variant_name')
+                            # variant_name is not stored in OrderItem schema; keep in product_name/sku only
 
                         product = Product.query.get(target_product_id) if target_product_id else None
                         final_product_id = product.id if product else None
@@ -5462,8 +5461,7 @@ def initiate_payment_v1(data: dict, transaction_id: str, amount_paise: int, base
                             product_name=product_name,
                             quantity=item.get('quantity', 1),
                             price=item.get('price', 0),
-                            product_sku=product_sku,
-                            variant_name=variant_name
+                            product_sku=product_sku
                         )
                         db.session.add(order_item)
             else:
