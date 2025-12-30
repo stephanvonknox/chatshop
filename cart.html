@@ -1069,6 +1069,7 @@
 
         // GST amount included in the total: total * (rate / (100 + rate))
         const gstAmount = gstRate > 0 ? (total * gstRate / (100 + gstRate)) : 0;
+        const subtotalExGst = Math.max(0, total - gstAmount);
 
         const summaryHTML = `
           <div class="cart-main-content">
@@ -1149,7 +1150,7 @@
             
             <div class="summary-row">
               <span>Subtotal (${totalItems} items)</span>
-              <span>₹${subtotal.toFixed(2)}</span>
+              <span>₹${subtotalExGst.toFixed(2)}</span>
             </div>
             
             <div class="summary-row">
@@ -1312,6 +1313,7 @@
         
         const total = Math.max(0, subtotal - promoDiscount);
         const gstAmount = gstRate > 0 ? (total * gstRate / (100 + gstRate)) : 0;
+        const subtotalExGst = Math.max(0, total - gstAmount);
 
         if (total <= 0) {
           alert('Invalid cart total.');
@@ -1344,7 +1346,7 @@
               order_details: {
                 items: cartData,
                 shipping: shippingInfo,
-                subtotal: subtotal,
+                subtotal: subtotalExGst,
                 discount: promoDiscount,
                 promo_code: window.appliedPromo?.code || null,
                 gst_rate: gstRate,
