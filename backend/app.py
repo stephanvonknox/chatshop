@@ -5034,12 +5034,22 @@ def handle_cod_order(data: dict, amount: float, user_id: str, order_id: str = No
         transaction_id = order_id or f"COD{uuid.uuid4().hex[:12].upper()}"
         
         # Get order details from request
-        order_details = data.get('order_details', {})
+        order_details = data.get('order_details', {}) or {}
         items = order_details.get('items', [])
         email = data.get('email', 'guest@ecomom.in')
-        
-        # Get shipping info
-        shipping_info = data.get('shipping_info', {})
+
+        # Get shipping info (cart.html sends it under order_details.shipping)
+        shipping_info = data.get('shipping_info') or order_details.get('shipping') or {}
+
+        # Amounts (cart.html sends gst_amount + shipping_fee)
+        try:
+            gst_amount = float(order_details.get('gst_amount', 0) or 0)
+        except Exception:
+            gst_amount = 0.0
+        try:
+            shipping_fee = float(order_details.get('shipping_fee', 0) or 0)
+        except Exception:
+            shipping_fee = 0.0
         
         # Create order with COD payment method
         order = Order(
@@ -5047,7 +5057,9 @@ def handle_cod_order(data: dict, amount: float, user_id: str, order_id: str = No
             email=email,
             status='confirmed',  # COD orders are confirmed immediately
             subtotal=order_details.get('subtotal', float(amount)),
-            total_amount=float(amount),
+            tax_amount=gst_amount,
+            shipping_amount=shipping_fee,
+            total_amount=float(order_details.get('total', float(amount))),
             payment_method='COD',
             payment_status='pending',  # Will be paid on delivery
             payment_reference=transaction_id,
@@ -5247,17 +5259,67 @@ def initiate_payment_v2(data: dict, transaction_id: str, amount_paise: int, base
             amount = amount_paise / 100
             order = Order.query.filter_by(order_number=transaction_id).first()
             if not order:
+                order_details = data.get('order_details', {}) or {}
+                shipping_info = order_details.get('shipping') if isinstance(order_details.get('shipping'), dict) else None
+
+                try:
+                    gst_amount = float(order_details.get('gst_amount', 0) or 0)
+                except Exception:
+                    gst_amount = 0.0
+                try:
+                    shipping_fee = float(order_details.get('shipping_fee', 0) or 0)
+                except Exception:
+                    shipping_fee = 0.0
+
                 order = Order(
                     order_number=transaction_id,
                     email=data.get('email', 'pending@payment.local'),
                     status='payment_pending',
-                    subtotal=float(amount),
-                    total_amount=float(amount),
+                    subtotal=float(order_details.get('subtotal', float(amount))),
+                    tax_amount=gst_amount,
+                    shipping_amount=shipping_fee,
+                    discount_amount=float(order_details.get('discount', 0) or 0),
+                    total_amount=float(order_details.get('total', float(amount))),
                     payment_method='PhonePe',
                     payment_status='initiated',
-                    payment_reference=phonepe_order_id or transaction_id
+                    payment_reference=phonepe_order_id or transaction_id,
+                    shipping_address=shipping_info
                 )
                 db.session.add(order)
+                db.session.flush()
+
+                # Persist order items for invoice/print-bill (best-effort)
+                items = order_details.get('items', [])
+                if isinstance(items, list) and items:
+                    for item in items:
+                        product_data = item.get('product') if isinstance(item, dict) else None
+                        if product_data:
+                            target_product_id = product_data.get('id')
+                            product_name = product_data.get('name', 'Product')
+                            product_sku = item.get('variant_sku') or product_data.get('sku', 'N/A')
+                            variant_name = item.get('variant_name')
+                        else:
+                            target_product_id = item.get('product_id') or item.get('id')
+                            product_name = item.get('name', 'Product')
+                            product_sku = item.get('sku', 'N/A')
+                            variant_name = item.get('variant_name')
+
+                        product = Product.query.get(target_product_id) if target_product_id else None
+                        final_product_id = product.id if product else None
+                        if not final_product_id:
+                            logger.warning(f"Product not found for item (PhonePe pending order): {item}")
+                            continue
+
+                        order_item = OrderItem(
+                            order=order,
+                            product_id=final_product_id,
+                            product_name=product_name,
+                            quantity=item.get('quantity', 1),
+                            price=item.get('price', 0),
+                            product_sku=product_sku,
+                            variant_name=variant_name
+                        )
+                        db.session.add(order_item)
             else:
                 order.payment_status = 'initiated'
                 order.payment_reference = phonepe_order_id or transaction_id
@@ -5343,17 +5405,67 @@ def initiate_payment_v1(data: dict, transaction_id: str, amount_paise: int, base
             order = Order.query.filter_by(order_number=transaction_id).first()
             if not order:
                 # Create a pending order record
+                order_details = data.get('order_details', {}) or {}
+                shipping_info = order_details.get('shipping') if isinstance(order_details.get('shipping'), dict) else None
+
+                try:
+                    gst_amount = float(order_details.get('gst_amount', 0) or 0)
+                except Exception:
+                    gst_amount = 0.0
+                try:
+                    shipping_fee = float(order_details.get('shipping_fee', 0) or 0)
+                except Exception:
+                    shipping_fee = 0.0
+
                 order = Order(
                     order_number=transaction_id,
                     email=data.get('email', 'pending@payment.local'),
                     status='payment_pending',
-                    subtotal=float(amount),
-                    total_amount=float(amount),
+                    subtotal=float(order_details.get('subtotal', float(amount))),
+                    tax_amount=gst_amount,
+                    shipping_amount=shipping_fee,
+                    discount_amount=float(order_details.get('discount', 0) or 0),
+                    total_amount=float(order_details.get('total', float(amount))),
                     payment_method='PhonePe',
                     payment_status='initiated',
-                    payment_reference=transaction_id
+                    payment_reference=transaction_id,
+                    shipping_address=shipping_info
                 )
                 db.session.add(order)
+                db.session.flush()
+
+                # Persist order items for invoice/print-bill (best-effort)
+                items = order_details.get('items', [])
+                if isinstance(items, list) and items:
+                    for item in items:
+                        product_data = item.get('product') if isinstance(item, dict) else None
+                        if product_data:
+                            target_product_id = product_data.get('id')
+                            product_name = product_data.get('name', 'Product')
+                            product_sku = item.get('variant_sku') or product_data.get('sku', 'N/A')
+                            variant_name = item.get('variant_name')
+                        else:
+                            target_product_id = item.get('product_id') or item.get('id')
+                            product_name = item.get('name', 'Product')
+                            product_sku = item.get('sku', 'N/A')
+                            variant_name = item.get('variant_name')
+
+                        product = Product.query.get(target_product_id) if target_product_id else None
+                        final_product_id = product.id if product else None
+                        if not final_product_id:
+                            logger.warning(f"Product not found for item (PhonePe pending order): {item}")
+                            continue
+
+                        order_item = OrderItem(
+                            order=order,
+                            product_id=final_product_id,
+                            product_name=product_name,
+                            quantity=item.get('quantity', 1),
+                            price=item.get('price', 0),
+                            product_sku=product_sku,
+                            variant_name=variant_name
+                        )
+                        db.session.add(order_item)
             else:
                 order.payment_status = 'initiated'
                 order.payment_reference = transaction_id

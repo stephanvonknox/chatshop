@@ -365,31 +365,31 @@
                         <span>Amount</span>
                     </div>
                     <div class="tax-row">
-                        <span>Tax</span>
-                        <span id="tax-amount">0.00</span>
+                        <span>GST</span>
+                        <span id="tax-amount">₹0.00</span>
                     </div>
                 </div>
 
                 <div class="final-totals">
                     <div class="total-row">
                         <span><strong>Sub Total</strong></span>
-                        <span id="subtotal">0.00</span>
+                        <span id="subtotal">₹0.00</span>
                     </div>
                     <div class="total-row">
-                        <span><strong>Tax</strong></span>
-                        <span id="total-tax">0.00</span>
+                        <span><strong>GST</strong></span>
+                        <span id="total-tax">₹0.00</span>
                     </div>
                     <div class="total-row">
                         <span><strong>Shipping</strong></span>
-                        <span id="shipping-amount">0.00</span>
+                        <span id="shipping-amount">₹0.00</span>
                     </div>
                     <div class="total-row">
                         <span><strong>Discount</strong></span>
-                        <span id="discount-amount">0.00</span>
+                        <span id="discount-amount">₹0.00</span>
                     </div>
                     <div class="total-row final">
                         <span>Total</span>
-                        <span id="total-amount">0.00</span>
+                        <span id="total-amount">₹0.00</span>
                     </div>
                 </div>
             </section>
@@ -477,12 +477,18 @@
             });
 
             // Totals
-            document.getElementById('subtotal').textContent = order.subtotal.toFixed(2);
-            document.getElementById('tax-amount').textContent = order.tax_amount.toFixed(2);
-            document.getElementById('total-tax').textContent = order.tax_amount.toFixed(2);
-            document.getElementById('shipping-amount').textContent = order.shipping_amount.toFixed(2);
-            document.getElementById('discount-amount').textContent = order.discount_amount.toFixed(2);
-            document.getElementById('total-amount').textContent = order.total_amount.toFixed(2);
+            const subtotal = Number(order.subtotal) || 0;
+            const gst = Number(order.tax_amount) || 0;
+            const shipping = Number(order.shipping_amount) || 0;
+            const discount = Number(order.discount_amount) || 0;
+            const total = Number(order.total_amount) || 0;
+
+            document.getElementById('subtotal').textContent = `₹${subtotal.toFixed(2)}`;
+            document.getElementById('tax-amount').textContent = `₹${gst.toFixed(2)}`;
+            document.getElementById('total-tax').textContent = `₹${gst.toFixed(2)}`;
+            document.getElementById('shipping-amount').textContent = `₹${shipping.toFixed(2)}`;
+            document.getElementById('discount-amount').textContent = `₹${discount.toFixed(2)}`;
+            document.getElementById('total-amount').textContent = `₹${total.toFixed(2)}`;
 
             // Payment Info
             document.getElementById('payment-method').textContent = order.payment_method || 'N/A';

@@ -1,0 +1,52 @@
+import unittest
+
+
+class InvoiceAmountsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from backend.app import app
+        cls.app = app
+        cls.client = app.test_client()
+
+    def test_cod_order_persists_gst_and_shipping(self):
+        order_id = 'CODTEST_INVOICE_001'
+        payload = {
+            'amount': 123.45,
+            'email': 'test@example.com',
+            'user_id': 'guest_test',
+            'order_id': order_id,
+            'payment_method': 'COD',
+            'order_details': {
+                'subtotal': 100.00,
+                'discount': 0.00,
+                'gst_rate': 5,
+                'gst_amount': 4.76,
+                'shipping_fee': 18.00,
+                'total': 118.00,
+                'shipping': {
+                    'name': 'Test User',
+                    'address': 'Street 1',
+                    'city': 'Chennai',
+                    'state': 'Tamil Nadu',
+                    'zip': '600001',
+                    'phone': '9999999999'
+                },
+                'items': []
+            }
+        }
+
+        resp = self.client.post('/api/payment/initiate', json=payload)
+        self.assertIn(resp.status_code, (200, 201))
+
+        resp2 = self.client.get(f'/api/orders/{order_id}')
+        self.assertEqual(resp2.status_code, 200)
+        data = resp2.get_json()
+        order = data.get('order') or {}
+
+        self.assertAlmostEqual(float(order.get('tax_amount') or 0), 4.76, places=2)
+        self.assertAlmostEqual(float(order.get('shipping_amount') or 0), 18.00, places=2)
+        self.assertEqual((order.get('shipping_address') or {}).get('state'), 'Tamil Nadu')
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
