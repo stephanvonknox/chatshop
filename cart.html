@@ -946,11 +946,92 @@
         }
       }
 
+      function parseWeightGramsFromText(text) {
+        const t = (text || '').toString().trim();
+        if (!t) return 0;
+
+        // Prefer kg matches first
+        let m = t.match(/(\d+(?:\.\d+)?)\s*(kg|kgs|kilogram|kilograms)\b/i);
+        if (m) {
+          const num = parseFloat(m[1]);
+          if (Number.isFinite(num) && num > 0) return Math.round(num * 1000);
+        }
+
+        m = t.match(/(\d+(?:\.\d+)?)\s*(g|gm|gms|gram|grams)\b/i);
+        if (m) {
+          const num = parseFloat(m[1]);
+          if (Number.isFinite(num) && num > 0) return Math.round(num);
+        }
+
+        return 0;
+      }
+
+      function getItemWeightGrams(item) {
+        const product = (item && item.product) ? item.product : {};
+
+        // PRIORITY 1: stored variant_name (most reliable)
+        const fromVariantName = parseWeightGramsFromText(item && item.variant_name);
+        if (fromVariantName > 0) return fromVariantName;
+
+        // PRIORITY 2: match variant by item price
+        const itemPrice = Number(item && item.price);
+        if (Number.isFinite(itemPrice) && Array.isArray(product.variants) && product.variants.length > 0) {
+          const matched = product.variants.find((v) => {
+            const vp = Number(v && v.price);
+            return Number.isFinite(vp) && Math.abs(vp - itemPrice) < 0.01;
+          });
+          if (matched && matched.weight) {
+            const w = Number(matched.weight);
+            if (Number.isFinite(w) && w > 0) return w;
+            const parsed = parseWeightGramsFromText(matched.weight);
+            if (parsed > 0) return parsed;
+          }
+        }
+
+        // PRIORITY 3: default_variant weight
+        if (product && product.default_variant && product.default_variant.weight) {
+          const w = Number(product.default_variant.weight);
+          if (Number.isFinite(w) && w > 0) return w;
+          const parsed = parseWeightGramsFromText(product.default_variant.weight);
+          if (parsed > 0) return parsed;
+        }
+
+        // PRIORITY 4: product weight
+        const direct = Number(product.weight);
+        if (Number.isFinite(direct) && direct > 0) return direct;
+
+        // Fallbacks: variant_sku / sku / name text
+        const candidates = [
+          item && item.variant_sku,
+          product && product.variant,
+          product && product.sku,
+          product && product.name,
+          product && product.short_description
+        ];
+
+        for (const c of candidates) {
+          const g = parseWeightGramsFromText(c);
+          if (g > 0) return g;
+        }
+
+        return 0;
+      }
+
+      function formatWeight(grams) {
+        const g = Number(grams);
+        if (!Number.isFinite(g) || g <= 0) return '—';
+        if (g >= 1000) {
+          const kg = g / 1000;
+          return `${kg % 1 === 0 ? kg.toFixed(0) : kg.toFixed(2)} kg`;
+        }
+        return `${Math.round(g)} g`;
+      }
+
       function computeTotalWeightGrams(cart) {
         if (!cart || !Array.isArray(cart.items)) return 0;
         return cart.items.reduce((sum, item) => {
           const qty = Number(item.quantity) || 0;
-          const w = item && item.product ? Number(item.product.weight) : 0;
+          const w = getItemWeightGrams(item);
           const weight = Number.isFinite(w) && w > 0 ? w : 0;
           return sum + (weight * qty);
         }, 0);
@@ -960,20 +1041,36 @@
         const state = (selectedState || '').trim();
         if (!state) return 0;
         if (!settings || !Array.isArray(settings.regions) || settings.regions.length === 0) return 0;
-        if (!settings.regions.includes(state)) return 0;
+
+        // Case-insensitive match to tolerate any casing differences
+        const stateLower = state.toLowerCase();
+        const allowed = settings.regions.some((r) => (r || '').toString().trim().toLowerCase() === stateLower);
+        if (!allowed) return 0;
 
         const totalWeight = computeTotalWeightGrams(cart);
         if (!Number.isFinite(totalWeight) || totalWeight <= 0) return 0;
 
-        const keys = Object.keys(settings.costs || {}).map((k) => parseInt(k, 10)).filter((n) => Number.isFinite(n));
+        const keys = Object.keys(settings.costs || {})
+          .map((k) => parseInt(String(k).trim(), 10))
+          .filter((n) => Number.isFinite(n));
         if (keys.length === 0) return 0;
-        const maxKey = Math.max(...keys);
+        const sorted = keys.sort((a, b) => a - b);
+        const minKey = sorted[0];
+        const maxKey = sorted[sorted.length - 1];
 
         let slab = Math.ceil(totalWeight / 250) * 250;
         if (!Number.isFinite(slab) || slab <= 0) slab = 250;
+        if (slab < minKey) slab = minKey;
         if (slab > maxKey) slab = maxKey;
 
-        const fee = parseFloat((settings.costs || {})[String(slab)]);
+        // If exact slab missing, pick the next available >= slab, else max.
+        let chosen = slab;
+        if (!Object.prototype.hasOwnProperty.call((settings.costs || {}), String(chosen))) {
+          const next = sorted.find((k) => k >= slab);
+          chosen = Number.isFinite(next) ? next : maxKey;
+        }
+
+        const fee = parseFloat((settings.costs || {})[String(chosen)]);
         return Number.isFinite(fee) && fee >= 0 ? fee : 0;
       }
 
@@ -1126,16 +1223,10 @@
 
         const stateOptionsHTML = [
           '<option value="">Select State / UT</option>',
-          ...(() => {
-            const enabled = (shippingSettings && Array.isArray(shippingSettings.regions) && shippingSettings.regions.length)
-              ? shippingSettings.regions
-              : INDIA_STATES_UTS;
-            const saved = (savedShip.state || '').trim();
-            return enabled.map((name) => {
-              const selected = saved === name ? 'selected' : '';
-              return `<option value="${name}" ${selected}>${name}</option>`;
-            });
-          })()
+          ...INDIA_STATES_UTS.map(name => {
+            const selected = (savedShip.state || '').trim() === name ? 'selected' : '';
+            return `<option value="${name}" ${selected}>${name}</option>`;
+          })
         ].join('');
 
         // Render items section
@@ -1143,6 +1234,10 @@
           // Match drawer's data structure: item.product.*
           const product = item.product || {};
           const itemTotal = item.price * item.quantity;
+          const unitWeightG = getItemWeightGrams(item);
+          const totalWeightG = (Number.isFinite(unitWeightG) && unitWeightG > 0)
+            ? (unitWeightG * (Number(item.quantity) || 0))
+            : 0;
           // Use inline SVG honey jar as fallback instead of missing image
           const placeholderSVG = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2ZlZjllNyIvPjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1zaXplPSI0OCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+8J+NrzwvdGV4dD48L3N2Zz4=';
           const imageUrl = product.image_url || placeholderSVG;
@@ -1157,6 +1252,7 @@
                 <h3 class="item-name">${productName}</h3>
                 ${product.variant ? `<p class="item-variant">${product.variant}</p>` : ''}
                 <p class="item-price">₹${item.price.toFixed(2)} each</p>
+                <p class="item-variant">Weight: ${formatWeight(unitWeightG)} each · ${formatWeight(totalWeightG)} total</p>
               </div>
               <div class="item-actions">
                 <div class="quantity-controls">
@@ -1176,6 +1272,7 @@
 
         // Render summary
         const subtotal = cart.subtotal || cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        const cartWeightG = computeTotalWeightGrams(cart);
 
         // Calculate discount (GST-inclusive)
         let discount = 0;
@@ -1276,12 +1373,17 @@
               <span>Subtotal (${totalItems} items)</span>
               <span>₹${subtotalExGst.toFixed(2)}</span>
             </div>
+
+            <div class="summary-row">
+              <span>Total Weight</span>
+              <span>${formatWeight(cartWeightG)}</span>
+            </div>
             
             <div class="summary-row">
               <span>Shipping</span>
               ${shippingFee > 0
                 ? `<span>₹${shippingFee.toFixed(2)}</span>`
-                : `<span style="color: var(--success); font-weight: 600;">FREE 🎉</span>`
+                : `<span>₹0.00</span>`
               }
             </div>
             
@@ -1335,7 +1437,7 @@
         // Re-render totals when state changes (so shipping fee updates)
         const shipStateEl = document.getElementById('shipState');
         if (shipStateEl) {
-          shipStateEl.addEventListener('change', () => {
+          shipStateEl.addEventListener('change', async () => {
             try {
               const stored = JSON.parse(localStorage.getItem('shipping_info') || '{}');
               stored.state = shipStateEl.value;
@@ -1343,6 +1445,8 @@
             } catch (e) {
               // ignore
             }
+            // Refresh latest shipping settings before recalculating fees
+            shippingSettings = await loadShippingSettings();
             renderCart(cart);
           });
         }
@@ -1454,6 +1558,8 @@
         }
 
         const productTotal = Math.max(0, subtotal - promoDiscount);
+        // Always refresh shipping settings at checkout time
+        shippingSettings = await loadShippingSettings();
         const shippingFee = computeShippingFee(cart, shipState, shippingSettings);
         const total = productTotal + shippingFee;
         const gstAmount = gstRate > 0 ? (productTotal * gstRate / (100 + gstRate)) : 0;
