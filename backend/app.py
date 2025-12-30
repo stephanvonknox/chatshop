@@ -624,6 +624,33 @@ class PromoCode(db.Model):
             'valid_until': self.valid_until.isoformat() if self.valid_until else None
         }
 
+class SiteSetting(db.Model):
+    """Simple key/value site-wide settings (e.g., GST rate)."""
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(100), unique=True, nullable=False, index=True)
+    value = db.Column(db.String(500), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            'key': self.key,
+            'value': self.value,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+        }
+
+
+def ensure_site_settings_table() -> None:
+    """Create the SiteSetting table if missing (gunicorn imports app without running __main__)."""
+    try:
+        with app.app_context():
+            SiteSetting.__table__.create(db.engine, checkfirst=True)
+    except Exception as e:
+        logger.warning(f"Could not ensure SiteSetting table exists: {str(e)}")
+
+
+ensure_site_settings_table()
+
 class CarouselImage(db.Model):
     """Carousel image model for homepage carousel"""
     id = db.Column(db.Integer, primary_key=True)
@@ -691,6 +718,24 @@ def calculate_tax(subtotal: float, state: str = 'CA') -> float:
     
     rate = tax_rates.get(state, 0.08)  # Default 8%
     return subtotal * rate
+
+
+def get_site_setting(key: str, default: Optional[str] = None) -> Optional[str]:
+    setting = SiteSetting.query.filter_by(key=key).first()
+    if not setting:
+        return default
+    return setting.value if setting.value is not None else default
+
+
+def set_site_setting(key: str, value: str) -> SiteSetting:
+    setting = SiteSetting.query.filter_by(key=key).first()
+    if not setting:
+        setting = SiteSetting(key=key, value=value)
+        db.session.add(setting)
+    else:
+        setting.value = value
+    db.session.commit()
+    return setting
 
 # =============================================================================
 # ROOT ROUTE
@@ -3981,6 +4026,57 @@ def get_promo_codes():
     except Exception as e:
         logger.error(f"Get promo codes error: {str(e)}")
         return jsonify({'error': 'Failed to fetch promo codes'}), 500
+
+
+# =============================================================================
+# GST (Site-wide setting)
+# =============================================================================
+
+@app.route('/api/gst', methods=['GET'])
+def get_gst_rate_api():
+    """Get the current GST rate (percentage)."""
+    try:
+        raw = get_site_setting('gst_rate', '0')
+        try:
+            rate = float(raw) if raw is not None else 0.0
+        except Exception:
+            rate = 0.0
+
+        # Clamp to sane range
+        if rate < 0:
+            rate = 0.0
+        if rate > 100:
+            rate = 100.0
+
+        return jsonify({'gst_rate': rate})
+    except Exception as e:
+        logger.error(f"Get GST rate error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch GST rate'}), 500
+
+
+@app.route('/api/admin/gst', methods=['PUT'])
+def update_gst_rate_api():
+    """Update the GST rate (percentage)."""
+    try:
+        # Keep consistent with other admin endpoints (auth currently disabled in this backend).
+        data = request.get_json() or {}
+        if 'gst_rate' not in data:
+            return jsonify({'error': 'gst_rate is required'}), 400
+
+        try:
+            rate = float(data.get('gst_rate'))
+        except Exception:
+            return jsonify({'error': 'gst_rate must be a number'}), 400
+
+        if rate < 0 or rate > 100:
+            return jsonify({'error': 'gst_rate must be between 0 and 100'}), 400
+
+        set_site_setting('gst_rate', str(rate))
+        return jsonify({'success': True, 'gst_rate': rate})
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Update GST rate error: {str(e)}")
+        return jsonify({'error': 'Failed to update GST rate'}), 500
 
 @app.route('/api/admin/products', methods=['POST'])
 def create_admin_product():

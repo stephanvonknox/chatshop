@@ -911,12 +911,32 @@
       // Get cart data
       let cart = null;
 
+      // GST rate (percentage) loaded from backend
+      let gstRate = 0;
+
+      async function loadGstRate() {
+        try {
+          const response = await fetch('/api/gst', { credentials: 'include' });
+          if (!response.ok) return 0;
+          const data = await response.json();
+          const rate = typeof data.gst_rate === 'number' ? data.gst_rate : parseFloat(data.gst_rate);
+          if (!Number.isFinite(rate) || rate < 0) return 0;
+          return Math.min(100, rate);
+        } catch (e) {
+          console.warn('[Cart] Failed to load GST rate', e);
+          return 0;
+        }
+      }
+
       try {
         cart = await window.CartAPI.getCart();
         console.log('[Cart] Cart loaded:', cart);
       } catch (error) {
         console.error('[Cart] Error loading cart:', error);
       }
+
+      // Load GST rate once on page load
+      gstRate = await loadGstRate();
 
       // Listen for cart updates (100% sync with drawer!)
       window.addEventListener('cart:updated', (event) => {
@@ -1039,12 +1059,15 @@
         
         // Calculate discount and total
         let discount = 0;
-        let total = subtotal + shipping;
+        let preTaxTotal = subtotal + shipping;
         
         if (window.appliedPromo) {
           discount = window.appliedPromo.discount_amount || 0;
-          total = Math.max(0, total - discount);
+          preTaxTotal = Math.max(0, preTaxTotal - discount);
         }
+
+        const gstAmount = gstRate > 0 ? (preTaxTotal * gstRate / 100) : 0;
+        const total = preTaxTotal + gstAmount;
 
         const summaryHTML = `
           <div class="cart-main-content">
@@ -1137,6 +1160,13 @@
             <div class="summary-row discount-row">
               <span>Discount (${window.appliedPromo.code})</span>
               <span>- ₹${discount.toFixed(2)}</span>
+            </div>
+            ` : ''}
+
+            ${gstRate > 0 ? `
+            <div class="summary-row">
+              <span>GST (${gstRate}%)</span>
+              <span>₹${gstAmount.toFixed(2)}</span>
             </div>
             ` : ''}
             
@@ -1279,7 +1309,9 @@
           promoDiscount = window.appliedPromo.discount_amount;
         }
         
-        const total = Math.max(0, subtotal - promoDiscount);
+        const preTaxTotal = Math.max(0, subtotal - promoDiscount);
+        const gstAmount = gstRate > 0 ? (preTaxTotal * gstRate / 100) : 0;
+        const total = preTaxTotal + gstAmount;
 
         if (total <= 0) {
           alert('Invalid cart total.');
@@ -1315,6 +1347,8 @@
                 subtotal: subtotal,
                 discount: promoDiscount,
                 promo_code: window.appliedPromo?.code || null,
+                gst_rate: gstRate,
+                gst_amount: gstAmount,
                 total: total
               }
             })
