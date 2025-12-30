@@ -42,16 +42,19 @@ class GstApiTests(unittest.TestCase):
 
 
 class GstMathTests(unittest.TestCase):
-    def calc_total(self, subtotal, discount, gst_rate):
-        pre_tax = max(0.0, float(subtotal) - float(discount))
-        gst_amount = pre_tax * (float(gst_rate) / 100.0) if gst_rate > 0 else 0.0
-        return pre_tax, gst_amount, pre_tax + gst_amount
+    def calc_total(self, subtotal_inclusive, discount_inclusive, gst_rate):
+        """All prices are GST-inclusive; compute GST portion included in total."""
+        total = max(0.0, float(subtotal_inclusive) - float(discount_inclusive))
+        rate = float(gst_rate)
+        gst_amount = (total * rate / (100.0 + rate)) if rate > 0 else 0.0
+        pre_tax = total - gst_amount
+        return pre_tax, gst_amount, total
 
     def test_math(self):
         pre_tax, gst, total = self.calc_total(100, 10, 5)
-        self.assertAlmostEqual(pre_tax, 90.0)
-        self.assertAlmostEqual(gst, 4.5)
-        self.assertAlmostEqual(total, 94.5)
+        self.assertAlmostEqual(total, 90.0)
+        self.assertAlmostEqual(gst, 90.0 * 5.0 / 105.0)
+        self.assertAlmostEqual(pre_tax + gst, total)
 
         pre_tax, gst, total = self.calc_total(100, 200, 18)
         self.assertAlmostEqual(pre_tax, 0.0)

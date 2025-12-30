@@ -911,7 +911,8 @@
       // Get cart data
       let cart = null;
 
-      // GST rate (percentage) loaded from backend
+      // GST rate (percentage) loaded from backend.
+      // NOTE: Product prices are GST-inclusive; we only *display* the GST component.
       let gstRate = 0;
 
       async function loadGstRate() {
@@ -1057,17 +1058,17 @@
         const subtotal = cart.subtotal || cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
         const shipping = 0; // Free shipping
         
-        // Calculate discount and total
+        // Calculate discount and total (GST-inclusive)
         let discount = 0;
-        let preTaxTotal = subtotal + shipping;
+        let total = subtotal + shipping;
         
         if (window.appliedPromo) {
           discount = window.appliedPromo.discount_amount || 0;
-          preTaxTotal = Math.max(0, preTaxTotal - discount);
+          total = Math.max(0, total - discount);
         }
 
-        const gstAmount = gstRate > 0 ? (preTaxTotal * gstRate / 100) : 0;
-        const total = preTaxTotal + gstAmount;
+        // GST amount included in the total: total * (rate / (100 + rate))
+        const gstAmount = gstRate > 0 ? (total * gstRate / (100 + gstRate)) : 0;
 
         const summaryHTML = `
           <div class="cart-main-content">
@@ -1309,9 +1310,8 @@
           promoDiscount = window.appliedPromo.discount_amount;
         }
         
-        const preTaxTotal = Math.max(0, subtotal - promoDiscount);
-        const gstAmount = gstRate > 0 ? (preTaxTotal * gstRate / 100) : 0;
-        const total = preTaxTotal + gstAmount;
+        const total = Math.max(0, subtotal - promoDiscount);
+        const gstAmount = gstRate > 0 ? (total * gstRate / (100 + gstRate)) : 0;
 
         if (total <= 0) {
           alert('Invalid cart total.');
