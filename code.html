@@ -534,7 +534,7 @@
       loadPromoCodes();
       setupEventListeners();
       loadGstRate();
-      initShippingModal();
+      loadShippingSettingsFromBackend().finally(() => initShippingModal());
     });
 
     async function loadGstRate() {
@@ -611,10 +611,14 @@
     }
 
     // ===============================
-    // SHIPPING SETTINGS (local)
+    // SHIPPING SETTINGS
+    // - Backend persisted (site-wide) via /api/shipping-settings
+    // - localStorage used as fallback cache
     // ===============================
     const SHIPPING_STORAGE_KEY = 'shipping_regions_v1';
     const SHIPPING_COSTS_STORAGE_KEY = 'shipping_costs_v1';
+
+    let shippingSettingsCache = { regions: [], costs: {} };
 
     const INDIA_STATES = [
       'Andhra Pradesh',
@@ -698,13 +702,48 @@
       }
     }
 
+    async function loadShippingSettingsFromBackend() {
+      try {
+        const resp = await fetch('/api/shipping-settings', { credentials: 'include' });
+        if (!resp.ok) {
+          shippingSettingsCache = {
+            regions: getStoredShippingRegions(),
+            costs: getStoredShippingCosts()
+          };
+          return shippingSettingsCache;
+        }
+        const data = await resp.json();
+        const regions = Array.isArray(data.regions) ? data.regions.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()) : [];
+        const costs = (data.costs && typeof data.costs === 'object') ? data.costs : {};
+
+        shippingSettingsCache = { regions, costs };
+
+        // Cache locally for resilience
+        setStoredShippingRegions(regions);
+        setStoredShippingCosts(costs);
+
+        return shippingSettingsCache;
+      } catch (e) {
+        console.warn('Failed to load shipping settings from backend', e);
+        shippingSettingsCache = {
+          regions: getStoredShippingRegions(),
+          costs: getStoredShippingCosts()
+        };
+        return shippingSettingsCache;
+      }
+    }
+
     function initShippingModal() {
       const statesContainer = document.getElementById('shippingStatesList');
       const utsContainer = document.getElementById('shippingUtsList');
       const costsTbody = document.getElementById('shippingCostTableBody');
       if (!statesContainer || !utsContainer || !costsTbody) return;
 
-      const stored = new Set(getStoredShippingRegions());
+      const effectiveRegions = (shippingSettingsCache.regions && shippingSettingsCache.regions.length)
+        ? shippingSettingsCache.regions
+        : getStoredShippingRegions();
+
+      const stored = new Set(effectiveRegions);
 
       statesContainer.innerHTML = INDIA_STATES.map((name) => {
         const id = `ship_${name.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}`;
@@ -728,7 +767,9 @@
         `;
       }).join('');
 
-      const storedCosts = getStoredShippingCosts();
+      const storedCosts = (shippingSettingsCache.costs && typeof shippingSettingsCache.costs === 'object')
+        ? shippingSettingsCache.costs
+        : getStoredShippingCosts();
       costsTbody.innerHTML = SHIPPING_WEIGHT_STEPS_G.map((g) => {
         const key = String(g);
         const val = storedCosts[key];
@@ -744,7 +785,8 @@
       }).join('');
     }
 
-    function openShippingModal() {
+    async function openShippingModal() {
+      await loadShippingSettingsFromBackend();
       initShippingModal();
       document.getElementById('shippingModal').classList.add('active');
     }
@@ -753,13 +795,11 @@
       document.getElementById('shippingModal').classList.remove('active');
     }
 
-    function saveShippingRegions() {
+    async function saveShippingRegions() {
       const modal = document.getElementById('shippingModal');
       const checked = Array.from(modal.querySelectorAll('input[type="checkbox"][data-region]:checked'))
         .map((el) => el.getAttribute('data-region'))
         .filter(Boolean);
-
-      setStoredShippingRegions(checked);
 
       const costs = {};
       Array.from(modal.querySelectorAll('input[data-weight-g]')).forEach((el) => {
@@ -774,10 +814,36 @@
           costs[String(g)] = num;
         }
       });
+
+      // Always cache locally
+      setStoredShippingRegions(checked);
       setStoredShippingCosts(costs);
 
-      showNotification('Shipping settings saved!', 'success');
-      closeShippingModal();
+      // Persist site-wide
+      try {
+        const resp = await fetch('/api/admin/shipping-settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ regions: checked, costs })
+        });
+
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok) {
+          shippingSettingsCache = {
+            regions: Array.isArray(data.regions) ? data.regions : checked,
+            costs: (data.costs && typeof data.costs === 'object') ? data.costs : costs
+          };
+          showNotification('Shipping settings saved!', 'success');
+          closeShippingModal();
+          return;
+        }
+
+        showNotification(data.error || 'Failed to save shipping settings', 'error');
+      } catch (e) {
+        console.error('Failed to save shipping settings', e);
+        showNotification('Failed to save shipping settings', 'error');
+      }
     }
 
     function updateDiscountTypeDisplay() {

@@ -4078,6 +4078,145 @@ def update_gst_rate_api():
         logger.error(f"Update GST rate error: {str(e)}")
         return jsonify({'error': 'Failed to update GST rate'}), 500
 
+
+# =============================================================================
+# Shipping settings (Site-wide setting)
+# =============================================================================
+
+SHIPPING_REGIONS_SETTING_KEY = 'shipping_regions'
+SHIPPING_COSTS_SETTING_KEY = 'shipping_costs'
+
+
+def _parse_shipping_regions(raw: Optional[str]) -> List[str]:
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+    except Exception:
+        return []
+    if not isinstance(parsed, list):
+        return []
+
+    regions: List[str] = []
+    seen = set()
+    for item in parsed:
+        if not isinstance(item, str):
+            continue
+        name = item.strip()
+        if not name:
+            continue
+        if name in seen:
+            continue
+        seen.add(name)
+        regions.append(name)
+    return regions
+
+
+def _parse_shipping_costs(raw: Optional[str]) -> Dict[str, float]:
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except Exception:
+        return {}
+    if not isinstance(parsed, dict):
+        return {}
+
+    cleaned: Dict[str, float] = {}
+    for k, v in parsed.items():
+        try:
+            grams = int(k)
+        except Exception:
+            continue
+        try:
+            cost = float(v)
+        except Exception:
+            continue
+        if grams <= 0:
+            continue
+        if grams % 250 != 0:
+            continue
+        if grams > 5000:
+            continue
+        if cost < 0:
+            continue
+        cleaned[str(grams)] = cost
+    return cleaned
+
+
+@app.route('/api/shipping-settings', methods=['GET'])
+def get_shipping_settings_api():
+    """Get shipping settings: enabled regions and weight slab costs."""
+    try:
+        regions_raw = get_site_setting(SHIPPING_REGIONS_SETTING_KEY, '[]')
+        costs_raw = get_site_setting(SHIPPING_COSTS_SETTING_KEY, '{}')
+
+        regions = _parse_shipping_regions(regions_raw)
+        costs = _parse_shipping_costs(costs_raw)
+
+        return jsonify({
+            'regions': regions,
+            'costs': costs
+        })
+    except Exception as e:
+        logger.error(f"Get shipping settings error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch shipping settings'}), 500
+
+
+@app.route('/api/admin/shipping-settings', methods=['PUT'])
+def update_shipping_settings_api():
+    """Update shipping settings: enabled regions and weight slab costs."""
+    try:
+        # Keep consistent with other admin endpoints (auth currently disabled in this backend).
+        data = request.get_json() or {}
+
+        regions_in = data.get('regions', [])
+        costs_in = data.get('costs', {})
+
+        if not isinstance(regions_in, list):
+            return jsonify({'error': 'regions must be a list of strings'}), 400
+        if not isinstance(costs_in, dict):
+            return jsonify({'error': 'costs must be an object mapping grams to cost'}), 400
+
+        # Validate and normalize regions
+        regions: List[str] = []
+        seen = set()
+        for item in regions_in:
+            if not isinstance(item, str):
+                continue
+            name = item.strip()
+            if not name or name in seen:
+                continue
+            seen.add(name)
+            regions.append(name)
+
+        # Validate and normalize costs
+        costs: Dict[str, float] = {}
+        for k, v in costs_in.items():
+            try:
+                grams = int(k)
+            except Exception:
+                return jsonify({'error': 'cost keys must be integers (grams)'}), 400
+            if grams <= 0 or grams % 250 != 0 or grams > 5000:
+                return jsonify({'error': 'cost weight must be a multiple of 250g up to 5000g'}), 400
+
+            try:
+                cost = float(v)
+            except Exception:
+                return jsonify({'error': 'cost values must be numbers'}), 400
+            if cost < 0:
+                return jsonify({'error': 'cost values must be >= 0'}), 400
+            costs[str(grams)] = cost
+
+        set_site_setting(SHIPPING_REGIONS_SETTING_KEY, json.dumps(regions))
+        set_site_setting(SHIPPING_COSTS_SETTING_KEY, json.dumps(costs))
+
+        return jsonify({'success': True, 'regions': regions, 'costs': costs})
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Update shipping settings error: {str(e)}")
+        return jsonify({'error': 'Failed to update shipping settings'}), 500
+
 @app.route('/api/admin/products', methods=['POST'])
 def create_admin_product():
     """Create a new product (no auth required)"""
