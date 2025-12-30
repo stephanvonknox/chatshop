@@ -64,13 +64,30 @@
             display: flex;
             gap: 40px;
             font-size: 0.9rem;
+            flex-wrap: wrap;
+            row-gap: 6px;
         }
 
-        .invoice-details-row div span {
+        .invoice-details-row > div {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .invoice-details-row > div > span:first-child {
             display: inline-block;
-            width: 60px;
+            width: 70px;
             font-weight: bold;
             color: #555;
+        }
+
+        .invoice-details-row > div > span:last-child {
+            display: inline-block;
+            width: auto;
+            font-weight: 600;
+            color: #000;
+            word-break: break-word;
         }
 
         .company-address {
@@ -301,10 +318,11 @@
                     </div>
                 </div>
                 <div class="right company-address">
-                    <span class="company-name">Ecomom</span>
-                    <br>
-                    <br>
-                    
+                    <span class="company-name">Ecomom Natural and Herbal traders</span>
+                    <div>Teynampet, Chennai 18</div>
+                    <div>Mobile: 9941656184</div>
+                    <div>Email: ecomomhoney@gmail.com</div>
+                    <div>GST No: 33BZBPS8531B1ZL</div>
                 </div>
             </div>
         </header>
@@ -388,7 +406,8 @@
 
         <footer>
             <div class="contact-info">
-                <div>support@ecomom.in</div>
+                <div>Mobile: 9941656184</div>
+                <div>Email: ecomomhoney@gmail.com</div>
             </div>
         </footer>
     </div>
