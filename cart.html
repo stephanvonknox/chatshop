@@ -494,35 +494,6 @@
       transform: translateY(0);
     }
 
-    .cod-btn {
-      width: 100%;
-      padding: 1.25rem;
-      background: linear-gradient(135deg, var(--forest-green), var(--forest-light));
-      color: white;
-      border: none;
-      border-radius: 12px;
-      font-size: 1.125rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      box-shadow: 0 4px 16px rgba(45, 80, 22, .4);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.75rem;
-      font-family: 'Inter', sans-serif;
-      margin-top: 1rem;
-    }
-
-    .cod-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(45, 80, 22, .5);
-    }
-
-    .cod-btn:active {
-      transform: translateY(0);
-    }
-
     .continue-shopping {
       width: 100%;
       padding: 1rem;
@@ -1179,11 +1150,6 @@
               Secure Checkout
             </button>
 
-            <button class="cod-btn" onclick="proceedWithCOD()">
-              <span>💵</span>
-              Cash on Delivery
-            </button>
-
             <button class="continue-shopping" onclick="window.location.href='/Product_Listing_Page.html'">
               ← Continue Shopping
             </button>
@@ -1248,131 +1214,6 @@
         } catch (error) {
           console.error('[Cart] Error removing item:', error);
           alert('Failed to remove item. Please try again.');
-        }
-      };
-
-      /**
-       * Proceed with Cash on Delivery
-       */
-      window.proceedWithCOD = async function() {
-        // Validate shipping address
-        const shipName = document.getElementById('shipName')?.value.trim();
-        const shipAddress = document.getElementById('shipAddress')?.value.trim();
-        const shipCity = document.getElementById('shipCity')?.value.trim();
-        const shipState = document.getElementById('shipState')?.value.trim();
-        const shipZip = document.getElementById('shipZip')?.value.trim();
-        const shipPhone = document.getElementById('shipPhone')?.value.trim();
-
-        if (!shipName || !shipAddress || !shipCity || !shipState || !shipZip || !shipPhone) {
-          alert('Please fill in all required shipping fields.');
-          // Scroll to shipping section
-          const shippingSection = document.querySelector('.shipping-section');
-          if (shippingSection) {
-            shippingSection.scrollIntoView({ behavior: 'smooth' });
-          }
-          return;
-        }
-
-        // Validate phone number (10 digits)
-        const phoneDigits = shipPhone.replace(/\D/g, '');
-        if (phoneDigits.length < 10) {
-          alert('Please enter a valid 10-digit phone number.');
-          return;
-        }
-
-        const shippingInfo = {
-            name: shipName,
-            address: shipAddress,
-            apt: document.getElementById('shipApt')?.value.trim() || '',
-            city: shipCity,
-            state: shipState,
-            zip: shipZip,
-            phone: shipPhone
-        };
-
-        // Validate cart has items
-        if (!cart || !cart.items || cart.items.length === 0) {
-          alert('Your cart is empty!');
-          return;
-        }
-
-        // Get cart items
-        const cartData = cart.items;
-
-        // Calculate total
-        const subtotal = cart.subtotal || cartData.reduce((sum, item) => sum + (parseFloat(item.price) * parseInt(item.quantity)), 0);
-        
-        // Apply promo discount if any
-        let promoDiscount = 0;
-        if (window.appliedPromo && window.appliedPromo.discount_amount) {
-          promoDiscount = window.appliedPromo.discount_amount;
-        }
-        
-        const total = Math.max(0, subtotal - promoDiscount);
-
-        if (total <= 0) {
-          alert('Invalid cart total.');
-          return;
-        }
-
-        // Get COD button and show loading state
-        const codBtn = document.querySelector('.cod-btn');
-        if (codBtn) {
-          codBtn.disabled = true;
-          codBtn.innerHTML = '<span style="display:inline-block;animation:spin 1s linear infinite">⏳</span> Processing...';
-        }
-
-        try {
-          // Get user info if logged in
-          const user = JSON.parse(localStorage.getItem('alpine_user') || '{}');
-          const userId = user.id || user.email || 'guest_' + Date.now();
-
-          // Create COD order
-          const response = await fetch('/api/orders/cod', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              amount: total,
-              user_id: userId,
-              email: user.email || '',
-              mobile: phoneDigits.slice(-10),
-              order_details: {
-                items: cartData,
-                shipping: shippingInfo,
-                subtotal: subtotal,
-                discount: promoDiscount,
-                promo_code: window.appliedPromo?.code || null,
-                total: total
-              }
-            })
-          });
-
-          const data = await response.json();
-
-          if (data.success) {
-            // Clear cart
-            await window.CartAPI.clearCart();
-            
-            // Get order ID from response
-            const orderId = data.transactionId || data.order_id || data.order_number;
-            
-            // Redirect to order confirmation page
-            window.location.href = `/order-confirmation.html?order=${orderId}&status=cod_success`;
-          } else {
-            throw new Error(data.error || 'Failed to place COD order');
-          }
-
-        } catch (error) {
-          console.error('COD order error:', error);
-          alert('❌ Order Failed\n\n' + error.message + '\n\nPlease try again or contact support@ecomom.in');
-          
-          // Reset button
-          if (codBtn) {
-            codBtn.disabled = false;
-            codBtn.innerHTML = '<span>💵</span> Cash on Delivery';
-          }
         }
       };
 
@@ -1503,19 +1344,13 @@
           
           // Check if this is a payment gateway configuration issue
           if (/temporarily unavailable|activation|api mapping/i.test(errorMsg)) {
-            // Show option to use Cash on Delivery
-            if (confirm('🔒 Secure Online Payment\n\n' + 
-                'Online payment via PhonePe is being configured.\n\n' +
-                'Would you like to place your order with Cash on Delivery instead?\n\n' +
-                'Click OK for Cash on Delivery, or Cancel to try again later.')) {
-              // Use Cash on Delivery
-              await processCODOrder();
-            } else {
-              // Re-enable button
-              if (checkoutBtn) {
-                checkoutBtn.disabled = false;
-                checkoutBtn.innerHTML = '🔒 Secure Checkout';
-              }
+            alert('🔒 Secure Online Payment\n\n' +
+                  'Online payment via PhonePe is currently unavailable.\n\n' +
+                  'Please try again later or contact support@ecomom.in');
+
+            if (checkoutBtn) {
+              checkoutBtn.disabled = false;
+              checkoutBtn.innerHTML = '🔒 Secure Checkout';
             }
           } else {
             alert('❌ Payment Error\n\n' + errorMsg + '\n\nIf the problem persists, please contact support@ecomom.in');
@@ -1527,86 +1362,6 @@
           }
         }
       };
-      
-      /**
-       * Process Cash on Delivery Order
-       */
-      async function processCODOrder() {
-        const checkoutBtn = document.getElementById('checkoutBtn');
-        
-        try {
-          // Validate shipping info again
-          const shippingInfo = getShippingInfo();
-          if (!shippingInfo.isValid) {
-            alert('Please fill in all required shipping details.');
-            if (checkoutBtn) {
-              checkoutBtn.disabled = false;
-              checkoutBtn.innerHTML = '🔒 Secure Checkout';
-            }
-            return;
-          }
-          
-          // Get cart data
-          const cartData = cart.items.map(item => ({
-            product_id: item.product?.id || item.id,
-            name: item.product?.name || item.name,
-            price: item.price,
-            quantity: item.quantity,
-            sku: item.variant_sku || item.product?.sku || 'N/A',
-            variant_sku: item.variant_sku
-          }));
-          
-          const subtotal = cart.subtotal || cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-          const promoDiscount = window.appliedPromo?.discount_amount || 0;
-          const total = subtotal - promoDiscount;
-          
-          const user = JSON.parse(localStorage.getItem('alpine_user') || '{}');
-          
-          checkoutBtn.innerHTML = '<span style="display:inline-block;animation:spin 1s linear infinite">⏳</span> Processing COD...';
-          
-          const response = await fetch('/api/orders/cod', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              amount: total,
-              user_id: user.id || user.email || 'guest_' + Date.now(),
-              email: user.email || shippingInfo.email || '',
-              shipping_info: shippingInfo,
-              order_details: {
-                items: cartData,
-                subtotal: subtotal,
-                discount: promoDiscount,
-                promo_code: window.appliedPromo?.code || null,
-                total: total
-              }
-            })
-          });
-          
-          const data = await response.json();
-          
-          if (data.success) {
-            // Clear cart
-            if (window.CartAPI) {
-              await window.CartAPI.clearCart();
-            }
-            
-            alert('✅ Order Placed Successfully!\n\nOrder Number: ' + data.order_number + 
-                  '\n\nYou will pay ₹' + total.toFixed(2) + ' on delivery.\n\nThank you for shopping with Ecomom Honey!');
-            
-            // Redirect to order confirmation
-            window.location.href = '/order-confirmation.html?order=' + data.order_number + '&method=cod';
-          } else {
-            throw new Error(data.error || 'Failed to create order');
-          }
-        } catch (error) {
-          console.error('COD order error:', error);
-          alert('❌ Order Error\n\n' + (error.message || 'Failed to create order.') + '\n\nPlease try again or contact support.');
-          if (checkoutBtn) {
-            checkoutBtn.disabled = false;
-            checkoutBtn.innerHTML = '🔒 Secure Checkout';
-          }
-        }
-      }
 
       /**
        * Apply Promo Code
