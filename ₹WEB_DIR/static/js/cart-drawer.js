@@ -129,10 +129,6 @@
                 <span>Subtotal</span>
                 <span id="drawerSubtotal">₹0.00</span>
               </div>
-              <div class="cart-total-row">
-                <span>Total</span>
-                <span id="drawerTotal">₹0.00</span>
-              </div>
             </div>
             <button class="cart-checkout-btn" id="drawerCheckoutBtn">
               🔒 Secure Checkout
@@ -465,14 +461,9 @@
      */
     updateTotals(cart) {
       const subtotal = cart?.subtotal || 0;
-      const tax = subtotal * 0.08;
-      const total = subtotal + tax;
-
       const subtotalEl = document.getElementById('drawerSubtotal');
-      const totalEl = document.getElementById('drawerTotal');
 
       if (subtotalEl) subtotalEl.textContent = `₹${subtotal.toFixed(2)}`;
-      if (totalEl) totalEl.textContent = `₹${total.toFixed(2)}`;
     }
 
     /**
