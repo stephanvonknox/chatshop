@@ -126,6 +126,10 @@
     .shipping-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .6rem;border-radius:12px;border:1px solid rgba(212,165,116,.22);background:rgba(254,249,231,.55)}
     .shipping-item input{width:18px;height:18px}
     .shipping-section-title{font-weight:800;color:var(--forest-green);margin:0 0 .5rem}
+    .shipping-cost-table{width:100%;border-collapse:collapse}
+    .shipping-cost-table th{background:rgba(212,165,116,.08);padding:.85rem 1rem;text-align:left;font-weight:700;color:var(--forest-green);font-size:.9rem;border-bottom:1px solid rgba(212,165,116,.22)}
+    .shipping-cost-table td{padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)}
+    .shipping-cost-input{width:160px}
     @media(max-width:768px){
       .shipping-list{grid-template-columns:1fr}
     }
@@ -489,6 +493,21 @@
         <div style="height:1rem"></div>
         <div class="shipping-section-title">Union Territories</div>
         <div class="shipping-list" id="shippingUtsList"></div>
+
+        <div style="height:1.25rem"></div>
+        <div class="shipping-section-title">Shipping Cost by Weight</div>
+        <p class="form-hint" style="margin:0 0 .75rem">Enter shipping cost for each weight slab (multiples of 250g).</p>
+        <div style="overflow:auto">
+          <table class="shipping-cost-table" aria-label="Shipping cost by weight">
+            <thead>
+              <tr>
+                <th style="width:40%">Weight</th>
+                <th>Shipping Cost (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="shippingCostTableBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="modal-footer">
@@ -595,6 +614,7 @@
     // SHIPPING SETTINGS (local)
     // ===============================
     const SHIPPING_STORAGE_KEY = 'shipping_regions_v1';
+    const SHIPPING_COSTS_STORAGE_KEY = 'shipping_costs_v1';
 
     const INDIA_STATES = [
       'Andhra Pradesh',
@@ -638,6 +658,8 @@
       'Puducherry'
     ];
 
+    const SHIPPING_WEIGHT_STEPS_G = Array.from({ length: 20 }, (_, i) => (i + 1) * 250); // 250g..5000g
+
     function getStoredShippingRegions() {
       try {
         const raw = localStorage.getItem(SHIPPING_STORAGE_KEY);
@@ -646,6 +668,25 @@
         return Array.isArray(parsed) ? parsed : [];
       } catch {
         return [];
+      }
+    }
+
+    function getStoredShippingCosts() {
+      try {
+        const raw = localStorage.getItem(SHIPPING_COSTS_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function setStoredShippingCosts(costs) {
+      try {
+        localStorage.setItem(SHIPPING_COSTS_STORAGE_KEY, JSON.stringify(costs));
+      } catch (e) {
+        console.warn('Failed to persist shipping costs', e);
       }
     }
 
@@ -660,7 +701,8 @@
     function initShippingModal() {
       const statesContainer = document.getElementById('shippingStatesList');
       const utsContainer = document.getElementById('shippingUtsList');
-      if (!statesContainer || !utsContainer) return;
+      const costsTbody = document.getElementById('shippingCostTableBody');
+      if (!statesContainer || !utsContainer || !costsTbody) return;
 
       const stored = new Set(getStoredShippingRegions());
 
@@ -685,6 +727,21 @@
           </label>
         `;
       }).join('');
+
+      const storedCosts = getStoredShippingCosts();
+      costsTbody.innerHTML = SHIPPING_WEIGHT_STEPS_G.map((g) => {
+        const key = String(g);
+        const val = storedCosts[key];
+        const display = (val === 0 || val === '0' || val) ? String(val) : '';
+        return `
+          <tr>
+            <td>${g} g</td>
+            <td>
+              <input type="number" class="form-input shipping-cost-input" min="0" step="0.01" data-weight-g="${g}" placeholder="0" value="${display}">
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function openShippingModal() {
@@ -703,7 +760,23 @@
         .filter(Boolean);
 
       setStoredShippingRegions(checked);
-      showNotification('Shipping regions saved!', 'success');
+
+      const costs = {};
+      Array.from(modal.querySelectorAll('input[data-weight-g]')).forEach((el) => {
+        const g = el.getAttribute('data-weight-g');
+        const raw = (el.value || '').trim();
+        if (!g) return;
+        if (raw === '') {
+          return;
+        }
+        const num = parseFloat(raw);
+        if (Number.isFinite(num) && num >= 0) {
+          costs[String(g)] = num;
+        }
+      });
+      setStoredShippingCosts(costs);
+
+      showNotification('Shipping settings saved!', 'success');
       closeShippingModal();
     }
 
