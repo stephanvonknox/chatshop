@@ -122,6 +122,14 @@
     .gst-control-row{display:flex;gap:.6rem;align-items:center}
     .gst-control-row .form-input{min-width:160px}
 
+    .shipping-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem 1rem}
+    .shipping-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .6rem;border-radius:12px;border:1px solid rgba(212,165,116,.22);background:rgba(254,249,231,.55)}
+    .shipping-item input{width:18px;height:18px}
+    .shipping-section-title{font-weight:800;color:var(--forest-green);margin:0 0 .5rem}
+    @media(max-width:768px){
+      .shipping-list{grid-template-columns:1fr}
+    }
+
     /* ===============================
        STATS CARDS
     ================================*/
@@ -290,6 +298,8 @@
           </div>
           <div class="form-hint">Rate in % (prices are GST-inclusive; cart will show GST amount)</div>
         </div>
+
+        <button class="btn btn-ghost btn-sm" onclick="openShippingModal()">shipping</button>
 
         <button class="btn btn-primary" onclick="openCreateModal()">
           <span>➕</span> Create Promo Code
@@ -461,6 +471,34 @@
   </div>
 
   <!-- ===============================
+       SHIPPING MODAL
+  ================================== -->
+  <div class="modal" id="shippingModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title">Shipping</h2>
+        <div class="modal-close" onclick="closeShippingModal()">×</div>
+      </div>
+
+      <div class="modal-body">
+        <p class="page-subtitle" style="margin:0 0 1rem">Select Indian States / UTs available for shipping.</p>
+
+        <div class="shipping-section-title">States</div>
+        <div class="shipping-list" id="shippingStatesList"></div>
+
+        <div style="height:1rem"></div>
+        <div class="shipping-section-title">Union Territories</div>
+        <div class="shipping-list" id="shippingUtsList"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeShippingModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="saveShippingRegions()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===============================
        SCRIPTS
   ================================== -->
   <script>
@@ -477,6 +515,7 @@
       loadPromoCodes();
       setupEventListeners();
       loadGstRate();
+      initShippingModal();
     });
 
     async function loadGstRate() {
@@ -545,6 +584,127 @@
           savePromo();
         }
       });
+
+      // Close shipping modal on outside click
+      document.getElementById('shippingModal').addEventListener('click', (e) => {
+        if (e.target.id === 'shippingModal') closeShippingModal();
+      });
+    }
+
+    // ===============================
+    // SHIPPING SETTINGS (local)
+    // ===============================
+    const SHIPPING_STORAGE_KEY = 'shipping_regions_v1';
+
+    const INDIA_STATES = [
+      'Andhra Pradesh',
+      'Arunachal Pradesh',
+      'Assam',
+      'Bihar',
+      'Chhattisgarh',
+      'Goa',
+      'Gujarat',
+      'Haryana',
+      'Himachal Pradesh',
+      'Jharkhand',
+      'Karnataka',
+      'Kerala',
+      'Madhya Pradesh',
+      'Maharashtra',
+      'Manipur',
+      'Meghalaya',
+      'Mizoram',
+      'Nagaland',
+      'Odisha',
+      'Punjab',
+      'Rajasthan',
+      'Sikkim',
+      'Tamil Nadu',
+      'Telangana',
+      'Tripura',
+      'Uttar Pradesh',
+      'Uttarakhand',
+      'West Bengal'
+    ];
+
+    const INDIA_UTS = [
+      'Andaman and Nicobar Islands',
+      'Chandigarh',
+      'Dadra and Nagar Haveli and Daman and Diu',
+      'Delhi',
+      'Jammu and Kashmir',
+      'Ladakh',
+      'Lakshadweep',
+      'Puducherry'
+    ];
+
+    function getStoredShippingRegions() {
+      try {
+        const raw = localStorage.getItem(SHIPPING_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function setStoredShippingRegions(regions) {
+      try {
+        localStorage.setItem(SHIPPING_STORAGE_KEY, JSON.stringify(regions));
+      } catch (e) {
+        console.warn('Failed to persist shipping regions', e);
+      }
+    }
+
+    function initShippingModal() {
+      const statesContainer = document.getElementById('shippingStatesList');
+      const utsContainer = document.getElementById('shippingUtsList');
+      if (!statesContainer || !utsContainer) return;
+
+      const stored = new Set(getStoredShippingRegions());
+
+      statesContainer.innerHTML = INDIA_STATES.map((name) => {
+        const id = `ship_${name.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}`;
+        const checked = stored.has(name) ? 'checked' : '';
+        return `
+          <label class="shipping-item" for="${id}">
+            <input type="checkbox" id="${id}" data-region="${name}" ${checked}>
+            <span>${name}</span>
+          </label>
+        `;
+      }).join('');
+
+      utsContainer.innerHTML = INDIA_UTS.map((name) => {
+        const id = `ship_${name.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}`;
+        const checked = stored.has(name) ? 'checked' : '';
+        return `
+          <label class="shipping-item" for="${id}">
+            <input type="checkbox" id="${id}" data-region="${name}" ${checked}>
+            <span>${name}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function openShippingModal() {
+      initShippingModal();
+      document.getElementById('shippingModal').classList.add('active');
+    }
+
+    function closeShippingModal() {
+      document.getElementById('shippingModal').classList.remove('active');
+    }
+
+    function saveShippingRegions() {
+      const modal = document.getElementById('shippingModal');
+      const checked = Array.from(modal.querySelectorAll('input[type="checkbox"][data-region]:checked'))
+        .map((el) => el.getAttribute('data-region'))
+        .filter(Boolean);
+
+      setStoredShippingRegions(checked);
+      showNotification('Shipping regions saved!', 'success');
+      closeShippingModal();
     }
 
     function updateDiscountTypeDisplay() {
