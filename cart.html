@@ -1018,6 +1018,55 @@
         const totalItems = cart.items.reduce((sum, item) => sum + item.quantity, 0);
         itemCount.textContent = `${totalItems} ${totalItems === 1 ? 'item' : 'items'} in your cart`;
 
+        const INDIA_STATES_UTS = [
+          // States
+          'Andhra Pradesh',
+          'Arunachal Pradesh',
+          'Assam',
+          'Bihar',
+          'Chhattisgarh',
+          'Goa',
+          'Gujarat',
+          'Haryana',
+          'Himachal Pradesh',
+          'Jharkhand',
+          'Karnataka',
+          'Kerala',
+          'Madhya Pradesh',
+          'Maharashtra',
+          'Manipur',
+          'Meghalaya',
+          'Mizoram',
+          'Nagaland',
+          'Odisha',
+          'Punjab',
+          'Rajasthan',
+          'Sikkim',
+          'Tamil Nadu',
+          'Telangana',
+          'Tripura',
+          'Uttar Pradesh',
+          'Uttarakhand',
+          'West Bengal',
+          // Union Territories
+          'Andaman and Nicobar Islands',
+          'Chandigarh',
+          'Dadra and Nagar Haveli and Daman and Diu',
+          'Delhi',
+          'Jammu and Kashmir',
+          'Ladakh',
+          'Lakshadweep',
+          'Puducherry'
+        ];
+
+        const stateOptionsHTML = [
+          '<option value="">Select State / UT</option>',
+          ...INDIA_STATES_UTS.map(name => {
+            const selected = (savedShip.state || '').trim() === name ? 'selected' : '';
+            return `<option value="${name}" ${selected}>${name}</option>`;
+          })
+        ].join('');
+
         // Render items section
         const itemsHTML = cart.items.map(item => {
           // Match drawer's data structure: item.product.*
@@ -1107,7 +1156,9 @@
                 </div>
                 <div class="form-group">
                   <label class="form-label">State</label>
-                  <input type="text" id="shipState" class="form-input" placeholder="Maharashtra" value="${savedShip.state}">
+                  <select id="shipState" class="form-input">
+                    ${stateOptionsHTML}
+                  </select>
                 </div>
                 <div class="form-group">
                   <label class="form-label">ZIP Code</label>
