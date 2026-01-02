@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Ecomom Honey — Transactions</title>
   <meta name="description" content="Manage all transactions and orders for Ecomom Honey.">
+  <!-- EMAIL NOTIFICATION v2026.01.02-17:30 - FORCE CACHE REFRESH -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -345,17 +346,18 @@
             <tr>
               <th>Order ID</th>
               <th>Customer</th>
+              <th>Phone Number</th>
               <th>Address</th>
+              <th>Time</th>
               <th>Items</th>
               <th>Weight</th>
               <th>Total</th>
-              <th>Date</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody id="unattended-orders">
-            <tr><td colspan="9" class="empty-state"><span class="loading-spinner"></span> Loading orders...</td></tr>
+            <tr><td colspan="10" class="empty-state"><span class="loading-spinner"></span> Loading orders...</td></tr>
           </tbody>
         </table>
       </div>
@@ -375,18 +377,19 @@
             <tr>
               <th>Order ID</th>
               <th>Customer</th>
+              <th>Phone Number</th>
               <th>Address</th>
+              <th>Time</th>
               <th>Items</th>
               <th>Weight</th>
               <th>Total</th>
-              <th>Date</th>
               <th>Attended Date</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody id="attended-orders">
-            <tr><td colspan="10" class="empty-state">No attended orders yet.</td></tr>
+            <tr><td colspan="11" class="empty-state">No attended orders yet.</td></tr>
           </tbody>
         </table>
       </div>
@@ -421,6 +424,11 @@
           <div class="form-group">
             <label class="form-label">Customer Email</label>
             <input class="form-input" name="customerEmail" type="email" placeholder="john@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input class="form-input" name="phone" type="tel" placeholder="+91 98765 43210" />
+            <small style="color:var(--forest-light);font-size:0.85rem">Optional</small>
           </div>
           <div class="form-group">
             <label class="form-label">Address</label>
@@ -709,20 +717,28 @@
       submitBtn.innerHTML = 'Adding...';
 
       try {
+        const currentTime = new Date().toTimeString().split(' ')[0];
+        const fullDateTime = data.date + 'T' + currentTime;
+        
         const payload = {
           id: data.orderId.trim(),
           customerName: data.customerName.trim(),
           customerEmail: data.customerEmail ? data.customerEmail.trim() : '',
+          phone: data.phone ? data.phone.trim() : '',
           address: data.address ? data.address.trim() : '',
           items: data.items.trim(),
           weightClass: data.weightClass || '',
           total: totalAmount,
-          date: new Date(data.date).toISOString(),
+          date: fullDateTime,
           paymentMethod: data.paymentMethod || 'Cash',
           notes: data.notes ? data.notes.trim() : ''
         };
 
-        console.log('Sending payload:', payload);
+        console.log('🕐 TIMESTAMP DEBUG:');
+        console.log('  Selected date:', data.date);
+        console.log('  Current time:', currentTime);
+        console.log('  Full datetime:', fullDateTime);
+        console.log('  Complete payload:', payload);
 
         const res = await fetch('/api/transactions', {
           method: 'POST',
@@ -775,6 +791,7 @@
         "Order ID",
         "Customer Name",
         "Customer Email",
+        "Phone Number",
         "Address",
         "Items",
         "Weight Class",
@@ -802,6 +819,7 @@
           t.id,
           t.customerName,
           t.customerEmail || "",
+          t.phone || "",
           t.address || "",
           t.items || "",
           t.weightClass || "",
@@ -841,6 +859,45 @@
     // ===============================
     // RENDERING
     // ===============================
+    let lastUnattendedCount = 0; // Track previous unattended count
+    let isFirstRender = true; // Skip email on first page load
+
+    async function sendUnattendedNotification(unattendedOrders) {
+      try {
+        console.log('🚀 SENDING EMAIL NOTIFICATION...');
+        console.log('   Order count:', unattendedOrders.length);
+        console.log('   First order:', unattendedOrders[0]?.id);
+        
+        const response = await fetch('/api/transactions/send-unattended-notification', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            orders: unattendedOrders
+          })
+        });
+
+        const result = await response.json();
+        
+        if (result.success) {
+          console.log('✅ EMAIL SENT SUCCESSFULLY:', result.message);
+          // Show visual confirmation
+          alert(`📧 Email notification sent!\n${result.message}\n\nCheck stephanvonknox@gmail.com`);
+          return true;
+        } else {
+          console.error('❌ Failed to send email notification:', result.message);
+          alert(`❌ Email failed: ${result.message}`);
+          return false;
+        }
+      } catch (error) {
+        console.error('❌ Error sending unattended notification:', error);
+        alert(`❌ Email error: ${error.message}`);
+        return false;
+      }
+    }
+
     function renderTransactions() {
       const unattendedTbody = document.getElementById('unattended-orders');
       const attendedTbody = document.getElementById('attended-orders');
@@ -848,25 +905,66 @@
       const unattended = filteredTransactions.filter(t => t.status === 'pending');
       const attended = filteredTransactions.filter(t => t.status === 'attended');
 
-      console.log('Rendering transactions:');
+      console.log('═══════════════════════════════════════════════════════════');
+      console.log('🔍 RENDER TRANSACTIONS CALLED');
       console.log('  Total filtered:', filteredTransactions.length);
       console.log('  Unattended (pending):', unattended.length);
       console.log('  Attended:', attended.length);
-      console.log('  All statuses:', filteredTransactions.map(t => ({id: t.id, status: t.status})));
+      console.log('═══════════════════════════════════════════════════════════');
+
+      // Check if there are new unattended orders
+      console.log(`📊 EMAIL CHECK:`);
+      console.log(`   Current count: ${unattended.length}`);
+      console.log(`   Last count: ${lastUnattendedCount}`);
+      console.log(`   Is first render: ${isFirstRender}`);
+      console.log(`   Count changed: ${unattended.length !== lastUnattendedCount}`);
+      console.log(`   Will send email: ${unattended.length > 0 && unattended.length !== lastUnattendedCount && !isFirstRender}`);
+      
+      if (unattended.length > 0 && unattended.length !== lastUnattendedCount && !isFirstRender) {
+        console.log(`🔔🔔🔔 NEW UNATTENDED ORDERS DETECTED! 🔔🔔🔔`);
+        console.log(`   Count changed from ${lastUnattendedCount} → ${unattended.length}`);
+        console.log(`   Triggering email notification NOW...`);
+        
+        // Send email notification for unattended orders
+        sendUnattendedNotification(unattended).then(sent => {
+          if (sent) {
+            console.log('✅✅✅ EMAIL NOTIFICATION SENT SUCCESSFULLY ✅✅✅');
+          } else {
+            console.log('❌❌❌ EMAIL NOTIFICATION FAILED ❌❌❌');
+          }
+        });
+        
+        lastUnattendedCount = unattended.length;
+      } else if (unattended.length === 0) {
+        console.log(`ℹ️  No unattended orders - resetting counter`);
+        lastUnattendedCount = 0;
+      } else if (unattended.length > 0 && unattended.length === lastUnattendedCount && !isFirstRender) {
+        console.log(`ℹ️  No email sent - count unchanged at ${unattended.length}`);
+      } else if (isFirstRender) {
+        console.log(`ℹ️  First render - skipping email, setting lastCount to ${unattended.length}`);
+        lastUnattendedCount = unattended.length;
+      } else {
+        console.log(`ℹ️  Setting lastCount to ${unattended.length}`);
+        lastUnattendedCount = unattended.length;
+      }
+
+      // Mark first render as complete
+      isFirstRender = false;
 
       // Render unattended orders
       if (unattended.length === 0) {
-        unattendedTbody.innerHTML = '<tr><td colspan="9" class="empty-state">No unattended orders.</td></tr>';
+        unattendedTbody.innerHTML = '<tr><td colspan="10" class="empty-state">No unattended orders.</td></tr>';
       } else {
         unattendedTbody.innerHTML = unattended.map(t => `
           <tr>
             <td><strong>${t.id}</strong></td>
             <td>${t.customerName}<br><small>${t.customerEmail || ''}</small></td>
+            <td><small>${t.phone || '—'}</small></td>
             <td><small>${t.address || '—'}</small></td>
+            <td><small>${formatDate(t.date)}</small></td>
             <td>${t.items || '—'}</td>
             <td><span class="badge">${t.weightClass || '—'}</span></td>
             <td><strong>₹${t.total.toFixed(2)}</strong></td>
-            <td>${formatDate(t.date)}</td>
             <td><span class="status-badge ${t.type === 'manual' ? 'status-manual' : 'status-pending'}">${t.type === 'manual' ? 'Manual' : 'Pending'}</span></td>
             <td style="display:flex;gap:0.5rem;flex-wrap:wrap">
               <button class="btn btn-success btn-sm" onclick="markAsAttended('${t.id}')">✅ Attend</button>
@@ -878,18 +976,19 @@
 
       // Render attended orders
       if (attended.length === 0) {
-        attendedTbody.innerHTML = '<tr><td colspan="10" class="empty-state">No attended orders.</td></tr>';
+        attendedTbody.innerHTML = '<tr><td colspan="11" class="empty-state">No attended orders.</td></tr>';
       } else {
         console.log('Rendering attended orders HTML...');
         const attendedHTML = attended.map(t => `
           <tr>
             <td><strong>${t.id}</strong></td>
             <td>${t.customerName}<br><small>${t.customerEmail || ''}</small></td>
+            <td><small>${t.phone || '—'}</small></td>
             <td><small>${t.address || '—'}</small></td>
+            <td><small>${formatDate(t.date)}</small></td>
             <td>${t.items || '—'}</td>
             <td><span class="badge">${t.weightClass || '—'}</span></td>
             <td><strong>₹${t.total.toFixed(2)}</strong></td>
-            <td>${formatDate(t.date)}</td>
             <td>${t.attendedDate ? formatDate(t.attendedDate) : '—'}</td>
             <td><span class="status-badge ${t.type === 'manual' ? 'status-manual' : 'status-attended'}">${t.type === 'manual' ? 'Manual' : 'Attended'}</span></td>
             <td>
@@ -926,19 +1025,22 @@
     }
 
     function formatDate(dateString) {
-      // Ensure dateString is treated as UTC if it doesn't have timezone info
-      if (dateString && !dateString.endsWith('Z') && !dateString.includes('+')) {
-        dateString += 'Z';
-      }
+      if (!dateString) return '—';
+      
+      // Parse the date string directly without timezone manipulation
+      // The backend sends dates in IST, so we parse them as local time
       const date = new Date(dateString);
+      
+      // Check if date is valid
+      if (isNaN(date.getTime())) return '—';
+      
       return date.toLocaleString('en-IN', {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
-        hour12: true,
-        timeZone: 'Asia/Kolkata'
+        hour12: true
       });
     }
 

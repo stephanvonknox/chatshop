@@ -103,7 +103,8 @@ class TestProductDetailAPI:
         assert data['product']['name'] == 'Raw Jamun Hill Honey'
         assert data['product']['slug'] == 'raw-jamun-hill-honey'
         assert data['product']['price'] == 599.00
-        assert data['product']['stock_quantity'] == 50
+        # Stock reflects total variant stock when variants exist
+        assert data['product']['stock_quantity'] == 100
         
     def test_get_product_with_variants(self, client, sample_product):
         """Test that product response includes variants"""
@@ -212,6 +213,23 @@ class TestProductDataLoading:
         stocks = [v['stock_quantity'] for v in variants]
         assert all(isinstance(s, int) for s in stocks)
         assert all(s >= 0 for s in stocks)
+
+    def test_variants_override_product_stock_quantity(self, client, sample_product):
+        """Regression: variants in stock should not appear out of stock.
+
+        If product.stock_quantity is stale/0 but variants have stock, the API
+        should return stock_quantity based on variants.
+        """
+        with app.app_context():
+            product = Product.query.filter_by(slug='raw-jamun-hill-honey').first()
+            product.stock_quantity = 0
+            db.session.commit()
+
+        response = client.get('/api/products/raw-jamun-hill-honey')
+        assert response.status_code == 200
+        data = json.loads(response.data)
+        assert data['product']['stock_quantity'] == 100
+        assert data['product']['is_in_stock'] is True
     
     def test_out_of_stock_variant(self, client, sample_product):
         """Test handling of out-of-stock variants"""

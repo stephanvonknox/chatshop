@@ -28,6 +28,9 @@ import base64
 import requests
 from typing import Dict, List, Optional, Any
 from dotenv import load_dotenv
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 
 # Load environment variables from .env file
 load_dotenv()
@@ -49,6 +52,51 @@ app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 CORS(app, supports_credentials=True)
+
+# Email Configuration
+EMAIL_SENDER = os.environ.get('EMAIL_SENDER', 'noreply@ecomom.in')
+EMAIL_RECIPIENT = os.environ.get('EMAIL_RECIPIENT', 'ecomomhoney@gmail.com')
+SMTP_SERVER = os.environ.get('SMTP_SERVER', 'smtp.gmail.com')
+SMTP_PORT = int(os.environ.get('SMTP_PORT', '587'))
+SMTP_USERNAME = os.environ.get('SMTP_USERNAME', EMAIL_SENDER)
+SMTP_PASSWORD = os.environ.get('SMTP_PASSWORD', '')
+
+def send_email_notification(subject: str, html_content: str, to_email: str = EMAIL_RECIPIENT) -> bool:
+    """
+    Send email notification using SMTP
+    
+    Args:
+        subject: Email subject
+        html_content: HTML content of the email
+        to_email: Recipient email address
+    
+    Returns:
+        bool: True if email was sent successfully, False otherwise
+    """
+    try:
+        # Create message
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = subject
+        msg['From'] = EMAIL_SENDER
+        msg['To'] = to_email
+        
+        # Add HTML content
+        html_part = MIMEText(html_content, 'html')
+        msg.attach(html_part)
+        
+        # Send email
+        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+            server.starttls()
+            if SMTP_PASSWORD:
+                server.login(SMTP_USERNAME, SMTP_PASSWORD)
+            server.send_message(msg)
+        
+        logger.info(f"Email sent successfully to {to_email}")
+        return True
+        
+    except Exception as e:
+        logger.error(f"Failed to send email: {str(e)}")
+        return False
 
 # Ensure upload directory exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -228,15 +276,61 @@ class Product(db.Model):
     @property
     def is_in_stock(self) -> bool:
         """Check if product is in stock"""
-        return self.stock_quantity > 0
+        return self.effective_stock_quantity > 0
 
     @property
     def is_low_stock(self) -> bool:
         """Check if product is low in stock"""
-        return self.stock_quantity <= self.low_stock_threshold
+        return 0 < self.effective_stock_quantity <= self.low_stock_threshold
+
+    @property
+    def effective_stock_quantity(self) -> int:
+        """Effective stock quantity for public storefront.
+
+        If variants exist, stock should reflect the sum of variant stock.
+        Otherwise, fall back to the product-level stock_quantity column.
+        """
+        variants_list = self._normalized_variants_list()
+        if variants_list:
+            total = 0
+            for variant in variants_list:
+                if not isinstance(variant, dict):
+                    continue
+                try:
+                    qty = int(variant.get('stock_quantity') or 0)
+                except (TypeError, ValueError):
+                    qty = 0
+                if qty > 0:
+                    total += qty
+            return int(total)
+
+        try:
+            return int(self.stock_quantity or 0)
+        except (TypeError, ValueError):
+            return 0
+
+    def _normalized_variants_list(self):
+        """Return variants as a list of dicts.
+
+        Variants should be stored as JSON, but we defensively handle strings.
+        """
+        if not self.variants:
+            return []
+
+        if isinstance(self.variants, list):
+            return self.variants
+
+        if isinstance(self.variants, str):
+            try:
+                return json.loads(self.variants) or []
+            except Exception:
+                return []
+
+        return []
 
     def to_dict(self, include_reviews: bool = False) -> Dict[str, Any]:
         """Convert product to dictionary"""
+        effective_stock = self.effective_stock_quantity
         result = {
             'id': self.id,
             'sku': self.sku,
@@ -254,9 +348,9 @@ class Product(db.Model):
             'image_url': self.image_url,
             'gallery_images': self.gallery_images or [],
             'is_active': self.is_active,
-            'stock_quantity': self.stock_quantity,
-            'is_in_stock': self.is_in_stock,
-            'is_low_stock': self.is_low_stock,
+            'stock_quantity': effective_stock,
+            'is_in_stock': effective_stock > 0,
+            'is_low_stock': 0 < effective_stock <= self.low_stock_threshold,
             'is_featured': self.is_featured,
             'floral_notes': self.floral_notes or [],
             'harvest_location': self.harvest_location,
@@ -283,7 +377,7 @@ class Product(db.Model):
             'faq': self.faq or [],
             
             # Variants (NEW) - safely handle variants field
-            'variants': self.variants if isinstance(self.variants, list) else [],
+            'variants': self._normalized_variants_list(),
             'default_variant': self.get_default_variant()
         }
         
@@ -3494,13 +3588,45 @@ def handle_transactions():
                 # Format address
                 address_str = ""
                 if order.shipping_address and isinstance(order.shipping_address, dict):
-                    addr_parts = [
-                        order.shipping_address.get('address_line_1'),
-                        order.shipping_address.get('city'),
-                        order.shipping_address.get('state'),
-                        order.shipping_address.get('postal_code')
-                    ]
+                    sa = order.shipping_address
+                    addr1 = (
+                        sa.get('address_line_1')
+                        or sa.get('address1')
+                        or sa.get('address')
+                        or sa.get('street')
+                        or ''
+                    )
+                    addr2 = (
+                        sa.get('address_line_2')
+                        or sa.get('address2')
+                        or sa.get('apt')
+                        or sa.get('apartment')
+                        or sa.get('suite')
+                        or ''
+                    )
+                    city = sa.get('city') or ''
+                    state = sa.get('state') or ''
+                    postal = (
+                        sa.get('postal_code')
+                        or sa.get('zip')
+                        or sa.get('pincode')
+                        or ''
+                    )
+
+                    addr_parts = [addr1, addr2, city, state, postal]
                     address_str = ", ".join([p for p in addr_parts if p])
+
+                # Extract phone number (from cart shipping info or manual entry)
+                phone_str = ""
+                if order.shipping_address and isinstance(order.shipping_address, dict):
+                    phone_str = (
+                        order.shipping_address.get('phone')
+                        or order.shipping_address.get('mobile')
+                        or order.shipping_address.get('phone_number')
+                        or ""
+                    )
+                if not phone_str and getattr(order, 'user', None) is not None:
+                    phone_str = getattr(order.user, 'phone', '') or phone_str
                 
                 # Determine weight class
                 weight_class = "—"
@@ -3530,6 +3656,7 @@ def handle_transactions():
                     'id': order.order_number,
                     'customerName': customer_name,
                     'customerEmail': order.email,
+                    'phone': phone_str,
                     'items': items_str,
                     'weightClass': weight_class,
                     'total': float(order.total_amount),
@@ -3551,12 +3678,31 @@ def handle_transactions():
         try:
             data = request.get_json()
             
-            # Create new order
-            order_date = datetime.utcnow()
+            # Create new order - use current IST time as default
+            order_date = datetime.now()  # Use local server time (IST)
             if data.get('date'):
                 try:
-                    order_date = datetime.fromisoformat(data.get('date').replace('Z', '+00:00'))
-                except ValueError:
+                    # Parse date string without timezone conversion
+                    date_str = data.get('date')
+                    # Remove timezone info if present
+                    date_str = date_str.replace('Z', '').replace('+00:00', '')
+                    
+                    # If date doesn't have time component, add current time
+                    if 'T' not in date_str:
+                        # Date only (e.g., "2026-01-02"), add current time
+                        current_time = datetime.now().strftime('%H:%M:%S')
+                        date_str = f"{date_str}T{current_time}"
+                        logger.info(f"Date without time detected, adding current time: {date_str}")
+                    elif date_str.endswith('T00:00:00') or date_str.endswith('T00:00'):
+                        # Midnight time, replace with current time
+                        current_time = datetime.now().strftime('%H:%M:%S')
+                        date_str = date_str.split('T')[0] + f'T{current_time}'
+                        logger.info(f"Midnight time detected, replacing with current time: {date_str}")
+                    
+                    # Parse as naive datetime (local time)
+                    order_date = datetime.fromisoformat(date_str)
+                except ValueError as e:
+                    logger.error(f"Error parsing date: {e}")
                     pass
 
             order = Order(
@@ -3572,6 +3718,7 @@ def handle_transactions():
                     'first_name': data.get('customerName', 'Guest'),
                     'last_name': '',
                     'email': data.get('customerEmail'),
+                    'phone': data.get('phone') or '',
                     'address_line_1': data.get('address', '')
                 }
             )
@@ -3705,6 +3852,157 @@ def get_transaction_stats():
     except Exception as e:
         logger.error(f"Error fetching transaction stats: {str(e)}")
         return jsonify({'error': str(e)}), 500
+
+@app.route('/api/transactions/send-unattended-notification', methods=['POST'])
+def send_unattended_notification():
+    """Send email notification for unattended orders"""
+    try:
+        data = request.get_json()
+        
+        if not data or 'orders' not in data:
+            return jsonify({'error': 'Orders data required'}), 400
+        
+        orders = data.get('orders', [])
+        
+        if not orders:
+            return jsonify({'message': 'No unattended orders to notify', 'sent': False}), 200
+        
+        # Create HTML email content
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{
+                    font-family: 'Arial', sans-serif;
+                    line-height: 1.6;
+                    color: #333;
+                    max-width: 800px;
+                    margin: 0 auto;
+                    padding: 20px;
+                }}
+                .header {{
+                    background: linear-gradient(135deg, #d4a574, #b8860b);
+                    color: white;
+                    padding: 20px;
+                    border-radius: 8px;
+                    margin-bottom: 20px;
+                }}
+                .alert {{
+                    background-color: #fff3cd;
+                    border: 1px solid #ffc107;
+                    color: #856404;
+                    padding: 15px;
+                    border-radius: 5px;
+                    margin-bottom: 20px;
+                }}
+                .order-card {{
+                    background: #fff;
+                    border: 1px solid #ddd;
+                    border-radius: 8px;
+                    padding: 15px;
+                    margin-bottom: 15px;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                }}
+                .order-header {{
+                    font-size: 18px;
+                    font-weight: bold;
+                    color: #b8860b;
+                    margin-bottom: 10px;
+                }}
+                .order-detail {{
+                    margin: 5px 0;
+                }}
+                .label {{
+                    font-weight: bold;
+                    color: #555;
+                }}
+                .footer {{
+                    margin-top: 30px;
+                    padding-top: 20px;
+                    border-top: 2px solid #d4a574;
+                    text-align: center;
+                    color: #666;
+                }}
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>🔔 Unattended Orders Alert - Ecomom Honey</h1>
+                <p>You have {len(orders)} unattended order(s) requiring attention</p>
+            </div>
+            
+            <div class="alert">
+                <strong>⚠️ Action Required:</strong> The following orders are pending and need to be processed.
+            </div>
+            
+            <div class="orders-container">
+        """
+        
+        # Add each order details
+        for idx, order in enumerate(orders, 1):
+            order_id = order.get('id', 'N/A')
+            customer_name = order.get('customerName', 'N/A')
+            customer_email = order.get('customerEmail', 'N/A')
+            items = order.get('items', 'N/A')
+            total = order.get('total', 0)
+            date = order.get('date', 'N/A')
+            address = order.get('address', 'N/A')
+            weight = order.get('weightClass', 'N/A')
+            
+            html_content += f"""
+                <div class="order-card">
+                    <div class="order-header">Order #{idx}: {order_id}</div>
+                    <div class="order-detail"><span class="label">Customer:</span> {customer_name}</div>
+                    <div class="order-detail"><span class="label">Email:</span> {customer_email}</div>
+                    <div class="order-detail"><span class="label">Items:</span> {items}</div>
+                    <div class="order-detail"><span class="label">Weight Class:</span> {weight}</div>
+                    <div class="order-detail"><span class="label">Total Amount:</span> ₹{total:.2f}</div>
+                    <div class="order-detail"><span class="label">Order Date:</span> {date}</div>
+                    <div class="order-detail"><span class="label">Delivery Address:</span> {address}</div>
+                </div>
+            """
+        
+        html_content += """
+            </div>
+            
+            <div class="footer">
+                <p><strong>Ecomom Honey - Admin Notification System</strong></p>
+                <p>This is an automated notification. Please log in to the admin panel to process these orders.</p>
+                <p style="margin-top: 10px;">
+                    <a href="https://ecomom.in/transactions.html" 
+                       style="background: #b8860b; color: white; padding: 10px 20px; 
+                              text-decoration: none; border-radius: 5px; display: inline-block;">
+                        View Transactions
+                    </a>
+                </p>
+            </div>
+        </body>
+        </html>
+        """
+        
+        # Send email
+        subject = f"🔔 Ecomom Honey - {len(orders)} Unattended Order(s) Alert"
+        success = send_email_notification(subject, html_content)
+        
+        if success:
+            logger.info(f"Unattended orders notification sent successfully for {len(orders)} orders")
+            return jsonify({
+                'success': True,
+                'message': f'Email notification sent successfully for {len(orders)} unattended orders',
+                'sent': True,
+                'count': len(orders)
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'message': 'Failed to send email notification',
+                'sent': False
+            }), 500
+        
+    except Exception as e:
+        logger.error(f"Error sending unattended notification: {str(e)}")
+        return jsonify({'error': str(e), 'sent': False}), 500
 
 @app.route('/api/admin/orders', methods=['GET'])
 def get_admin_orders():

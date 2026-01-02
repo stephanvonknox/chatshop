@@ -1029,7 +1029,7 @@
         <button class="btn btn-secondary" onclick="refreshProducts()">
           🔄 Refresh
         </button>
-        <button class="btn btn-primary" onclick="openAddProductModal()">
+        <button class="btn btn-primary" onclick="openDetailedAddProductModal()">
           ➕ Add Product
         </button>
       </div>
@@ -1294,7 +1294,7 @@
           <div class="form-group">
             <label>Main Image</label>
             <img id="detailedMainImagePreview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
-            <input type="file" id="detailedMainImageFile" accept="image/*">
+            <input type="file" id="detailedMainImageFile" accept="image/jpeg,image/jpg,image/png,image/webp">
             <input type="hidden" id="detailedMainImageUrl">
           </div>
           <div class="form-group">
@@ -1303,35 +1303,35 @@
             <div style="margin-bottom: 15px;">
               <label style="font-weight:normal; font-size:0.9em;">Thumbnail 1</label>
               <img id="detailedThumb1Preview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
-              <input type="file" id="detailedThumb1File" accept="image/*">
+              <input type="file" id="detailedThumb1File" accept="image/jpeg,image/jpg,image/png,image/webp">
               <input type="hidden" id="detailedThumb1Url">
             </div>
 
             <div style="margin-bottom: 15px;">
               <label style="font-weight:normal; font-size:0.9em;">Thumbnail 2</label>
               <img id="detailedThumb2Preview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
-              <input type="file" id="detailedThumb2File" accept="image/*">
+              <input type="file" id="detailedThumb2File" accept="image/jpeg,image/jpg,image/png,image/webp">
               <input type="hidden" id="detailedThumb2Url">
             </div>
 
             <div style="margin-bottom: 15px;">
               <label style="font-weight:normal; font-size:0.9em;">Thumbnail 3</label>
               <img id="detailedThumb3Preview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
-              <input type="file" id="detailedThumb3File" accept="image/*">
+              <input type="file" id="detailedThumb3File" accept="image/jpeg,image/jpg,image/png,image/webp">
               <input type="hidden" id="detailedThumb3Url">
             </div>
 
             <div style="margin-bottom: 15px;">
               <label style="font-weight:normal; font-size:0.9em;">Thumbnail 4 (Video Thumbnail)</label>
               <img id="detailedThumb4Preview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
-              <input type="file" id="detailedThumb4File" accept="image/*">
+              <input type="file" id="detailedThumb4File" accept="image/jpeg,image/jpg,image/png,image/webp">
               <input type="hidden" id="detailedThumb4Url">
             </div>
           </div>
           <div class="form-group">
             <label>Feature Image (Kombu Benefits)</label>
             <img id="detailedFeatureImagePreview" class="preview-img" style="display:none; max-width: 100px; max-height: 100px; margin-bottom: 10px; border: 1px solid #ddd; padding: 2px;">
-            <input type="file" id="detailedFeatureImageFile" accept="image/*">
+            <input type="file" id="detailedFeatureImageFile" accept="image/jpeg,image/jpg,image/png,image/webp">
             <input type="hidden" id="detailedFeatureImageUrl">
           </div>
 
@@ -1368,7 +1368,7 @@
 
       <div class="modal-footer">
         <button class="btn btn-secondary" onclick="closeDetailedEditModal()">Cancel</button>
-        <button class="btn btn-success" onclick="saveDetailedProduct()">💾 Save Changes</button>
+        <button class="btn btn-success" id="detailedSaveBtn" onclick="saveDetailedProduct()">💾 Save Changes</button>
       </div>
     </div>
   </div>
@@ -1817,6 +1817,48 @@
       document.getElementById('productModal').classList.add('active');
     }
 
+    // Open Detailed Add Product Modal (same UX as Edit)
+    window.openDetailedAddProductModal = function openDetailedAddProductModal() {
+      // Create-mode state
+      editingDetailedProductId = null;
+      editingDetailedProductSku = '';
+
+      // Title + button label
+      document.getElementById('detailedEditTitle').textContent = 'Add Product Details';
+      const saveBtn = document.getElementById('detailedSaveBtn');
+      if (saveBtn) saveBtn.textContent = '💾 Create Product';
+
+      // Reset form + hidden id
+      const form = document.getElementById('detailedProductForm');
+      if (form) form.reset();
+      document.getElementById('detailedProductId').value = '';
+
+      // Clear images
+      setDetailedImageField('detailedMainImage', '');
+      setDetailedImageField('detailedFeatureImage', '');
+      setDetailedImageField('detailedThumb1', '');
+      setDetailedImageField('detailedThumb2', '');
+      setDetailedImageField('detailedThumb3', '');
+      setDetailedImageField('detailedThumb4', '');
+
+      // Clear dynamic sections
+      document.getElementById('detailedBenefitsContainer').innerHTML = '';
+      document.getElementById('detailedFaqContainer').innerHTML = '';
+      const msg = document.getElementById('detailedMessage');
+      if (msg) msg.style.display = 'none';
+
+      // Render blank variants (fixed 3)
+      const variantsContainer = document.getElementById('detailedVariantsContainer');
+      variantsContainer.innerHTML = `
+        ${renderFixedVariant('250', '', 0, false, '')}
+        ${renderFixedVariant('500', '', 0, true, '')}
+        ${renderFixedVariant('1000', '', 0, false, '')}
+      `;
+
+      // Show modal
+      document.getElementById('detailedEditModal').classList.add('active');
+    }
+
     // Edit Product
     window.editProduct = async function editProduct(productId) {
       console.log(`✏️✏️✏️ DETAILED EDIT MODAL OPENING for product ${productId} ✏️✏️✏️`);
@@ -2200,6 +2242,27 @@
 
     // Upload file for detailed edit
     async function uploadDetailedFile(file) {
+      // Client-side validation to match backend constraints
+      const allowedMimeTypes = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+      const allowedExtensions = new Set(['jpg', 'jpeg', 'png', 'webp']);
+
+      if (!file) {
+        throw new Error('No file provided');
+      }
+
+      const filename = String(file.name || '');
+      const ext = filename.includes('.') ? filename.split('.').pop().toLowerCase() : '';
+
+      if (file.type && !allowedMimeTypes.has(file.type)) {
+        throw new Error('Invalid image type. Please use JPG, PNG, or WebP.');
+      }
+      if (ext && !allowedExtensions.has(ext)) {
+        throw new Error('Invalid file extension. Allowed: jpg, jpeg, png, webp.');
+      }
+      if (typeof file.size === 'number' && file.size > 5 * 1024 * 1024) {
+        throw new Error('File size must be less than 5MB');
+      }
+
       const formData = new FormData();
       formData.append('image', file);
       
@@ -2209,9 +2272,21 @@
         body: formData
       });
       
-      if (!response.ok) throw new Error('Upload failed');
+      if (!response.ok) {
+        let msg = `Upload failed (${response.status})`;
+        try {
+          const err = await response.json();
+          if (err && err.error) msg = err.error;
+        } catch (_) {
+          // ignore
+        }
+        throw new Error(msg);
+      }
+
       const data = await response.json();
-      return data.url;
+      const url = data.url || data.image_url;
+      if (!url) throw new Error('Upload succeeded but no URL returned');
+      return url;
     }
 
     // Get image URL helper for detailed edit
@@ -2228,6 +2303,7 @@
     function getDetailedVariantsData(baseSku) {
       const container = document.getElementById('detailedVariantsContainer');
       const variants = [];
+      const skuBase = (baseSku || '').trim();
       const weights = [
         { value: '250', display: '250g' },
         { value: '500', display: '500g' },
@@ -2246,17 +2322,22 @@
         const price = parseFloat(priceInput.value);
         if (isNaN(price) || price < 0) return; 
 
-        const variantSku = w.value === '1000' ? `${baseSku}-1KG` : `${baseSku}-${w.value}G`;
-
-        variants.push({
+        const variantData = {
           weight: w.display,
           weight_grams: parseInt(w.value),
           price: price,
           compare_at_price: compareInput.value ? parseFloat(compareInput.value) : null,
           stock_quantity: parseInt(stockInput.value) || 0,
-          sku: variantSku,
           is_default: isDefault
-        });
+        };
+
+        // Only include SKU if we have a reliable base SKU.
+        // For create-mode, the backend may auto-generate the product SKU and variants.
+        if (skuBase) {
+          variantData.sku = w.value === '1000' ? `${skuBase}-1KG` : `${skuBase}-${w.value}G`;
+        }
+
+        variants.push(variantData);
       });
       
       // Ensure one default
@@ -2272,14 +2353,22 @@
     // Save detailed product
     window.saveDetailedProduct = async function saveDetailedProduct() {
       console.log(`💾 Saving product with ID: ${editingDetailedProductId}`);
-      
-      if (!editingDetailedProductId) {
-        console.error('❌ ERROR: No product ID set for editing');
-        showDetailedMessage('No product selected for editing', 'error');
-        return;
-      }
+
+      const isCreateMode = !editingDetailedProductId;
 
       try {
+        // Basic validation (browser required attrs may not always trigger)
+        const nameVal = document.getElementById('detailedTitle').value.trim();
+        const shortDescVal = document.getElementById('detailedShortDescription').value.trim();
+        if (!nameVal) {
+          showDetailedMessage('Product Title is required', 'error');
+          return;
+        }
+        if (!shortDescVal) {
+          showDetailedMessage('Short Description is required', 'error');
+          return;
+        }
+
         // Upload images if new files selected
         const mainImageUrl = await getDetailedImageUrl('detailedMainImageFile', 'detailedMainImageUrl');
         const featureImageUrl = await getDetailedImageUrl('detailedFeatureImageFile', 'detailedFeatureImageUrl');
@@ -2312,9 +2401,9 @@
         const variants = getDetailedVariantsData(editingDetailedProductSku);
 
         const productData = {
-          name: document.getElementById('detailedTitle').value.trim(),
+          name: nameVal,
           price: parseFloat(document.getElementById('detailedPrice').value) || 0,
-          short_description: document.getElementById('detailedShortDescription').value.trim(),
+          short_description: shortDescVal,
           description: document.getElementById('detailedDescription').value.trim(),
           ingredients: document.getElementById('detailedIngredients').value.trim(),
           shipping: document.getElementById('detailedShipping').value.trim(),
@@ -2332,21 +2421,47 @@
           variants: variants
         };
 
-        const response = await fetch(`${API_BASE}/admin/products/${editingDetailedProductId}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          credentials: 'include',
-          body: JSON.stringify(productData)
-        });
+        let response;
+        if (isCreateMode) {
+          // Let backend auto-generate SKU/slug as needed
+          productData.sku = '';
+          productData.is_active = true;
+          productData.is_featured = false;
+
+          response = await fetch(`${API_BASE}/admin/products`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            credentials: 'include',
+            body: JSON.stringify(productData)
+          });
+        } else {
+          response = await fetch(`${API_BASE}/admin/products/${editingDetailedProductId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            credentials: 'include',
+            body: JSON.stringify(productData)
+          });
+        }
 
         if (!response.ok) {
           const error = await response.json();
           throw new Error(error.error || 'Failed to save product');
         }
 
-        showToast('Product updated successfully!', 'success');
+        if (isCreateMode) {
+          showToast('Product created successfully!', 'success');
+        } else {
+          showToast('Product updated successfully!', 'success');
+        }
+
+        // Restore button label for next time
+        const saveBtn = document.getElementById('detailedSaveBtn');
+        if (saveBtn) saveBtn.textContent = '💾 Save Changes';
+
         closeDetailedEditModal();
         await loadProducts();
         
