@@ -175,8 +175,26 @@
         });
 
         if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to add item');
+          let errorData = null;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            // ignore JSON parse errors
+          }
+
+          // Keep local cart consistent with server on validation failures.
+          try {
+            const refreshedCart = await this.fetchCartFromBackend();
+            this.saveToLocalStorage(refreshedCart);
+            this.emit('cart:updated', refreshedCart);
+          } catch (e) {
+            // ignore refresh failures
+          }
+
+          const err = new Error((errorData && errorData.error) || 'Failed to add item');
+          err.status = response.status;
+          err.data = errorData;
+          throw err;
         }
 
         const data = await response.json();
@@ -192,14 +210,19 @@
         return cart;
       } catch (error) {
         console.error('[CartAPI] Add item failed:', error);
-        
-        // Fallback to local storage
+
+        // If we got a server response, do not flip to offline mode.
+        if (!this.offlineMode && (error && typeof error.status === 'number')) {
+          throw error;
+        }
+
+        // Fallback to local storage only for network/transport failures.
         if (!this.offlineMode) {
           console.warn('[CartAPI] Falling back to offline mode');
           this.offlineMode = true;
           return this.addItemLocal(product, quantity);
         }
-        
+
         throw error;
       }
     }
@@ -260,8 +283,26 @@
         });
 
         if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to update item');
+          let errorData = null;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            // ignore JSON parse errors
+          }
+
+          // Keep local cart consistent with server on validation failures.
+          try {
+            const refreshedCart = await this.fetchCartFromBackend();
+            this.saveToLocalStorage(refreshedCart);
+            this.emit('cart:updated', refreshedCart);
+          } catch (e) {
+            // If refresh fails, still surface the original error.
+          }
+
+          const err = new Error((errorData && errorData.error) || 'Failed to update item');
+          err.status = response.status;
+          err.data = errorData;
+          throw err;
         }
 
         const data = await response.json();
@@ -274,12 +315,18 @@
         return cart;
       } catch (error) {
         console.error('[CartAPI] Update item failed:', error);
-        
+
+        // Only fall back to offline mode for network/transport failures.
+        // If we received a server response (status present), do not mutate local cart.
+        if (!this.offlineMode && (error && typeof error.status === 'number')) {
+          throw error;
+        }
+
         if (!this.offlineMode) {
           this.offlineMode = true;
           return this.updateItemLocal(itemId, quantity);
         }
-        
+
         throw error;
       }
     }
@@ -289,8 +336,14 @@
      */
     updateItemLocal(itemId, quantity) {
       const cart = this.getFromLocalStorage();
-      
-      const itemIndex = cart.items.findIndex(item => item.id === itemId);
+
+      const targetId = String(itemId);
+      const itemIndex = cart.items.findIndex(item => {
+        const candidates = [];
+        if (item && item.id != null) candidates.push(String(item.id));
+        if (item && item.item_id != null) candidates.push(String(item.item_id));
+        return candidates.includes(targetId);
+      });
       if (itemIndex < 0) {
         throw new Error('Item not found');
       }
@@ -345,8 +398,26 @@
         }
 
         if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to remove item');
+          let errorData = null;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            // ignore JSON parse errors
+          }
+
+          // Keep local cart consistent with server on validation failures.
+          try {
+            const refreshedCart = await this.fetchCartFromBackend();
+            this.saveToLocalStorage(refreshedCart);
+            this.emit('cart:updated', refreshedCart);
+          } catch (e) {
+            // If refresh fails, still surface the original error.
+          }
+
+          const err = new Error((errorData && errorData.error) || 'Failed to remove item');
+          err.status = response.status;
+          err.data = errorData;
+          throw err;
         }
 
         const data = await response.json();
@@ -359,13 +430,18 @@
         return cart;
       } catch (error) {
         console.error('[CartAPI] Remove item failed:', error);
-        
+
+        // If we got a server response, do not mutate local cart.
+        if (!this.offlineMode && (error && typeof error.status === 'number')) {
+          throw error;
+        }
+
         if (!this.offlineMode) {
-          // Don't switch to offline mode for simple errors, just try local update
-          // this.offlineMode = true; 
+          // Network/transport failure fallback only.
+          this.offlineMode = true;
           return this.updateItemLocal(itemId, 0);
         }
-        
+
         throw error;
       }
     }

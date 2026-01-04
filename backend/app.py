@@ -98,6 +98,211 @@ def send_email_notification(subject: str, html_content: str, to_email: str = EMA
         logger.error(f"Failed to send email: {str(e)}")
         return False
 
+
+def _format_order_address(order: 'Order') -> str:
+    """Best-effort address formatting for notification emails."""
+    try:
+        if order.shipping_address and isinstance(order.shipping_address, dict):
+            sa = order.shipping_address
+            addr1 = (
+                sa.get('address_line_1')
+                or sa.get('address1')
+                or sa.get('address')
+                or sa.get('street')
+                or ''
+            )
+            addr2 = (
+                sa.get('address_line_2')
+                or sa.get('address2')
+                or sa.get('apt')
+                or sa.get('apartment')
+                or sa.get('suite')
+                or ''
+            )
+            city = sa.get('city') or ''
+            state = sa.get('state') or ''
+            postal = (
+                sa.get('postal_code')
+                or sa.get('zip')
+                or sa.get('pincode')
+                or ''
+            )
+
+            addr_parts = [addr1, addr2, city, state, postal]
+            return ", ".join([p for p in addr_parts if p])
+    except Exception:
+        pass
+    return ""
+
+
+def _order_to_unattended_dict(order: 'Order') -> Dict[str, Any]:
+    """Convert an Order model to the minimal dict expected by unattended email builder."""
+    customer_name = "Guest"
+    if order.shipping_address and isinstance(order.shipping_address, dict):
+        fname = order.shipping_address.get('first_name', '')
+        lname = order.shipping_address.get('last_name', '')
+        if fname or lname:
+            customer_name = f"{fname} {lname}".strip()
+    elif getattr(order, 'user', None):
+        customer_name = f"{order.user.first_name} {order.user.last_name}".strip()
+
+    items_list: List[str] = []
+    if getattr(order, 'items', None):
+        for item in order.items:
+            try:
+                items_list.append(f"{item.quantity}x {item.product_name}")
+            except Exception:
+                continue
+
+    # Best-effort weight class
+    weight_class = "—"
+    try:
+        weights: List[str] = []
+        if getattr(order, 'items', None):
+            for item in order.items:
+                try:
+                    prod = Product.query.get(item.product_id)
+                    if prod and getattr(prod, 'weight', None):
+                        w = prod.weight
+                        if w >= 1000:
+                            weights.append(f"{w/1000:g}KG")
+                        else:
+                            weights.append(f"{w:g}G")
+                except Exception:
+                    continue
+        if weights:
+            weight_class = ", ".join(sorted(set(weights)))
+    except Exception:
+        pass
+
+    return {
+        'id': order.order_number,
+        'customerName': customer_name,
+        'customerEmail': order.email,
+        'items': ", ".join(items_list),
+        'weightClass': weight_class,
+        'total': float(order.total_amount or 0),
+        'date': order.created_at.isoformat() if order.created_at else '',
+        'address': _format_order_address(order)
+    }
+
+
+def _build_unattended_orders_email(orders: List[Dict[str, Any]], subject: str) -> Dict[str, Any]:
+    """Build (subject, html) for unattended orders notification."""
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{
+                font-family: 'Arial', sans-serif;
+                line-height: 1.6;
+                color: #333;
+                max-width: 800px;
+                margin: 0 auto;
+                padding: 20px;
+            }}
+            .header {{
+                background: linear-gradient(135deg, #d4a574, #b8860b);
+                color: white;
+                padding: 20px;
+                border-radius: 8px;
+                margin-bottom: 20px;
+            }}
+            .alert {{
+                background-color: #fff3cd;
+                border: 1px solid #ffc107;
+                color: #856404;
+                padding: 15px;
+                border-radius: 5px;
+                margin-bottom: 20px;
+            }}
+            .order-card {{
+                background: #fff;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                padding: 15px;
+                margin-bottom: 15px;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }}
+            .order-header {{
+                font-size: 18px;
+                font-weight: bold;
+                color: #b8860b;
+                margin-bottom: 10px;
+            }}
+            .order-detail {{
+                margin: 5px 0;
+            }}
+            .label {{
+                font-weight: bold;
+                color: #555;
+            }}
+            .footer {{
+                margin-top: 30px;
+                padding-top: 20px;
+                border-top: 2px solid #d4a574;
+                text-align: center;
+                color: #666;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <h1>🔔 Unattended Orders Alert - Ecomom Honey</h1>
+            <p>You have {len(orders)} unattended order(s) requiring attention</p>
+        </div>
+        
+        <div class="alert">
+            <strong>⚠️ Action Required:</strong> The following orders are pending and need to be processed.
+        </div>
+        
+        <div class="orders-container">
+    """
+
+    for idx, order in enumerate(orders, 1):
+        order_id = order.get('id', 'N/A')
+        customer_name = order.get('customerName', 'N/A')
+        customer_email = order.get('customerEmail', 'N/A')
+        items = order.get('items', 'N/A')
+        total = float(order.get('total') or 0)
+        date = order.get('date', 'N/A')
+        address = order.get('address', 'N/A')
+        weight = order.get('weightClass', 'N/A')
+
+        html_content += f"""
+            <div class="order-card">
+                <div class="order-header">Order #{idx}: {order_id}</div>
+                <div class="order-detail"><span class="label">Customer:</span> {customer_name}</div>
+                <div class="order-detail"><span class="label">Email:</span> {customer_email}</div>
+                <div class="order-detail"><span class="label">Items:</span> {items}</div>
+                <div class="order-detail"><span class="label">Weight Class:</span> {weight}</div>
+                <div class="order-detail"><span class="label">Total Amount:</span> ₹{total:.2f}</div>
+                <div class="order-detail"><span class="label">Order Date:</span> {date}</div>
+                <div class="order-detail"><span class="label">Delivery Address:</span> {address}</div>
+            </div>
+        """
+
+    html_content += """
+        </div>
+        
+        <div class="footer">
+            <p><strong>Ecomom Honey - Admin Notification System</strong></p>
+            <p>This is an automated notification. Please log in to the admin panel to process these orders.</p>
+            <p style="margin-top: 10px;">
+                <a href="https://ecomom.in/transactions.html" 
+                   style="background: #b8860b; color: white; padding: 10px 20px; 
+                          text-decoration: none; border-radius: 5px; display: inline-block;">
+                    View Transactions
+                </a>
+            </p>
+        </div>
+    </body>
+    </html>
+    """
+
+    return {'subject': subject, 'html': html_content}
+
 # Ensure upload directory exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
@@ -2642,18 +2847,36 @@ def add_to_cart():
         item_price = product.price  # Default to product price
         available_stock = product.stock_quantity  # Default to product stock
         
-        if variant_sku and product.variants:
-            # Find the matching variant and use its price and stock
-            variant_found = False
-            for variant in product.variants:
-                if variant.get('sku') == variant_sku:
-                    item_price = variant.get('price', product.price)
-                    available_stock = variant.get('stock_quantity', product.stock_quantity)
-                    variant_found = True
-                    break
-            
-            if not variant_found:
+        if (variant_sku or variant_name) and product.variants:
+            # Find the matching variant and use its price and stock.
+            # Primary match: sku. Fallback: weight/name (for legacy/bad data where sku is missing).
+            matched_variant = None
+
+            if variant_sku:
+                for variant in product.variants:
+                    if variant.get('sku') == variant_sku:
+                        matched_variant = variant
+                        break
+
+            if not matched_variant and variant_name:
+                wanted = str(variant_name).strip().lower()
+                for variant in product.variants:
+                    if str(variant.get('weight', '')).strip().lower() == wanted:
+                        matched_variant = variant
+                        break
+
+            if not matched_variant:
                 return jsonify({'error': 'Variant not found'}), 404
+
+            item_price = matched_variant.get('price', product.price)
+            available_stock = matched_variant.get('stock_quantity', product.stock_quantity)
+
+            # Ensure we have some stable identifier for the cart item even if the variant lacks sku.
+            if not variant_sku:
+                variant_sku = matched_variant.get('sku')
+            if not variant_sku:
+                weight_part = str(matched_variant.get('weight') or variant_name or '').strip()
+                variant_sku = f"{product.sku}-{weight_part}".replace(' ', '').upper()
         
         # Check stock availability
         if available_stock < quantity:
@@ -2736,9 +2959,28 @@ def update_cart_item():
             # Remove item from cart
             db.session.delete(cart_item)
         else:
-            # Check stock availability
-            if cart_item.product.stock_quantity < quantity:
-                return jsonify({'error': 'Insufficient stock'}), 400
+            # Check stock availability (respect variant stock if present)
+            product = cart_item.product
+            available_stock = product.stock_quantity
+
+            if cart_item.variant_sku and getattr(product, 'variants', None):
+                matched = False
+                for variant in (product.variants or []):
+                    if variant.get('sku') == cart_item.variant_sku:
+                        available_stock = variant.get('stock_quantity', product.stock_quantity)
+                        matched = True
+                        break
+
+                # Fallback for legacy/bad data (variants missing sku): match by stored variant_name/weight
+                if (not matched) and cart_item.variant_name:
+                    wanted = str(cart_item.variant_name).strip().lower()
+                    for variant in (product.variants or []):
+                        if str(variant.get('weight', '')).strip().lower() == wanted:
+                            available_stock = variant.get('stock_quantity', product.stock_quantity)
+                            break
+
+            if available_stock < quantity:
+                return jsonify({'error': 'Insufficient stock', 'available_stock': available_stock}), 400
             
             # Update quantity
             cart_item.quantity = quantity
@@ -3857,134 +4099,24 @@ def get_transaction_stats():
 def send_unattended_notification():
     """Send email notification for unattended orders"""
     try:
-        data = request.get_json()
-        
-        if not data or 'orders' not in data:
+        data = request.get_json() or {}
+
+        if 'orders' not in data:
             return jsonify({'error': 'Orders data required'}), 400
-        
-        orders = data.get('orders', [])
-        
+
+        orders = data.get('orders') or []
+        if not isinstance(orders, list):
+            return jsonify({'error': 'Orders must be a list'}), 400
+
         if not orders:
             return jsonify({'message': 'No unattended orders to notify', 'sent': False}), 200
-        
-        # Create HTML email content
-        html_content = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body {{
-                    font-family: 'Arial', sans-serif;
-                    line-height: 1.6;
-                    color: #333;
-                    max-width: 800px;
-                    margin: 0 auto;
-                    padding: 20px;
-                }}
-                .header {{
-                    background: linear-gradient(135deg, #d4a574, #b8860b);
-                    color: white;
-                    padding: 20px;
-                    border-radius: 8px;
-                    margin-bottom: 20px;
-                }}
-                .alert {{
-                    background-color: #fff3cd;
-                    border: 1px solid #ffc107;
-                    color: #856404;
-                    padding: 15px;
-                    border-radius: 5px;
-                    margin-bottom: 20px;
-                }}
-                .order-card {{
-                    background: #fff;
-                    border: 1px solid #ddd;
-                    border-radius: 8px;
-                    padding: 15px;
-                    margin-bottom: 15px;
-                    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-                }}
-                .order-header {{
-                    font-size: 18px;
-                    font-weight: bold;
-                    color: #b8860b;
-                    margin-bottom: 10px;
-                }}
-                .order-detail {{
-                    margin: 5px 0;
-                }}
-                .label {{
-                    font-weight: bold;
-                    color: #555;
-                }}
-                .footer {{
-                    margin-top: 30px;
-                    padding-top: 20px;
-                    border-top: 2px solid #d4a574;
-                    text-align: center;
-                    color: #666;
-                }}
-            </style>
-        </head>
-        <body>
-            <div class="header">
-                <h1>🔔 Unattended Orders Alert - Ecomom Honey</h1>
-                <p>You have {len(orders)} unattended order(s) requiring attention</p>
-            </div>
-            
-            <div class="alert">
-                <strong>⚠️ Action Required:</strong> The following orders are pending and need to be processed.
-            </div>
-            
-            <div class="orders-container">
-        """
-        
-        # Add each order details
-        for idx, order in enumerate(orders, 1):
-            order_id = order.get('id', 'N/A')
-            customer_name = order.get('customerName', 'N/A')
-            customer_email = order.get('customerEmail', 'N/A')
-            items = order.get('items', 'N/A')
-            total = order.get('total', 0)
-            date = order.get('date', 'N/A')
-            address = order.get('address', 'N/A')
-            weight = order.get('weightClass', 'N/A')
-            
-            html_content += f"""
-                <div class="order-card">
-                    <div class="order-header">Order #{idx}: {order_id}</div>
-                    <div class="order-detail"><span class="label">Customer:</span> {customer_name}</div>
-                    <div class="order-detail"><span class="label">Email:</span> {customer_email}</div>
-                    <div class="order-detail"><span class="label">Items:</span> {items}</div>
-                    <div class="order-detail"><span class="label">Weight Class:</span> {weight}</div>
-                    <div class="order-detail"><span class="label">Total Amount:</span> ₹{total:.2f}</div>
-                    <div class="order-detail"><span class="label">Order Date:</span> {date}</div>
-                    <div class="order-detail"><span class="label">Delivery Address:</span> {address}</div>
-                </div>
-            """
-        
-        html_content += """
-            </div>
-            
-            <div class="footer">
-                <p><strong>Ecomom Honey - Admin Notification System</strong></p>
-                <p>This is an automated notification. Please log in to the admin panel to process these orders.</p>
-                <p style="margin-top: 10px;">
-                    <a href="https://ecomom.in/transactions.html" 
-                       style="background: #b8860b; color: white; padding: 10px 20px; 
-                              text-decoration: none; border-radius: 5px; display: inline-block;">
-                        View Transactions
-                    </a>
-                </p>
-            </div>
-        </body>
-        </html>
-        """
-        
-        # Send email
-        subject = f"🔔 Ecomom Honey - {len(orders)} Unattended Order(s) Alert"
-        success = send_email_notification(subject, html_content)
-        
+
+        email = _build_unattended_orders_email(
+            orders,
+            subject=f"🔔 Ecomom Honey - {len(orders)} Unattended Order(s) Alert"
+        )
+        success = send_email_notification(email['subject'], email['html'])
+
         if success:
             logger.info(f"Unattended orders notification sent successfully for {len(orders)} orders")
             return jsonify({
@@ -3993,13 +4125,13 @@ def send_unattended_notification():
                 'sent': True,
                 'count': len(orders)
             })
-        else:
-            return jsonify({
-                'success': False,
-                'message': 'Failed to send email notification',
-                'sent': False
-            }), 500
-        
+
+        return jsonify({
+            'success': False,
+            'message': 'Failed to send email notification',
+            'sent': False
+        }), 500
+
     except Exception as e:
         logger.error(f"Error sending unattended notification: {str(e)}")
         return jsonify({'error': str(e), 'sent': False}), 500
@@ -5267,10 +5399,7 @@ _phonepe_token_cache = {
 }
 
 def get_phonepe_oauth_token() -> Optional[str]:
-    """
-    Get OAuth access token for PhonePe V2 API.
-    Caches token until expiry.
-    """
+    'Get OAuth access token for PhonePe V2 API (cached until expiry).'
     import time
     
     # Check if we have a valid cached token
@@ -5309,13 +5438,13 @@ def get_phonepe_oauth_token() -> Optional[str]:
         return None
 
 def generate_phonepe_checksum(payload_base64: str, endpoint: str) -> str:
-    """Generate X-VERIFY checksum for PhonePe V1 API calls"""
+    'Generate X-VERIFY checksum for PhonePe V1 API calls.'
     verification_str = payload_base64 + endpoint + PHONEPE_SALT_KEY
     checksum = hashlib.sha256(verification_str.encode('utf-8')).hexdigest()
     return f"{checksum}###{PHONEPE_SALT_INDEX}"
 
 def verify_phonepe_callback(response_base64: str, x_verify: str) -> bool:
-    """Verify callback/webhook checksum from PhonePe"""
+    'Verify callback/webhook checksum from PhonePe.'
     if not PHONEPE_SALT_KEY:
         logger.warning("PHONEPE_SALT_KEY not configured, skipping verification")
         return True
@@ -5324,9 +5453,7 @@ def verify_phonepe_callback(response_base64: str, x_verify: str) -> bool:
     return x_verify == expected_checksum
 
 def handle_cod_order(data: dict, amount: float, user_id: str, order_id: str = None) -> tuple:
-    """
-    Handle Cash on Delivery order creation
-    """
+    'Handle Cash on Delivery order creation.'
     try:
         # Generate order ID
         transaction_id = order_id or f"COD{uuid.uuid4().hex[:12].upper()}"
@@ -5424,9 +5551,7 @@ def handle_cod_order(data: dict, amount: float, user_id: str, order_id: str = No
 
 @app.route('/api/orders/cod', methods=['POST'])
 def create_cod_order():
-    """
-    Create a Cash on Delivery order directly.
-    """
+    'Create a Cash on Delivery order directly.'
     try:
         data = request.get_json()
         amount = data.get('amount')
@@ -5443,11 +5568,9 @@ def create_cod_order():
 
 @app.route('/api/payment/initiate', methods=['POST'])
 def initiate_phonepe_payment():
-    """
-    Initiate a PhonePe payment using V2 API (OAuth) or fallback to V1 API.
-    Expects JSON: { amount: number (INR), mobile?: string, user_id?: string, order_id?: string, payment_method?: string }
-    Returns: { success: bool, redirectUrl?: string, transactionId?: string, error?: string, use_cod?: bool }
-    """
+    'Initiate a PhonePe payment (V2 OAuth with V1 fallback).'
+    # Expects JSON: { amount: number (INR), mobile?, user_id?, order_id?, payment_method? }
+    # Returns: { success, redirectUrl?, transactionId?, error?, use_cod? }
     try:
         data = request.get_json()
         amount = data.get('amount')
@@ -5505,9 +5628,7 @@ def initiate_phonepe_payment():
 
 
 def initiate_payment_v2(data: dict, transaction_id: str, amount_paise: int, base_url: str, oauth_token: str) -> tuple:
-    """
-    Initiate payment using PhonePe V2 API (OAuth-based Standard Checkout)
-    """
+    'Initiate payment using PhonePe V2 API (OAuth-based Standard Checkout).'
     try:
         # V2 API payload format
         payload = {
@@ -5645,9 +5766,7 @@ def initiate_payment_v2(data: dict, transaction_id: str, amount_paise: int, base
 
 
 def initiate_payment_v1(data: dict, transaction_id: str, amount_paise: int, base_url: str, user_id: str, mobile: str) -> tuple:
-    """
-    Initiate payment using PhonePe V1 API (Checksum-based)
-    """
+    'Initiate payment using PhonePe V1 API (checksum-based).'
     # Log configuration for debugging
     logger.info(f"PhonePe V1 Config - Merchant ID: {PHONEPE_MERCHANT_ID}, Base URL: {PHONEPE_BASE_URL}")
     
@@ -5797,10 +5916,8 @@ def initiate_payment_v1(data: dict, transaction_id: str, amount_paise: int, base
 
 @app.route('/api/payment/callback', methods=['GET', 'POST'])
 def phonepe_callback():
-    """
-    Handle redirect callback from PhonePe after payment.
-    User is redirected here after completing/canceling payment on PhonePe.
-    """
+    'Handle redirect callback from PhonePe after payment.'
+    # User is redirected here after completing/canceling payment on PhonePe.
     try:
         transaction_id = request.args.get('txnId') or request.form.get('transactionId')
         
@@ -5852,11 +5969,10 @@ def phonepe_callback():
 
 @app.route('/api/payment/webhook', methods=['POST'])
 def phonepe_webhook():
-    """
-    Receive payment status updates from PhonePe (Server-to-Server).
-    This endpoint is called by PhonePe's servers to notify about payment status changes.
-    Protected by Basic Authentication configured in PhonePe dashboard.
-    """
+    'PhonePe server-to-server payment status webhook.'
+    # Receive payment status updates from PhonePe (Server-to-Server).
+    # Called by PhonePe to notify about payment status changes.
+    # Protected by Basic Authentication configured in PhonePe dashboard.
     try:
         # Verify Basic Authentication
         auth = request.authorization
@@ -5920,9 +6036,26 @@ def phonepe_webhook():
 
         # Update order based on payment status
         if code == 'PAYMENT_SUCCESS':
+            was_paid = (order.payment_status == 'paid')
             order.status = 'confirmed'
             order.payment_status = 'paid'
             logger.info(f"Payment successful for order: {transaction_id}")
+
+            # Send admin notification only once per order.
+            if not was_paid:
+                try:
+                    order_dict = _order_to_unattended_dict(order)
+                    email = _build_unattended_orders_email(
+                        [order_dict],
+                        subject=f"🔔 Ecomom Honey - New Order Confirmed ({order.order_number})"
+                    )
+                    sent = send_email_notification(email['subject'], email['html'])
+                    if sent:
+                        logger.info(f"Admin notification email sent for confirmed order {order.order_number} (webhook)")
+                    else:
+                        logger.warning(f"Admin notification email failed for confirmed order {order.order_number} (webhook)")
+                except Exception as e:
+                    logger.error(f"Failed to send admin notification for order {getattr(order, 'order_number', transaction_id)} (webhook): {str(e)}")
         elif code == 'PAYMENT_PENDING':
             order.payment_status = 'pending'
             logger.info(f"Payment pending for order: {transaction_id}")
@@ -5948,11 +6081,7 @@ def phonepe_webhook():
         return jsonify({'error': str(e)}), 500
 
 def check_payment_status_internal(transaction_id: str) -> dict:
-    """
-    Internal function to check payment status from PhonePe.
-    Supports both V2 (OAuth) and V1 (Checksum) APIs.
-    Returns dict with success, payment_status, code, and other details.
-    """
+    'Internal helper: check PhonePe payment status (V2 OAuth, fallback to V1 checksum).'
     try:
         # Try V2 API first (OAuth-based)
         oauth_token = get_phonepe_oauth_token()
@@ -6055,11 +6184,7 @@ def check_payment_status_internal(transaction_id: str) -> dict:
 
 @app.route('/api/payment/status/<transaction_id>', methods=['GET'])
 def get_payment_status(transaction_id):
-    """
-    Check the status of a payment.
-    GET /api/payment/status/<transaction_id>
-    Returns: { success: bool, status: string, order?: object }
-    """
+    'Check payment status for an order/transaction.'
     try:
         # First check our database
         order = Order.query.filter(
@@ -6092,6 +6217,21 @@ def get_payment_status(transaction_id):
                 db.session.commit()
                 local_status['payment_status'] = 'paid'
                 local_status['order_status'] = 'confirmed'
+
+                # Trigger admin email immediately on confirmation.
+                try:
+                    order_dict = _order_to_unattended_dict(order)
+                    email = _build_unattended_orders_email(
+                        [order_dict],
+                        subject=f"🔔 Ecomom Honey - New Order Confirmed ({order.order_number})"
+                    )
+                    sent = send_email_notification(email['subject'], email['html'])
+                    if sent:
+                        logger.info(f"Admin notification email sent for confirmed order {order.order_number}")
+                    else:
+                        logger.warning(f"Admin notification email failed for confirmed order {order.order_number}")
+                except Exception as e:
+                    logger.error(f"Failed to send admin notification for order {getattr(order, 'order_number', transaction_id)}: {str(e)}")
             elif code in ['PAYMENT_ERROR', 'PAYMENT_DECLINED', 'PAYMENT_CANCELLED'] and order.payment_status not in ['paid', 'failed']:
                 order.status = 'payment_failed'
                 order.payment_status = 'failed'
@@ -6113,7 +6253,7 @@ def get_payment_status(transaction_id):
 # Serve images and other assets
 @app.route('/Logo.png')
 def serve_logo():
-    """Serve the logo image"""
+    'Serve the logo image'
     try:
         return send_from_directory('..', 'Logo.png')
     except Exception as e:
@@ -6123,7 +6263,7 @@ def serve_logo():
 # Catch-all route should be LAST
 @app.route('/<path:filename>')
 def serve_project_files(filename):
-    """Catch-all route to serve any file from the project directory"""
+    'Catch-all route to serve any file from the project directory'
     try:
         # Only serve safe file types
         safe_extensions = ['.html', '.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.txt', '.pdf']

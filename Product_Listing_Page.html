@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/static/css/cart-drawer.css?v=2.0.2">
   
   <!-- Cart API Integration -->
-  <script src="/static/js/cart-api.js?v=2.0.2"></script>
+  <script src="/static/js/cart-api.js?v=2.0.4"></script>
 
   <!-- Google Identity Services for OAuth -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -1545,7 +1545,8 @@
         return;
       }
       
-      const variantSku = selectedVariant.value;
+      const rawVariantSku = selectedVariant.value;
+      const variantSku = (rawVariantSku && rawVariantSku !== 'undefined' && rawVariantSku !== 'null') ? rawVariantSku : null;
       const price = selectedVariant.dataset.price;
       const stock = parseInt(selectedVariant.dataset.stock);
       
@@ -1571,16 +1572,39 @@
         const initialCount = await window.CartAPI.getCartCount();
         console.log(`🛒 Adding item. Initial count: ${initialCount}`);
 
-        // Add to cart via API with variant SKU
-        let cart = await window.CartAPI.addItem({
-          id: productId,
-          name: productName,
-          price: parseFloat(price),
-          quantity: 1,
-          image: product.image_url,
-          variant: weight,
-          variant_sku: variantSku  // CRITICAL: Pass the variant SKU
-        });
+        // Add to cart via API with variant SKU (when available)
+        let cart;
+        try {
+          const payload = {
+            id: productId,
+            name: productName,
+            price: parseFloat(price),
+            quantity: 1,
+            image: product.image_url,
+            variant: weight
+          };
+
+          if (variantSku) {
+            payload.variant_sku = variantSku;
+          }
+
+          cart = await window.CartAPI.addItem(payload);
+        } catch (e) {
+          // Backend may reject missing/invalid SKUs for certain products; retry without SKU.
+          if (variantSku && String(e && e.message || '').toLowerCase().includes('variant not found')) {
+            console.warn('⚠️ Variant SKU rejected by backend, retrying without SKU...');
+            cart = await window.CartAPI.addItem({
+              id: productId,
+              name: productName,
+              price: parseFloat(price),
+              quantity: 1,
+              image: product.image_url,
+              variant: weight
+            });
+          } else {
+            throw e;
+          }
+        }
 
         // Verify if item was actually added
         if (cart.total_items <= initialCount) {
