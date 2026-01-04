@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate email preview showing it will be sent to stephanvonknox@gmail.com
+Generate email preview showing it will be sent to ecomomhoney@gmail.com
 """
 
 from datetime import datetime
@@ -165,7 +165,7 @@ def create_email_preview():
         <div class="container">
             <div class="recipient-box">
                 <strong>📧 EMAIL PREVIEW - Will be sent to:</strong>
-                <div class="recipient-email">stephanvonknox@gmail.com</div>
+                <div class="recipient-email">ecomomhoney@gmail.com</div>
             </div>
             
             <div class="header">
@@ -229,7 +229,7 @@ def create_email_preview():
                 <p>This is an automated notification sent to the admin.</p>
                 <a href="https://ecomom.in/transactions.html" class="btn">View Transactions Dashboard</a>
                 <p style="margin-top: 20px; font-size: 14px; color: #666;">
-                    <strong>Recipient:</strong> stephanvonknox@gmail.com<br>
+                    <strong>Recipient:</strong> ecomomhoney@gmail.com<br>
                     <strong>Sender:</strong> noreply@ecomom.in<br>
                     <strong>Generated:</strong> {datetime.now().strftime("%B %d, %Y at %I:%M %p")}
                 </p>
@@ -244,7 +244,7 @@ def create_email_preview():
 if __name__ == "__main__":
     print("=" * 70)
     print("  Email Preview Generator")
-    print("  Recipient: stephanvonknox@gmail.com")
+    print("  Recipient: ecomomhoney@gmail.com")
     print("=" * 70)
     print()
     
@@ -263,6 +263,6 @@ if __name__ == "__main__":
     print("✅ Preview opened successfully")
     print()
     print("=" * 70)
-    print("This email will be sent to: stephanvonknox@gmail.com")
+    print("This email will be sent to: ecomomhoney@gmail.com")
     print("=" * 70)
     print()

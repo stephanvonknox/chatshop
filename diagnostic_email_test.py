@@ -153,13 +153,13 @@ def test_flow():
     print("   🔔 New unattended orders detected!")
     print("   ✅ Email notification sent successfully")
     print()
-    print("6. Check stephanvonknox@gmail.com inbox/spam")
+    print("6. Check ecomomhoney@gmail.com inbox/spam")
     print()
     print("=" * 70)
     print()
     print(f"✅ Diagnostic test transaction created: {order_id}")
     print(f"📊 Current pending count: {new_state['pending']}")
-    print(f"📧 Email sent to: stephanvonknox@gmail.com")
+    print(f"📧 Email sent to: ecomomhoney@gmail.com")
     print()
 
 if __name__ == "__main__":

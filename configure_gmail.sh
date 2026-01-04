@@ -3,7 +3,7 @@
 
 echo "================================================================"
 echo "  Gmail App Password Configuration"
-echo "  Email: stephanvonknox@gmail.com"
+echo "  Email: ecomomhoney@gmail.com"
 echo "================================================================"
 echo ""
 echo "Have you created your Gmail App Password? (y/n)"
@@ -90,7 +90,7 @@ test_order = {
     "address": "Test Address, Test City, 123456"
 }
 
-print("Sending test email to stephanvonknox@gmail.com...")
+print("Sending test email to ecomomhoney@gmail.com...")
 print()
 
 try:
@@ -106,7 +106,7 @@ try:
     if response.status_code == 200 and result.get('sent'):
         print("✅ SUCCESS! Test email sent!")
         print()
-        print("📬 Check stephanvonknox@gmail.com inbox")
+        print("📬 Check ecomomhoney@gmail.com inbox")
         print("   Subject: 🔔 Ecomom Honey - 1 Unattended Order(s) Alert")
         print()
     elif response.status_code == 500:
@@ -128,7 +128,7 @@ PYTHON
 echo ""
 echo "================================================================"
 echo "Next steps:"
-echo "  • Check stephanvonknox@gmail.com for test email"
+echo "  • Check ecomomhoney@gmail.com for test email"
 echo "  • Visit https://ecomom.in/transactions.html"
 echo "  • Add a test transaction to trigger real notification"
 echo "================================================================"

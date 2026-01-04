@@ -90,7 +90,7 @@ AUTOMATIC WORKFLOW:
 
 5. 📧 Email Sent via Gmail SMTP
    └─> From: noreply@ecomom.in
-   └─> To: ecomomhoney@gmail.com
+  └─> To: ecomomhoney@gmail.com
    └─> Subject: 🔔 Ecomom Honey - X Unattended Order(s) Alert
 
 6. ✅ Admin Notified

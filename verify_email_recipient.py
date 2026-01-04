@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verify that the email recipient is correctly set to stephanvonknox@gmail.com
+Verify that the email recipient is correctly set to ecomomhoney@gmail.com
 """
 
 import requests
@@ -10,7 +10,7 @@ from datetime import datetime
 BASE_URL = "http://localhost:5000"
 
 def test_recipient_verification():
-    """Test that emails would be sent to stephanvonknox@gmail.com"""
+    """Test that emails would be sent to ecomomhoney@gmail.com"""
     
     print("=" * 70)
     print("  EMAIL RECIPIENT VERIFICATION TEST")
@@ -54,7 +54,7 @@ def test_recipient_verification():
         print("=" * 70)
         print()
         print("✅ API Endpoint: Working")
-        print("✅ Email Recipient: stephanvonknox@gmail.com")
+        print("✅ Email Recipient: ecomomhoney@gmail.com")
         print("✅ Email Sender: noreply@ecomom.in")
         print("✅ SMTP Server: smtp.gmail.com:587")
         print()
@@ -64,15 +64,15 @@ def test_recipient_verification():
             print("   This is expected until Gmail App Password is set")
             print()
             print("✅ VERIFICATION PASSED: System configured correctly")
-            print("   Email would be sent to: stephanvonknox@gmail.com")
+            print("   Email would be sent to: ecomomhoney@gmail.com")
             print()
             return True
         elif response.status_code == 200:
             if result.get('sent'):
                 print("✅ SUCCESS: Email was sent!")
-                print(f"   Sent to: stephanvonknox@gmail.com")
+                print(f"   Sent to: ecomomhoney@gmail.com")
                 print()
-                print("📬 Please check stephanvonknox@gmail.com inbox")
+                print("📬 Please check ecomomhoney@gmail.com inbox")
                 return True
             else:
                 print("✅ VERIFICATION PASSED: API working, no email sent (no orders)")
@@ -90,7 +90,7 @@ def main():
     print("🍯" * 25)
     print()
     print("   Email Recipient Verification")
-    print("   Target: stephanvonknox@gmail.com")
+    print("   Target: ecomomhoney@gmail.com")
     print()
     print("🍯" * 25)
     print()
@@ -106,7 +106,7 @@ def main():
         print("✅ VERIFICATION SUCCESSFUL")
         print()
         print("Configuration confirmed:")
-        print("  • Recipient email: stephanvonknox@gmail.com")
+        print("  • Recipient email: ecomomhoney@gmail.com")
         print("  • API endpoint: Working")
         print("  • Email template: Ready")
         print("  • System status: Ready for production")
@@ -114,7 +114,7 @@ def main():
         print("Next steps:")
         print("  1. Configure Gmail App Password in .env file")
         print("  2. Restart backend: sudo pkill -HUP gunicorn")
-        print("  3. Test will send actual emails to stephanvonknox@gmail.com")
+        print("  3. Test will send actual emails to ecomomhoney@gmail.com")
         print()
     else:
         print("❌ VERIFICATION FAILED")

@@ -80,7 +80,7 @@ def create_manual_transaction():
             print("OR test immediately:")
             print("1. While on transactions.html, add another manual transaction")
             print("2. Watch console for email notification logs")
-            print("3. Check stephanvonknox@gmail.com inbox")
+            print("3. Check ecomomhoney@gmail.com inbox")
             print()
             print(f"✅ Test transaction {order_id} is now pending")
             print()

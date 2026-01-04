@@ -143,7 +143,7 @@ def test_email_timing():
     print("CONCLUSION")
     print("=" * 70)
     print()
-    print("📧 Email delivery to stephanvonknox@gmail.com")
+    print("📧 Email delivery to ecomomhoney@gmail.com")
     print("🔍 Check inbox/spam for test emails")
     print()
 

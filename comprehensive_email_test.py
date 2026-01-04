@@ -12,7 +12,7 @@ BASE_URL = "http://localhost:5000"
 
 print("=" * 70)
 print("  COMPREHENSIVE EMAIL NOTIFICATION TEST")
-print("  Recipient: stephanvonknox@gmail.com")
+print("  Recipient: ecomomhoney@gmail.com")
 print("=" * 70)
 print()
 
@@ -59,7 +59,7 @@ if unattended:
         print(f"✅ Response: {json.dumps(result, indent=2)}")
         
         if result.get('sent'):
-            print(f"\n🎉 SUCCESS! Email sent to stephanvonknox@gmail.com")
+            print(f"\n🎉 SUCCESS! Email sent to ecomomhoney@gmail.com")
             print(f"   Subject: 🔔 Ecomom Honey - {len(unattended)} Unattended Order(s) Alert")
             print(f"   Orders included: {len(unattended)}")
         else:
@@ -125,7 +125,7 @@ for idx, scenario in enumerate(test_scenarios, 1):
         
         if result.get('sent'):
             print(f"  ✅ Email sent successfully")
-            print(f"  📧 Check stephanvonknox@gmail.com")
+            print(f"  📧 Check ecomomhoney@gmail.com")
         else:
             print(f"  ⚠️  {result.get('message')}")
             
@@ -151,7 +151,7 @@ try:
     
     if test_response.status_code == 200:
         print("✅ API endpoint: Working")
-        print("✅ Email recipient: stephanvonknox@gmail.com")
+        print("✅ Email recipient: ecomomhoney@gmail.com")
         print("✅ SMTP configured: Yes")
         print("✅ Backend status: Ready")
     else:
@@ -173,7 +173,7 @@ print(f"  • Test scenario 1: 1 order")
 print(f"  • Test scenario 2: 3 orders")
 print(f"  Total: {(len(unattended) if unattended else 0) + 4} emails expected")
 print()
-print("📬 CHECK YOUR INBOX: stephanvonknox@gmail.com")
+print("📬 CHECK YOUR INBOX: ecomomhoney@gmail.com")
 print()
 print("If emails not received:")
 print("  1. Check Spam/Junk folder")
