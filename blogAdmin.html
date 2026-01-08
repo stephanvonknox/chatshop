@@ -305,8 +305,15 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Featured Image URL</label>
-                    <input type="text" id="postImage" class="form-input" placeholder="https://...">
+                    <label class="form-label">Featured Image</label>
+                    <div style="display:flex; gap:0.75rem; align-items:center;">
+                        <input type="text" id="postImage" class="form-input" placeholder="https://... or /uploads/...">
+                        <label id="featuredImageUploadBtn" for="featuredImageFile" class="btn btn-outline" style="white-space:nowrap;">Upload Image</label>
+                        <input id="featuredImageFile" type="file" accept="image/*" style="display:none;">
+                    </div>
+                    <div id="featuredImagePreview" style="margin-top:0.75rem; display:none;">
+                        <img id="featuredImagePreviewImg" src="" alt="Featured image preview" style="max-width:100%; height:auto; border-radius:8px; border:1px solid var(--border);">
+                    </div>
                 </div>
 
                 <div class="form-group">
@@ -349,7 +356,10 @@
         let posts = [];
 
         // Load posts on start
-        document.addEventListener('DOMContentLoaded', loadPosts);
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPosts();
+            setupFeaturedImageControls();
+        });
 
         // Helper for API calls - simplified (no auth required)
         async function fetchAPI(url, options = {}) {
@@ -428,9 +438,102 @@
             document.getElementById('postImage').value = '';
             document.getElementById('postPublished').checked = false;
             quill.setText('');
+            const featuredFile = document.getElementById('featuredImageFile');
+            if (featuredFile) featuredFile.value = '';
+            updateFeaturedImagePreview('');
             // Reset publish button visibility (new posts can be published)
             const _pubBtn = document.getElementById('publishBtn');
             if (_pubBtn) _pubBtn.style.display = '';
+        }
+
+        function updateFeaturedImagePreview(url) {
+            const preview = document.getElementById('featuredImagePreview');
+            const img = document.getElementById('featuredImagePreviewImg');
+            if (!preview || !img) return;
+
+            const trimmed = (url || '').trim();
+            if (!trimmed) {
+                img.src = '';
+                preview.style.display = 'none';
+                return;
+            }
+
+            img.src = trimmed;
+            preview.style.display = 'block';
+        }
+
+        function setupFeaturedImageControls() {
+            const fileInput = document.getElementById('featuredImageFile');
+            const uploadBtn = document.getElementById('featuredImageUploadBtn');
+            const urlInput = document.getElementById('postImage');
+            if (!fileInput || !uploadBtn || !urlInput) return;
+
+            // Keep preview in sync with URL field
+            urlInput.addEventListener('input', () => updateFeaturedImagePreview(urlInput.value));
+
+            fileInput.addEventListener('change', async (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+
+                if (!file.type || !file.type.startsWith('image/')) {
+                    showToast('Please select a valid image file', 'error');
+                    e.target.value = '';
+                    return;
+                }
+
+                // Validate file size (max 5MB)
+                if (file.size > 5 * 1024 * 1024) {
+                    showToast('Image size must be less than 5MB', 'error');
+                    e.target.value = '';
+                    return;
+                }
+
+                const originalText = uploadBtn.textContent;
+                uploadBtn.textContent = 'Uploading...';
+                uploadBtn.style.pointerEvents = 'none';
+                uploadBtn.style.opacity = '0.7';
+
+                try {
+                    const formData = new FormData();
+                    // Backend expects the field name 'file'
+                    formData.append('file', file);
+
+                    const response = await fetch('/api/blog/upload', {
+                        method: 'POST',
+                        credentials: 'include',
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        let errMsg = 'Failed to upload image';
+                        try {
+                            const err = await response.json();
+                            errMsg = err && (err.error || err.message) ? (err.error || err.message) : errMsg;
+                        } catch (_) {
+                            // ignore
+                        }
+                        throw new Error(errMsg);
+                    }
+
+                    const data = await response.json();
+                    const imageUrl = data && (data.image_url || data.url);
+                    if (!imageUrl) {
+                        throw new Error('Upload succeeded but no image URL returned');
+                    }
+
+                    urlInput.value = imageUrl;
+                    updateFeaturedImagePreview(imageUrl);
+                    showToast(`Image uploaded: ${file.name}`, 'success');
+                } catch (error) {
+                    console.error('Featured image upload error:', error);
+                    showToast(error.message || 'Error uploading image', 'error');
+                } finally {
+                    uploadBtn.textContent = originalText;
+                    uploadBtn.style.pointerEvents = '';
+                    uploadBtn.style.opacity = '';
+                    e.target.value = '';
+                }
+            });
         }
 
         function generateSlug() {
@@ -452,6 +555,7 @@
             document.getElementById('postSlug').value = post.slug;
             document.getElementById('postExcerpt').value = post.excerpt || '';
             document.getElementById('postImage').value = post.featured_image || '';
+            updateFeaturedImagePreview(post.featured_image || '');
             document.getElementById('postPublished').checked = post.is_published;
             // Show/hide publish button depending on whether the post is already published
             const _pubBtn = document.getElementById('publishBtn');
