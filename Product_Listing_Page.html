@@ -1081,6 +1081,32 @@
     // Filter buttons
     const applyFiltersBtn = document.getElementById('applyFilters');
     const resetFiltersBtn = document.getElementById('resetFilters');
+
+    // Helpers to align with admin variant data
+    function getVariants(product) {
+      return Array.isArray(product.variants) ? product.variants : [];
+    }
+
+    function getDefaultVariant(product) {
+      if (product.default_variant) return product.default_variant;
+      const variants = getVariants(product);
+      const explicitDefault = variants.find(v => v.is_default);
+      return explicitDefault || variants[0] || null;
+    }
+
+    function getDisplayPrice(product) {
+      const defaultVariant = getDefaultVariant(product);
+      const price = defaultVariant?.price ?? product.price ?? 0;
+      return parseFloat(price) || 0;
+    }
+
+    function getTotalStock(product) {
+      const variants = getVariants(product);
+      if (variants.length > 0) {
+        return variants.reduce((sum, v) => sum + (parseInt(v.stock_quantity) || 0), 0);
+      }
+      return parseInt(product.stock_quantity) || 0;
+    }
     
     // Fetch products from API
     async function loadProducts() {
@@ -1119,7 +1145,7 @@
         console.log(`📦 Product IDs:`, allProducts.map(p => p.id).join(', '));
         
         // Set price range max based on actual products
-        const maxProductPrice = Math.max(...allProducts.map(p => parseFloat(p.price) || 0));
+        const maxProductPrice = Math.max(...allProducts.map(p => getDisplayPrice(p)));
         priceRange.max = Math.ceil(maxProductPrice);
         priceRange.value = Math.ceil(maxProductPrice);
         maxPriceInput.placeholder = `₹${Math.ceil(maxProductPrice)}`;
@@ -1141,14 +1167,14 @@
         // Search filter
         if (currentFilters.search) {
           const term = currentFilters.search.toLowerCase();
-          const nameMatch = product.name.toLowerCase().includes(term);
+          const nameMatch = (product.name || '').toLowerCase().includes(term);
           const descMatch = (product.description || '').toLowerCase().includes(term);
-          const skuMatch = product.sku.toLowerCase().includes(term);
+          const skuMatch = (product.sku || '').toLowerCase().includes(term);
           if (!nameMatch && !descMatch && !skuMatch) return false;
         }
         
         // Price filter
-        const price = parseFloat(product.price) || 0;
+        const price = getDisplayPrice(product);
         if (price < currentFilters.minPrice || price > currentFilters.maxPrice) {
           return false;
         }
@@ -1164,10 +1190,13 @@
         
         // Availability filters
         if (currentFilters.availability.length > 0) {
+          const totalStock = getTotalStock(product);
+          const defaultVariant = getDefaultVariant(product);
+          const compareAt = defaultVariant?.compare_at_price ?? product.compare_at_price;
           for (const avail of currentFilters.availability) {
-            if (avail === 'instock' && product.stock_quantity <= 0) return false;
+            if (avail === 'instock' && totalStock <= 0) return false;
             if (avail === 'featured' && !product.is_featured) return false;
-            if (avail === 'sale' && !product.compare_at_price) return false;
+            if (avail === 'sale' && !compareAt) return false;
           }
         }
         
@@ -1188,9 +1217,9 @@
           case 'name-desc':
             return b.name.localeCompare(a.name);
           case 'price-asc':
-            return parseFloat(a.price) - parseFloat(b.price);
+            return getDisplayPrice(a) - getDisplayPrice(b);
           case 'price-desc':
-            return parseFloat(b.price) - parseFloat(a.price);
+            return getDisplayPrice(b) - getDisplayPrice(a);
           case 'newest':
             return b.id - a.id;
           default:
@@ -1239,8 +1268,9 @@
         currentFilters.maxPrice = Infinity;
         minPriceInput.value = '';
         maxPriceInput.value = '';
-        const maxPrice = Math.max(...allProducts.map(p => parseFloat(p.price) || 0));
+        const maxPrice = Math.max(...allProducts.map(p => getDisplayPrice(p)));
         priceRange.value = Math.ceil(maxPrice);
+        rangeMax.textContent = Math.ceil(maxPrice);
       } else if (type === 'tag') {
         currentFilters.tags = currentFilters.tags.filter(t => t !== value);
         document.getElementById(`tag-${value.toLowerCase()}`).checked = false;
@@ -1264,16 +1294,20 @@
       
       grid.innerHTML = filteredProducts.map(product => {
         // Get variants from API (no more calculations!)
-        const variants = product.variants || [];
+        const variants = getVariants(product);
+        const fallbackVariant = {
+          price: getDisplayPrice(product),
+          compare_at_price: product.compare_at_price ? parseFloat(product.compare_at_price) : null,
+          stock_quantity: parseInt(product.stock_quantity) || 0,
+          sku: product.sku,
+          weight: product.weight ? `${product.weight}g` : 'Standard',
+          is_default: true,
+          id: product.id
+        };
+        const variantsForRender = variants.length > 0 ? variants : [fallbackVariant];
         
         // FIX: Handle products without variants (Simple Products)
-        const defaultVariant = product.default_variant || variants[0] || {
-            price: product.price,
-            compare_at_price: product.compare_at_price,
-            stock_quantity: product.stock_quantity,
-            sku: product.sku,
-            id: product.id
-        };
+        const defaultVariant = getDefaultVariant(product) || variantsForRender.find(v => v.is_default) || variantsForRender[0];
         
         if (!defaultVariant) {
           console.warn(`Product ${product.id} has no data`);
@@ -1323,7 +1357,7 @@
               <h3 class="product-name">
                 <span class="product-name-text">${product.name}</span>
                 <span class="product-name-price" data-product-id="${product.id}">
-                  ₹${defaultVariant.price.toFixed(2)}
+                  ₹${(parseFloat(defaultVariant.price) || 0).toFixed(2)}
                 </span>
               </h3>
               <p class="product-desc">${description}</p>
@@ -1333,20 +1367,20 @@
               <div class="weight-selector">
                 <label class="weight-label">Select Weight:</label>
                 <div class="weight-options">
-                  ${variants.map((variant, idx) => `
+                  ${variantsForRender.map((variant, idx) => `
                     <input type="radio" 
                            name="weight-${product.id}" 
                            value="${variant.sku}"
                            id="weight-${product.id}-${idx}" 
                            class="weight-option" 
-                           data-price="${variant.price}"
-                           data-stock="${variant.stock_quantity}"
+                           data-price="${parseFloat(variant.price) || 0}"
+                           data-stock="${parseInt(variant.stock_quantity) || 0}"
                            data-compare="${variant.compare_at_price || ''}"
-                           ${variant.is_default || idx === 0 ? 'checked' : ''}>
+                           ${variant.is_default || (defaultVariant && variant.sku === defaultVariant.sku) || idx === 0 ? 'checked' : ''}>
                     <label for="weight-${product.id}-${idx}" class="weight-option-label">
                       ${variant.weight}
                       ${variant.compare_at_price ? 
-                        `<small style="display:block;font-size:0.75rem;color:#999;text-decoration:line-through;">₹${variant.compare_at_price.toFixed(0)}</small>` 
+                        `<small style="display:block;font-size:0.75rem;color:#999;text-decoration:line-through;">₹${parseFloat(variant.compare_at_price).toFixed(0)}</small>` 
                         : ''}
                     </label>
                   `).join('')}
@@ -1470,7 +1504,7 @@
       searchInput.value = '';
       minPriceInput.value = '';
       maxPriceInput.value = '';
-      const maxPrice = Math.max(...allProducts.map(p => parseFloat(p.price) || 0));
+      const maxPrice = Math.max(...allProducts.map(p => getDisplayPrice(p)));
       priceRange.value = Math.ceil(maxPrice);
       rangeMax.textContent = Math.ceil(maxPrice);
       
