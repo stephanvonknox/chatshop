@@ -1,0 +1,66 @@
+# Ecomom.in - Robots.txt
+User-agent: *
+
+# Block admin and internal pages
+Disallow: /admin.html
+Disallow: /ProductsAdmin.html
+Disallow: /superadmin.html
+Disallow: /adminLogin.html
+Disallow: /blogAdmin.html
+Disallow: /blogLogin.html
+Disallow: /blogManage.html
+Disallow: /promocode-admin.html
+Disallow: /ProductDetailEdit.html
+Disallow: /redirect_to_admin.html
+Disallow: /redirect_to_blog.html
+
+# Block backend and internal directories
+Disallow: /admin-frontend/
+Disallow: /backend/
+Disallow: /api/
+Disallow: /instance/
+Disallow: /venv/
+Disallow: /tests/
+Disallow: /__pycache__/
+Disallow: /.git/
+Disallow: /.github/
+Disallow: /.vscode/
+Disallow: /deploy/
+Disallow: /docs/
+Disallow: /archive/
+Disallow: /monitoring/
+
+# Block checkout and transaction pages
+Disallow: /cart.html
+Disallow: /honeyCart.html
+Disallow: /order-confirmation.html
+Disallow: /transactions.html
+Disallow: /print-bill.html
+Disallow: /samplebill.html
+
+# Block testing and temporary files
+Disallow: /loading.html
+Disallow: /test_*.html
+Disallow: /test_*.py
+Disallow: /check_*.py
+Disallow: /temp_*.js
+Disallow: /*.pyc
+Disallow: /*Zone.Identifier
+
+# Allow static assets and uploads
+Allow: /static/
+Allow: /uploads/
+Allow: /Logo.png
+Allow: /*.css
+Allow: /*.js
+Allow: /*.png
+Allow: /*.jpg
+Allow: /*.jpeg
+Allow: /*.webp
+Allow: /*.svg
+
+# Sitemap
+Sitemap: https://ecomom.in/sitemap.xml
+
+# Preferred domain
+Host: ecomom.in

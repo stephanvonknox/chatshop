@@ -6,7 +6,28 @@
   <title>Ecomom Original Honey — Shop All Products</title>
   <link rel="icon" type="image/png" href="Logo.png" sizes="64x64">
   <link rel="apple-touch-icon" href="Logo.png" sizes="64x64">
-  <meta name="description" content="Browse our complete collection of pure, authentic hill honey. Dynamically updated from our product database.">
+  <link rel="canonical" href="https://ecomom.in/Product_Listing_Page.html" />
+  <meta name="description" content="Browse our complete collection of 100% pure, raw hill honey harvested from forest cliffs. Ethically sourced from tribal communities. Order now!">
+  <meta property="og:title" content="Ecomom Original Honey — Shop All Products" />
+  <meta property="og:description" content="Browse our complete collection of 100% pure, raw hill honey harvested from forest cliffs. Ethically sourced from tribal communities. Order now!" />
+  <meta property="og:image" content="https://ecomom.in/person.jpg" />
+  <meta property="og:url" content="https://ecomom.in/Product_Listing_Page.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ecomom Original Honey" />
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Ecomom Original Honey — Shop All Products">
+  <meta name="twitter:description" content="Browse our complete collection of 100% pure, raw hill honey harvested from forest cliffs. Ethically sourced from tribal communities. Order now!">
+  <meta name="twitter:image" content="https://ecomom.in/person.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ecomom.in"},
+      {"@type": "ListItem", "position": 2, "name": "Products", "item": "https://ecomom.in/Product_Listing_Page.html"}
+    ]
+  }
+  </script>
   
   <!-- Cache Control -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1134,8 +1155,8 @@
         
         console.log(`🔍 API Response - Total: ${data.pagination?.total || 'N/A'}, Received: ${allProducts.length}`);
         
-        // Filter only active products
-        allProducts = allProducts.filter(p => p.is_active !== false);
+        // Filter only active products (match admin default Active filter)
+        allProducts = allProducts.filter(p => p.is_active === true);
 
         // Remove specific products as requested - REMOVED
         // const excludedProducts = ['Wildflower Honey', 'Alpine Squeeze'];
