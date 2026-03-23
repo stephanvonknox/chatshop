@@ -3803,10 +3803,15 @@ def handle_transactions():
                 # Determine customer name
                 customer_name = "Guest"
                 if order.shipping_address and isinstance(order.shipping_address, dict):
-                    fname = order.shipping_address.get('first_name', '')
-                    lname = order.shipping_address.get('last_name', '')
-                    if fname or lname:
-                        customer_name = f"{fname} {lname}".strip()
+                    # Cart sends 'name'; manual entries use 'first_name'/'last_name'
+                    full_name = order.shipping_address.get('name', '')
+                    if full_name:
+                        customer_name = full_name.strip()
+                    else:
+                        fname = order.shipping_address.get('first_name', '')
+                        lname = order.shipping_address.get('last_name', '')
+                        if fname or lname:
+                            customer_name = f"{fname} {lname}".strip()
                 elif order.user:
                     customer_name = f"{order.user.first_name} {order.user.last_name}"
                 
@@ -3879,20 +3884,30 @@ def handle_transactions():
                         if weight_class == 'MANUAL': # Fallback if not set
                             weight_class = "—"
                 else:
-                    # For online transactions, try to derive from products
-                    weights = []
-                    if order.items:
-                        for item in order.items:
-                            # Try to get weight from product
-                            prod = Product.query.get(item.product_id)
-                            if prod and prod.weight:
-                                w = prod.weight
-                                if w >= 1000:
-                                    weights.append(f"{w/1000:g}KG")
-                                else:
-                                    weights.append(f"{w:g}G")
-                    if weights:
-                        weight_class = ", ".join(set(weights)) # Unique weights
+                    # For online orders, first check stored shipping_weight_grams
+                    stored_weight = None
+                    if order.shipping_address and isinstance(order.shipping_address, dict):
+                        stored_weight = order.shipping_address.get('shipping_weight_grams')
+                    if stored_weight and float(stored_weight) > 0:
+                        w = float(stored_weight)
+                        if w >= 1000:
+                            weight_class = f"{w/1000:g}KG"
+                        else:
+                            weight_class = f"{w:g}G"
+                    else:
+                        # Fallback: derive from products
+                        weights = []
+                        if order.items:
+                            for item in order.items:
+                                prod = Product.query.get(item.product_id)
+                                if prod and prod.weight:
+                                    w = prod.weight
+                                    if w >= 1000:
+                                        weights.append(f"{w/1000:g}KG")
+                                    else:
+                                        weights.append(f"{w:g}G")
+                        if weights:
+                            weight_class = ", ".join(set(weights))
                 
                 transactions.append({
                     'id': order.order_number,
@@ -5466,6 +5481,11 @@ def handle_cod_order(data: dict, amount: float, user_id: str, order_id: str = No
         # Get shipping info (cart.html sends it under order_details.shipping)
         shipping_info = data.get('shipping_info') or order_details.get('shipping') or {}
 
+        # Preserve shipping_weight_grams inside shipping_address JSON
+        swg = order_details.get('shipping_weight_grams')
+        if swg and isinstance(shipping_info, dict):
+            shipping_info['shipping_weight_grams'] = swg
+
         # Amounts (cart.html sends gst_amount + shipping_fee)
         try:
             gst_amount = float(order_details.get('gst_amount', 0) or 0)
@@ -5681,6 +5701,11 @@ def initiate_payment_v2(data: dict, transaction_id: str, amount_paise: int, base
                 order_details = data.get('order_details', {}) or {}
                 shipping_info = order_details.get('shipping') if isinstance(order_details.get('shipping'), dict) else None
 
+                # Preserve shipping_weight_grams inside shipping_address JSON
+                swg = order_details.get('shipping_weight_grams')
+                if swg and isinstance(shipping_info, dict):
+                    shipping_info['shipping_weight_grams'] = swg
+
                 try:
                     gst_amount = float(order_details.get('gst_amount', 0) or 0)
                 except Exception:
@@ -5823,6 +5848,11 @@ def initiate_payment_v1(data: dict, transaction_id: str, amount_paise: int, base
                 # Create a pending order record
                 order_details = data.get('order_details', {}) or {}
                 shipping_info = order_details.get('shipping') if isinstance(order_details.get('shipping'), dict) else None
+
+                # Preserve shipping_weight_grams inside shipping_address JSON
+                swg = order_details.get('shipping_weight_grams')
+                if swg and isinstance(shipping_info, dict):
+                    shipping_info['shipping_weight_grams'] = swg
 
                 try:
                     gst_amount = float(order_details.get('gst_amount', 0) or 0)
