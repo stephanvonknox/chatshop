@@ -92,10 +92,24 @@ def send_email_notification(subject: str, html_content: str, to_email: str = EMA
             server.send_message(msg)
         
         logger.info(f"Email sent successfully to {to_email}")
+        # Log successful send
+        try:
+            log = EmailLog(subject=subject, recipient=to_email, status='sent')
+            db.session.add(log)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
         return True
         
     except Exception as e:
         logger.error(f"Failed to send email: {str(e)}")
+        # Log failed send
+        try:
+            log = EmailLog(subject=subject, recipient=to_email, status='failed', error_message=str(e))
+            db.session.add(log)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
         return False
 
 
@@ -975,6 +989,26 @@ class CarouselImage(db.Model):
 # =============================================================================
 # UTILITY FUNCTIONS
 # =============================================================================
+
+class EmailLog(db.Model):
+    """Log of all emails sent by the application"""
+    __tablename__ = 'email_log'
+    id = db.Column(db.Integer, primary_key=True)
+    subject = db.Column(db.String(500), nullable=False)
+    recipient = db.Column(db.String(255), nullable=False)
+    status = db.Column(db.String(20), nullable=False)  # 'sent' or 'failed'
+    error_message = db.Column(db.Text, nullable=True)
+    sent_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'subject': self.subject,
+            'recipient': self.recipient,
+            'status': self.status,
+            'error_message': self.error_message,
+            'sent_at': self.sent_at.isoformat() if self.sent_at else None
+        }
 
 def get_or_create_cart(session_id: str, user_id: Optional[int] = None) -> Cart:
     """Get existing cart or create new one"""
@@ -4150,6 +4184,18 @@ def send_unattended_notification():
     except Exception as e:
         logger.error(f"Error sending unattended notification: {str(e)}")
         return jsonify({'error': str(e), 'sent': False}), 500
+
+
+@app.route('/api/email-history', methods=['GET'])
+def get_email_history():
+    """Return logged email history, newest first"""
+    try:
+        logs = EmailLog.query.order_by(EmailLog.sent_at.desc()).limit(200).all()
+        return jsonify({'emails': [l.to_dict() for l in logs]})
+    except Exception as e:
+        logger.error(f"Error fetching email history: {str(e)}")
+        return jsonify({'emails': [], 'error': str(e)}), 500
+
 
 @app.route('/api/admin/orders', methods=['GET'])
 def get_admin_orders():
