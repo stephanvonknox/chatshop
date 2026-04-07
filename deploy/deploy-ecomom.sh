@@ -57,6 +57,24 @@ print_info "Copying HTML files to web directory..."
 find /root/honey -maxdepth 1 -name "*.html" -exec cp {} "$WEB_DIR/" \;
 print_status "HTML files copied"
 
+# Copy generated SEO Toolkit site output if present
+if [ -d "/root/honey/SEO Toolkit/site-root" ]; then
+    print_info "Syncing generated SEO Toolkit site output..."
+    for item in about assets blog editorial-policy generated locations privacy services sitemaps; do
+        if [ -e "/root/honey/SEO Toolkit/site-root/$item" ]; then
+            rm -rf "$WEB_DIR/$item"
+            cp -r "/root/honey/SEO Toolkit/site-root/$item" "$WEB_DIR/$item"
+        fi
+    done
+
+    for file in robots.txt sitemap.xml sitemap.xml.gz llms.txt llms-full.txt 404.html 50x.html; do
+        if [ -f "/root/honey/SEO Toolkit/site-root/$file" ]; then
+            cp "/root/honey/SEO Toolkit/site-root/$file" "$WEB_DIR/$file"
+        fi
+    done
+    print_status "SEO Toolkit output synced"
+fi
+
 # Copy admin-frontend directory if it exists
 if [ -d "/root/honey/admin-frontend" ]; then
     print_info "Copying admin-frontend..."

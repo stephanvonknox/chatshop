@@ -1,0 +1,19 @@
+[Unit]
+Description=SEO Toolkit Search Console Metrics Sync
+After=network.target
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/apps/thanu associates/display website/SEO Toolkit
+EnvironmentFile=/srv/apps/thanu associates/display website/SEO Toolkit/.env
+Environment=NODE_ENV=production
+Environment=SITE_ROOT=/srv/apps/thanu associates/display website/SEO Toolkit/site-root
+ExecStart=/usr/bin/env bash run-search-console-sync.sh
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/srv/apps/thanu associates/display website/SEO Toolkit /srv/apps/thanu associates/display website/SEO Toolkit/site-root
+[Install]
+WantedBy=multi-user.target

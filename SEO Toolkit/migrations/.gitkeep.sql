@@ -1,0 +1,7 @@
+-- Example migration file.
+-- Name migrations with a timestamp prefix: YYYYMMDD_HHMMSS_description.sql
+-- Each migration runs inside a transaction.
+-- Migrations are applied in alphabetical order and tracked in seo_schema_migrations.
+--
+-- Example:
+-- ALTER TABLE blog_posts ADD COLUMN IF NOT EXISTS reading_time_minutes INTEGER;

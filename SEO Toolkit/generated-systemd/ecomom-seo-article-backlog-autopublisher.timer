@@ -1,0 +1,11 @@
+[Unit]
+Description=Run SEO Toolkit backlog article autopublisher every 10 minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/10:00
+Persistent=true
+Unit=ecomom-seo-article-backlog-autopublisher.service
+
+[Install]
+WantedBy=timers.target
+

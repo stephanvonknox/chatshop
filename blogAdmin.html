@@ -3,720 +3,795 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Blog Admin — Ecomom Honey</title>
+    <title>Blog Admin Panel — Ecomom Honey</title>
     <link rel="icon" type="image/png" href="Logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Quill CSS -->
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <style>
         :root {
             --primary: #d4a574;
             --primary-dark: #b8860b;
-            --bg: #f8fafc;
+            --header-bg: #1a1a2e;
+            --bg: #f0f2f5;
             --surface: #ffffff;
             --text: #1e293b;
             --text-light: #64748b;
             --border: #e2e8f0;
             --danger: #ef4444;
             --success: #22c55e;
+            --info: #3b82f6;
+            --purple: #8b5cf6;
         }
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        /* ===== Header ===== */
+        .admin-header{background:var(--header-bg);color:#fff;padding:0.9rem 2rem;display:flex;justify-content:space-between;align-items:center}
+        .admin-header h1{font-size:1.25rem;font-weight:700;display:flex;align-items:center;gap:0.5rem}
+        .header-actions{display:flex;gap:0.6rem}
+        .header-btn{padding:0.45rem 0.9rem;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:#fff;font-size:0.82rem;font-weight:500;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:0.35rem;transition:background .2s;font-family:inherit}
+        .header-btn:hover{background:rgba(255,255,255,0.1)}
 
-        body {
-            font-family: 'Inter', sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            display: flex;
-            height: 100vh;
-            overflow: hidden;
-        }
+        /* ===== Container ===== */
+        .container{max-width:1400px;margin:0 auto;padding:1.5rem 2rem}
 
-        /* Sidebar */
-        .sidebar {
-            width: 260px;
-            background: var(--surface);
-            border-right: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            padding: 1.5rem;
-        }
+        /* ===== Stats ===== */
+        .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+        .stat-card{background:var(--surface);border-radius:12px;padding:1.15rem;display:flex;align-items:center;gap:1rem;box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid var(--border)}
+        .stat-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.25rem}
+        .stat-icon.green{background:#dcfce7}.stat-icon.blue{background:#dbeafe}.stat-icon.amber{background:#fef3c7}.stat-icon.purple{background:#ede9fe}
+        .stat-info h3{font-size:1.45rem;font-weight:700;line-height:1.2}
+        .stat-info p{font-size:0.78rem;color:var(--text-light);font-weight:500}
 
-        .logo {
-            font-weight: 700;
-            font-size: 1.25rem;
-            color: var(--primary-dark);
-            margin-bottom: 2rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            text-decoration: none;
-        }
+        /* ===== Action bar ===== */
+        .action-bar{display:flex;align-items:center;gap:0.65rem;margin-bottom:1.5rem;flex-wrap:wrap}
+        .search-input{flex:1;min-width:180px;padding:0.55rem 0.9rem;border:1px solid var(--border);border-radius:8px;font-size:0.88rem;background:var(--surface);font-family:inherit}
+        .search-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(212,165,116,.15)}
 
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            padding: 0.75rem 1rem;
-            color: var(--text-light);
-            text-decoration: none;
-            border-radius: 8px;
-            margin-bottom: 0.5rem;
-            transition: all 0.2s;
-            font-weight: 500;
-        }
+        /* ===== Buttons ===== */
+        .btn{padding:0.55rem 1.1rem;border-radius:8px;border:none;font-weight:600;cursor:pointer;font-size:0.83rem;display:inline-flex;align-items:center;gap:0.35rem;transition:all .2s;white-space:nowrap;font-family:inherit}
+        .btn-gold{background:var(--primary);color:#fff}.btn-gold:hover{background:var(--primary-dark)}
+        .btn-outline{background:var(--surface);border:1px solid var(--border);color:var(--text)}.btn-outline:hover{border-color:var(--primary);color:var(--primary-dark)}
+        .btn-purple{background:var(--purple);color:#fff}.btn-purple:hover{background:#7c3aed}
+        .btn-danger{background:#fee2e2;color:var(--danger)}.btn-danger:hover{background:#fecaca}
 
-        .nav-item:hover, .nav-item.active {
-            background: #fff7ed;
-            color: var(--primary-dark);
-        }
+        /* ===== Section titles ===== */
+        .section-title{font-size:1.1rem;font-weight:700;margin-bottom:0.9rem;display:flex;align-items:center;gap:0.5rem}
 
-        /* Main Content */
-        .main {
-            flex: 1;
-            overflow-y: auto;
-            padding: 2rem;
-        }
+        /* ===== Filter tabs ===== */
+        .filter-tabs{display:flex;gap:0.45rem;margin-bottom:0.9rem;flex-wrap:wrap}
+        .filter-tab{padding:0.35rem 0.9rem;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--text-light);font-size:0.78rem;font-weight:500;cursor:pointer;transition:all .2s;font-family:inherit}
+        .filter-tab:hover{border-color:var(--primary);color:var(--primary-dark)}
+        .filter-tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
 
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 2rem;
-        }
+        /* ===== Card / Table ===== */
+        .card{background:var(--surface);border-radius:12px;border:1px solid var(--border);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:1.5rem}
+        table{width:100%;border-collapse:collapse}
+        th{text-align:left;padding:0.8rem 1.15rem;background:#f8fafc;border-bottom:1px solid var(--border);font-weight:600;color:var(--text-light);font-size:0.78rem;text-transform:uppercase;letter-spacing:.03em}
+        td{padding:0.8rem 1.15rem;border-bottom:1px solid var(--border);font-size:0.88rem}
+        tr:last-child td{border-bottom:none}
+        tr:hover td{background:#fafafa}
 
-        .title { font-size: 1.8rem; font-weight: 700; }
+        /* ===== Badges ===== */
+        .badge{padding:0.18rem 0.55rem;border-radius:6px;font-size:0.73rem;font-weight:600;display:inline-flex;align-items:center;gap:0.25rem}
+        .badge-green{background:#dcfce7;color:#166534}.badge-blue{background:#dbeafe;color:#1e40af}
+        .badge-amber{background:#fef3c7;color:#92400e}.badge-purple{background:#ede9fe;color:#5b21b6}
+        .badge-gray{background:#f1f5f9;color:#475569}.badge-red{background:#fee2e2;color:#991b1b}
 
-        .btn {
-            padding: 0.6rem 1.2rem;
-            border-radius: 8px;
-            border: none;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
+        /* ===== Quality score ===== */
+        .quality-score{display:flex;align-items:center;gap:0.45rem}
+        .quality-bar{width:55px;height:5px;background:#e5e7eb;border-radius:3px;overflow:hidden}
+        .quality-bar-fill{height:100%;border-radius:3px}
+        .quality-bar-fill.high{background:var(--success)}.quality-bar-fill.mid{background:#f59e0b}.quality-bar-fill.low{background:var(--danger)}
 
-        .btn-primary {
-            background: var(--primary);
-            color: white;
-        }
-        .btn-primary:hover { background: var(--primary-dark); }
+        /* ===== Pagination ===== */
+        .pagination-bar{display:flex;justify-content:space-between;align-items:center;padding:0.8rem 1.15rem;font-size:0.82rem;color:var(--text-light)}
+        .page-buttons{display:flex;gap:0.2rem}
+        .page-btn{padding:0.3rem 0.65rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;font-size:0.78rem;font-family:inherit;color:var(--text);transition:all .2s}
+        .page-btn:hover{border-color:var(--primary)}.page-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+        .page-btn:disabled{opacity:.4;cursor:not-allowed}
 
-        .btn-outline {
-            background: transparent;
-            border: 1px solid var(--border);
-            color: var(--text);
-        }
-        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        /* ===== Draft tabs ===== */
+        .draft-tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:0.9rem}
+        .draft-tab{padding:0.6rem 1.15rem;background:none;border:none;color:var(--text-light);font-weight:500;font-size:0.88rem;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s;font-family:inherit}
+        .draft-tab:hover{color:var(--text)}
+        .draft-tab.active{color:var(--primary-dark);border-bottom-color:var(--primary-dark);font-weight:600}
+        .draft-search-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:0.9rem;gap:1rem}
+        .draft-desc{color:var(--text-light);font-size:0.83rem;margin-bottom:0.9rem}
 
-        .btn-danger {
-            background: #fee2e2;
-            color: var(--danger);
-        }
-        .btn-danger:hover { background: #fecaca; }
+        /* ===== Action icons ===== */
+        .action-icon{width:30px;height:30px;border-radius:6px;border:1px solid var(--border);background:var(--surface);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:0.82rem;transition:all .2s}
+        .action-icon:hover{border-color:var(--primary);background:#fff7ed}
+        .action-icon.delete:hover{border-color:var(--danger);background:#fee2e2}
 
-        /* Table */
-        .card {
-            background: var(--surface);
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            overflow: hidden;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
+        /* ===== Modal ===== */
+        .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:1000;display:none;align-items:center;justify-content:center}
+        .modal-overlay.show{display:flex}
+        .modal{background:var(--surface);border-radius:16px;padding:2rem;width:95%;max-width:900px;max-height:90vh;overflow-y:auto;box-shadow:0 25px 50px rgba(0,0,0,.15)}
+        .modal h2{font-size:1.25rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:0.5rem}
+        .modal .form-group{margin-bottom:1.15rem}
+        .modal .form-label{display:block;margin-bottom:0.35rem;font-weight:500;font-size:0.88rem}
+        .modal .form-input,.modal .form-textarea{width:100%;padding:0.6rem 0.85rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.92rem}
+        .modal .form-input:focus,.modal .form-textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(212,165,116,.12)}
+        .modal-actions{display:flex;gap:0.65rem;justify-content:flex-end;margin-top:1.25rem}
+        .modal #editor{height:300px;background:#fff;border-radius:0 0 8px 8px}
+        .modal .ql-toolbar{border-radius:8px 8px 0 0}
+        .image-preview{margin-top:0.5rem}
+        .image-preview img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--border)}
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
+        /* ===== Toast ===== */
+        .toast{position:fixed;bottom:2rem;right:2rem;padding:0.8rem 1.4rem;background:var(--text);color:#fff;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.15);transform:translateY(150%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:2000;font-weight:500;font-size:0.88rem;max-width:400px}
+        .toast.show{transform:translateY(0)}.toast.success{background:var(--success)}.toast.error{background:var(--danger)}
 
-        th {
-            text-align: left;
-            padding: 1rem 1.5rem;
-            background: #f8fafc;
-            border-bottom: 1px solid var(--border);
-            font-weight: 600;
-            color: var(--text-light);
-            font-size: 0.875rem;
-        }
+        .hidden-input{display:none}
 
-        td {
-            padding: 1rem 1.5rem;
-            border-bottom: 1px solid var(--border);
-        }
-
-        tr:last-child td { border-bottom: none; }
-        tr:hover { background: #fcfcfc; }
-
-        .status-badge {
-            padding: 0.25rem 0.75rem;
-            border-radius: 999px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
-        .status-published { background: #dcfce7; color: #166534; }
-        .status-draft { background: #f1f5f9; color: #475569; }
-
-        /* Editor Form */
-        .editor-container {
-            max-width: 900px;
-            margin: 0 auto;
-            display: none; /* Hidden by default */
-        }
-
-        .form-group { margin-bottom: 1.5rem; }
-        
-        .form-label {
-            display: block;
-            margin-bottom: 0.5rem;
-            font-weight: 500;
-            color: var(--text);
-        }
-
-        .form-input, .form-textarea {
-            width: 100%;
-            padding: 0.75rem;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-family: inherit;
-            font-size: 1rem;
-            transition: border-color 0.2s;
-        }
-
-        .form-input:focus, .form-textarea:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(212, 165, 116, 0.1);
-        }
-
-        #editor {
-            height: 400px;
-            background: white;
-            border-radius: 0 0 8px 8px;
-        }
-        .ql-toolbar { border-radius: 8px 8px 0 0; }
-
-        .actions {
-            display: flex;
-            gap: 0.5rem;
-        }
-
-        /* Toast */
-        .toast {
-            position: fixed;
-            bottom: 2rem;
-            right: 2rem;
-            padding: 1rem 1.5rem;
-            background: var(--text);
-            color: white;
-            border-radius: 8px;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-            transform: translateY(150%);
-            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            z-index: 1000;
-        }
-        .toast.show { transform: translateY(0); }
-        .toast.success { background: var(--success); }
-        .toast.error { background: var(--danger); }
-
+        /* ===== Responsive ===== */
+        @media(max-width:900px){.stats-row{grid-template-columns:repeat(2,1fr)}.action-bar{flex-wrap:wrap}.container{padding:1rem}}
+        @media(max-width:600px){.stats-row{grid-template-columns:1fr}.admin-header{flex-direction:column;gap:.6rem;text-align:center}}
     </style>
-    <script>
-        // Auth Check - Simplified for blog admin (no auth required)
-        // Proceed directly to blog admin
-    </script>
 </head>
 <body>
 
-    <nav class="sidebar">
-        <a href="admin.html" class="logo">
-            <span>🍯</span> Admin Panel
-        </a>
-        <a href="admin.html" class="nav-item">
-            ← Back to Dashboard
-        </a>
-        <div style="margin: 1rem 0; border-top: 1px solid var(--border);"></div>
-        <a href="#" class="nav-item active" onclick="showList()">
-            📝 All Posts
-        </a>
-        <a href="#" class="nav-item" onclick="showEditor()">
-            ✍️ New Post
-        </a>
-        <a href="blogPublic.html" target="_blank" class="nav-item">
-            👁️ View Live Blog
-        </a>
-    </nav>
+<!-- ===== Header ===== -->
+<header class="admin-header">
+    <h1>📝 Blog Admin Panel</h1>
+    <div class="header-actions">
+        <a href="blogPublic.html" target="_blank" class="header-btn">👁️ View Blog</a>
+        <a href="landingPage.html" target="_blank" class="header-btn">🌐 View Website</a>
+    </div>
+</header>
 
-    <main class="main">
-        
-        <!-- List View -->
-        <div id="listView">
-            <div class="header">
-                <h1 class="title">Blog Posts</h1>
-                <button class="btn btn-primary" onclick="showEditor()">+ New Post</button>
+<div class="container">
+
+    <!-- Stats Cards -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon green">📰</div>
+            <div class="stat-info"><h3 id="statLivePosts">—</h3><p>Live Posts</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon blue">📋</div>
+            <div class="stat-info"><h3 id="statDraftBacklog">—</h3><p>Draft Backlog</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon amber">✅</div>
+            <div class="stat-info"><h3 id="statApprovedDrafts">—</h3><p>Approved Drafts</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon purple">🕐</div>
+            <div class="stat-info"><h3 id="statLastUpdated">—</h3><p>Last Updated</p></div>
+        </div>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar">
+        <input type="text" id="searchPosts" class="search-input" placeholder="Search posts..." oninput="filterPublishedPosts()">
+        <button class="btn btn-gold" onclick="openNewPostModal()">+ New Post</button>
+        <a href="/admin/seo" class="btn btn-outline" target="_blank">🔍 SEO Toolkit</a>
+        <button class="btn btn-purple" onclick="openTopicModal()">🧠 New Post by Topic</button>
+        <button class="btn btn-outline" onclick="exportData()">💾 Export Data</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">📥 Import Data</button>
+        <input type="file" id="importFile" accept=".json" class="hidden-input" onchange="importData(event)">
+    </div>
+
+    <!-- Published Blog Posts -->
+    <h2 class="section-title">📰 Published Blog Posts</h2>
+    <div class="filter-tabs" id="categoryFilters">
+        <button class="filter-tab active" onclick="filterByCategory('all',this)">All</button>
+        <button class="filter-tab" onclick="filterByCategory('honey',this)">Honey</button>
+        <button class="filter-tab" onclick="filterByCategory('ghee',this)">Ghee</button>
+        <button class="filter-tab" onclick="filterByCategory('wellness',this)">Wellness</button>
+        <button class="filter-tab" onclick="filterByCategory('recipes',this)">Recipes</button>
+        <button class="filter-tab" onclick="filterByCategory('beekeeping',this)">Beekeeping</button>
+    </div>
+    <div class="card">
+        <table>
+            <thead><tr><th>Title</th><th>Category</th><th>Date</th><th>Author</th><th>Actions</th></tr></thead>
+            <tbody id="publishedTableBody"><tr><td colspan="5" style="text-align:center;padding:2.5rem;color:var(--text-light)">Loading posts…</td></tr></tbody>
+        </table>
+        <div class="pagination-bar" id="publishedPagination"></div>
+    </div>
+
+    <!-- Draft Backlog Articles -->
+    <h2 class="section-title" style="margin-top:2rem">📋 Draft Backlog Articles</h2>
+    <div class="draft-tabs">
+        <button class="draft-tab active" onclick="filterDrafts('all',this)">All Drafts</button>
+        <button class="draft-tab" onclick="filterDrafts('approved',this)">Approved</button>
+        <button class="draft-tab" onclick="filterDrafts('pending',this)">Pending</button>
+    </div>
+    <p class="draft-desc">Draft articles generated by the SEO Toolkit ready for review and publishing.</p>
+    <div class="draft-search-row">
+        <input type="text" id="searchDrafts" class="search-input" style="max-width:320px" placeholder="Search drafts…" oninput="filterDraftSearch()">
+        <span id="draftCountText" style="font-size:.82rem;color:var(--text-light)"></span>
+    </div>
+    <div class="card">
+        <table>
+            <thead><tr><th>Title</th><th>Service</th><th>Quality</th><th>Review</th><th>Status</th><th>Scheduled</th><th>Updated</th></tr></thead>
+            <tbody id="draftsTableBody"><tr><td colspan="7" style="text-align:center;padding:2.5rem;color:var(--text-light)">Loading drafts…</td></tr></tbody>
+        </table>
+        <div class="pagination-bar" id="draftsPagination"></div>
+    </div>
+</div>
+
+<!-- ===== Post Editor Modal ===== -->
+<div class="modal-overlay" id="postModal">
+    <div class="modal">
+        <h2 id="modalTitle">✍️ New Post</h2>
+        <div class="form-group">
+            <label class="form-label">Title</label>
+            <input type="text" id="postTitle" class="form-input" placeholder="Enter post title…" oninput="generateSlug()">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Slug (URL)</label>
+            <input type="text" id="postSlug" class="form-input" placeholder="post-url-slug">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Category</label>
+            <select id="postCategory" class="form-input">
+                <option value="">Select category…</option>
+                <option value="Honey">Honey</option>
+                <option value="Ghee">Ghee</option>
+                <option value="Wellness">Wellness</option>
+                <option value="Recipes">Recipes</option>
+                <option value="Beekeeping">Beekeeping</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Excerpt</label>
+            <textarea id="postExcerpt" class="form-textarea" rows="3" placeholder="Short summary…"></textarea>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Featured Image</label>
+            <div style="display:flex;gap:.65rem;align-items:center">
+                <input type="text" id="postImage" class="form-input" placeholder="https://… or /uploads/…" oninput="updateImagePreview()">
+                <label for="featuredImageFile" class="btn btn-outline" style="cursor:pointer">Upload</label>
+                <input id="featuredImageFile" type="file" accept="image/*" class="hidden-input">
             </div>
-
-            <div class="card">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Title</th>
-                            <th>Author</th>
-                            <th>Date</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="postsTableBody">
-                        <tr>
-                            <td colspan="5" style="text-align: center; padding: 3rem;">Loading posts...</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="image-preview" id="imagePreview" style="display:none">
+                <img id="imagePreviewImg" src="" alt="Preview">
             </div>
         </div>
-
-        <!-- Editor View -->
-        <div id="editorView" class="editor-container">
-            <div class="header">
-                <h1 class="title" id="editorTitle">New Post</h1>
-                <div class="actions">
-                    <button class="btn btn-outline" onclick="showList()">Cancel</button>
-                    <button class="btn btn-secondary" id="publishBtn" title="Publish now" onclick="publishPost()" style="margin-right:8px; display:none;">Publish</button>
-                    <button class="btn btn-primary" onclick="savePost()">Save Post</button>
-                </div>
-            </div>
-
-            <div class="card" style="padding: 2rem;">
-                <div class="form-group">
-                    <label class="form-label">Title</label>
-                    <input type="text" id="postTitle" class="form-input" placeholder="Enter post title..." oninput="generateSlug()">
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Slug (URL)</label>
-                    <input type="text" id="postSlug" class="form-input" placeholder="post-url-slug">
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Excerpt</label>
-                    <textarea id="postExcerpt" class="form-textarea" rows="3" placeholder="Short summary..."></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Featured Image</label>
-                    <div style="display:flex; gap:0.75rem; align-items:center;">
-                        <input type="text" id="postImage" class="form-input" placeholder="https://... or /uploads/...">
-                        <label id="featuredImageUploadBtn" for="featuredImageFile" class="btn btn-outline" style="white-space:nowrap;">Upload Image</label>
-                        <input id="featuredImageFile" type="file" accept="image/*" style="display:none;">
-                    </div>
-                    <div id="featuredImagePreview" style="margin-top:0.75rem; display:none;">
-                        <img id="featuredImagePreviewImg" src="" alt="Featured image preview" style="max-width:100%; height:auto; border-radius:8px; border:1px solid var(--border);">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Content</label>
-                    <div id="editor"></div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">
-                        <input type="checkbox" id="postPublished"> Publish immediately
-                    </label>
-                </div>
-            </div>
+        <div class="form-group">
+            <label class="form-label">Content</label>
+            <div id="editor"></div>
         </div>
+        <div class="form-group">
+            <label class="form-label" style="font-weight:400">
+                <input type="checkbox" id="postPublished"> Publish immediately
+            </label>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closePostModal()">Cancel</button>
+            <button class="btn btn-gold" onclick="savePost()">Save Post</button>
+        </div>
+    </div>
+</div>
 
-    </main>
+<!-- ===== Topic Publish Modal ===== -->
+<div class="modal-overlay" id="topicModal">
+    <div class="modal" style="max-width:480px">
+        <h2>🧠 New Post by Topic</h2>
+        <p style="color:var(--text-light);margin-bottom:1.15rem;font-size:.88rem">
+            Enter a topic and the SEO Toolkit will generate up to 10 optimized articles automatically.
+        </p>
+        <div class="form-group">
+            <label class="form-label">Topic</label>
+            <input type="text" id="topicInput" class="form-input" placeholder="e.g., Benefits of raw honey for immunity" minlength="4" maxlength="140">
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeTopicModal()">Cancel</button>
+            <button class="btn btn-purple" id="topicPublishBtn" onclick="publishByTopic()">🚀 Generate Articles</button>
+        </div>
+    </div>
+</div>
 
-    <div id="toast" class="toast">Notification</div>
+<!-- Toast -->
+<div id="toast" class="toast"></div>
 
-    <!-- Quill JS -->
-    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
-    <script>
-        // Initialize Quill
-        var quill = new Quill('#editor', {
+<!-- Quill JS -->
+<script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+<script>
+/* ============================
+   Blog Admin Panel — Ecomom
+   ============================ */
+(function(){
+    'use strict';
+
+    // ── State ──
+    let quill = null;
+    let allPosts = [];
+    let allDrafts = [];
+    let filteredPosts = [];
+    let filteredDrafts = [];
+    let currentPostSlug = null;
+    let currentCategoryFilter = 'all';
+    let currentDraftFilter = 'all';
+    let postsPage = 1;
+    let draftsPage = 1;
+    const PAGE_SIZE = 10;
+    let csrfToken = null;
+
+    // ── Init ──
+    document.addEventListener('DOMContentLoaded', () => {
+        loadStats();
+        loadPublishedPosts();
+        loadDrafts();
+        setupImageUpload();
+    });
+
+    // ── Quill (lazy) ──
+    function initQuill() {
+        if (quill) return;
+        quill = new Quill('#editor', {
             theme: 'snow',
             modules: {
                 toolbar: [
-                    [{ 'header': [1, 2, 3, false] }],
+                    [{ header: [1, 2, 3, false] }],
                     ['bold', 'italic', 'underline', 'strike'],
                     ['blockquote', 'code-block'],
-                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                    [{ list: 'ordered' }, { list: 'bullet' }],
                     ['link', 'image'],
                     ['clean']
                 ]
             }
         });
+    }
 
-        // State
-        let currentPostId = null;
-        let posts = [];
+    // ── CSRF ──
+    async function getCsrfToken() {
+        if (csrfToken) return csrfToken;
+        try {
+            const r = await fetch('/api/session/csrf', { credentials: 'include' });
+            const d = await r.json();
+            csrfToken = d.csrfToken;
+            return csrfToken;
+        } catch (e) {
+            console.error('CSRF fetch failed:', e);
+            return null;
+        }
+    }
 
-        // Load posts on start
-        document.addEventListener('DOMContentLoaded', () => {
-            loadPosts();
-            setupFeaturedImageControls();
+    // ── Stats ──
+    async function loadStats() {
+        try {
+            const [flaskRes, backlogRes] = await Promise.all([
+                fetch('/api/admin/blog/posts').then(r => r.json()).catch(() => ({ posts: [] })),
+                fetch('/api/article-backlog/stats').then(r => r.json()).catch(() => ({ ok: false }))
+            ]);
+            const published = (flaskRes.posts || []).filter(p => p.is_published);
+            document.getElementById('statLivePosts').textContent = published.length;
+
+            if (backlogRes.ok) {
+                document.getElementById('statDraftBacklog').textContent = (backlogRes.totalCount || 0).toLocaleString();
+                const approved = (backlogRes.byReviewStatus || []).find(r => r.review_status === 'approved');
+                document.getElementById('statApprovedDrafts').textContent = approved ? approved.count : 0;
+            } else {
+                document.getElementById('statDraftBacklog').textContent = '0';
+                document.getElementById('statApprovedDrafts').textContent = '0';
+            }
+
+            const posts = flaskRes.posts || [];
+            if (posts.length) {
+                const dates = posts.map(p => new Date(p.updated_at || p.created_at)).sort((a, b) => b - a);
+                document.getElementById('statLastUpdated').textContent = dates[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            } else {
+                document.getElementById('statLastUpdated').textContent = '—';
+            }
+        } catch (e) { console.error('Stats error:', e); }
+    }
+
+    // ── Published Posts ──
+    async function loadPublishedPosts() {
+        try {
+            const r = await fetch('/api/admin/blog/posts');
+            const d = await r.json();
+            allPosts = d.posts || [];
+            applyPostsFilter();
+        } catch (e) {
+            console.error('Load posts error:', e);
+            document.getElementById('publishedTableBody').innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2.5rem;color:var(--text-light)">Failed to load posts</td></tr>';
+        }
+    }
+
+    function applyPostsFilter() {
+        const q = (document.getElementById('searchPosts').value || '').toLowerCase();
+        filteredPosts = allPosts.filter(p => {
+            if (currentCategoryFilter !== 'all') {
+                const cat = (p.category || '').toLowerCase();
+                if (!cat.includes(currentCategoryFilter)) return false;
+            }
+            if (q && !p.title.toLowerCase().includes(q) && !(p.excerpt || '').toLowerCase().includes(q)) return false;
+            return true;
         });
+        postsPage = 1;
+        renderPublishedTable();
+    }
 
-        // Helper for API calls - simplified (no auth required)
-        async function fetchAPI(url, options = {}) {
-            const headers = options.headers || {};
-            
-            // Ensure JSON content type if body exists
-            if (options.body && !headers['Content-Type']) {
-                headers['Content-Type'] = 'application/json';
+    window.filterPublishedPosts = applyPostsFilter;
+
+    window.filterByCategory = function(cat, el) {
+        currentCategoryFilter = cat;
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        applyPostsFilter();
+    };
+
+    function renderPublishedTable() {
+        const tbody = document.getElementById('publishedTableBody');
+        const pagDiv = document.getElementById('publishedPagination');
+        if (!filteredPosts.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2.5rem;color:var(--text-light)">No posts found</td></tr>';
+            pagDiv.innerHTML = '';
+            return;
+        }
+        const total = Math.ceil(filteredPosts.length / PAGE_SIZE);
+        const start = (postsPage - 1) * PAGE_SIZE;
+        const page = filteredPosts.slice(start, start + PAGE_SIZE);
+
+        tbody.innerHTML = page.map(p => {
+            const cat = p.category || '—';
+            const cls = catBadgeClass(cat);
+            const date = new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            return '<tr>'
+                + '<td style="font-weight:500;max-width:340px">' + esc(p.title) + '</td>'
+                + '<td><span class="badge ' + cls + '">' + esc(cat) + '</span></td>'
+                + '<td>' + date + '</td>'
+                + '<td>' + esc(p.author || 'Admin') + '</td>'
+                + '<td><div style="display:flex;gap:.35rem">'
+                + '<button class="action-icon" title="Edit" data-edit="' + esc(p.slug) + '">✏️</button>'
+                + '<button class="action-icon delete" title="Delete" data-del="' + esc(p.slug) + '">🗑️</button>'
+                + '</div></td></tr>';
+        }).join('');
+
+        const s = start + 1, e = Math.min(start + PAGE_SIZE, filteredPosts.length);
+        pagDiv.innerHTML = '<span>Showing ' + s + '-' + e + ' of ' + filteredPosts.length + ' published posts</span>'
+            + '<div class="page-buttons">'
+            + '<button class="page-btn" ' + (postsPage <= 1 ? 'disabled' : '') + ' data-posts-page="' + (postsPage - 1) + '">‹</button>'
+            + buildPageBtns(postsPage, total, 'posts-page')
+            + '<button class="page-btn" ' + (postsPage >= total ? 'disabled' : '') + ' data-posts-page="' + (postsPage + 1) + '">›</button>'
+            + '</div>';
+    }
+
+    // Event delegation for published table
+    document.addEventListener('click', function(ev) {
+        const editBtn = ev.target.closest('[data-edit]');
+        if (editBtn) { editPost(editBtn.dataset.edit); return; }
+        const delBtn = ev.target.closest('[data-del]');
+        if (delBtn) { deletePost(delBtn.dataset.del); return; }
+        const ppBtn = ev.target.closest('[data-posts-page]');
+        if (ppBtn && !ppBtn.disabled) { postsPage = parseInt(ppBtn.dataset.postsPage); renderPublishedTable(); return; }
+        const dpBtn = ev.target.closest('[data-drafts-page]');
+        if (dpBtn && !dpBtn.disabled) { draftsPage = parseInt(dpBtn.dataset.draftsPage); renderDraftsTable(); return; }
+    });
+
+    // ── Drafts ──
+    async function loadDrafts() {
+        try {
+            const r = await fetch('/api/article-backlog?limit=10000');
+            const d = await r.json();
+            allDrafts = d.ok ? (d.rows || []) : [];
+            applyDraftsFilter();
+        } catch (e) {
+            console.error('Load drafts error:', e);
+            allDrafts = [];
+            document.getElementById('draftsTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2.5rem;color:var(--text-light)">Failed to load drafts</td></tr>';
+        }
+    }
+
+    window.filterDrafts = function(filter, el) {
+        currentDraftFilter = filter;
+        document.querySelectorAll('.draft-tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        draftsPage = 1;
+        applyDraftsFilter();
+    };
+
+    function applyDraftsFilter() {
+        const q = (document.getElementById('searchDrafts').value || '').toLowerCase();
+        filteredDrafts = allDrafts.filter(d => {
+            if (currentDraftFilter === 'approved' && d.reviewStatus !== 'approved') return false;
+            if (currentDraftFilter === 'pending' && d.reviewStatus !== 'pending') return false;
+            if (q && !d.title.toLowerCase().includes(q) && !(d.serviceKey || '').toLowerCase().includes(q)) return false;
+            return true;
+        });
+        draftsPage = 1;
+        renderDraftsTable();
+    }
+
+    window.filterDraftSearch = applyDraftsFilter;
+
+    function renderDraftsTable() {
+        const tbody = document.getElementById('draftsTableBody');
+        const pagDiv = document.getElementById('draftsPagination');
+        const countEl = document.getElementById('draftCountText');
+        if (!filteredDrafts.length) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2.5rem;color:var(--text-light)">No drafts found</td></tr>';
+            pagDiv.innerHTML = '';
+            countEl.textContent = '0 draft articles';
+            return;
+        }
+        const total = Math.ceil(filteredDrafts.length / PAGE_SIZE);
+        const start = (draftsPage - 1) * PAGE_SIZE;
+        const page = filteredDrafts.slice(start, start + PAGE_SIZE);
+
+        tbody.innerHTML = page.map(d => {
+            const qs = d.qualityScore || 0;
+            const qc = qs >= 80 ? 'high' : qs >= 50 ? 'mid' : 'low';
+            const sched = d.plannedPublishDate ? new Date(d.plannedPublishDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—';
+            const upd = d.updatedAt ? new Date(d.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—';
+            const phase = d.rolloutPhase ? ' <span style="font-size:.68rem;color:var(--text-light)">(' + esc(d.rolloutPhase) + ')</span>' : '';
+            return '<tr>'
+                + '<td style="font-weight:500;max-width:280px">' + esc(d.title) + '</td>'
+                + '<td><span class="badge badge-gray">' + esc(d.serviceKey || '—') + '</span></td>'
+                + '<td><div class="quality-score"><div class="quality-bar"><div class="quality-bar-fill ' + qc + '" style="width:' + qs + '%"></div></div><span style="font-size:.78rem;font-weight:500">' + qs + '/100</span></div></td>'
+                + '<td>' + reviewBadge(d.reviewStatus) + '</td>'
+                + '<td>' + statusBadge(d.publishStatus) + phase + '</td>'
+                + '<td>' + sched + '</td>'
+                + '<td>' + upd + '</td></tr>';
+        }).join('');
+
+        const s = start + 1, e = Math.min(start + PAGE_SIZE, filteredDrafts.length);
+        countEl.textContent = 'Showing ' + s + '-' + e + ' of ' + filteredDrafts.length.toLocaleString() + ' draft articles';
+        pagDiv.innerHTML = '<span>Page ' + draftsPage + ' of ' + total + '</span>'
+            + '<div class="page-buttons">'
+            + '<button class="page-btn" ' + (draftsPage <= 1 ? 'disabled' : '') + ' data-drafts-page="' + (draftsPage - 1) + '">‹</button>'
+            + buildPageBtns(draftsPage, total, 'drafts-page')
+            + '<button class="page-btn" ' + (draftsPage >= total ? 'disabled' : '') + ' data-drafts-page="' + (draftsPage + 1) + '">›</button>'
+            + '</div>';
+    }
+
+    // ── Post Editor Modal ──
+    window.openNewPostModal = function() {
+        currentPostSlug = null;
+        document.getElementById('modalTitle').textContent = '✍️ New Post';
+        document.getElementById('postTitle').value = '';
+        document.getElementById('postSlug').value = '';
+        document.getElementById('postCategory').value = '';
+        document.getElementById('postExcerpt').value = '';
+        document.getElementById('postImage').value = '';
+        document.getElementById('postPublished').checked = false;
+        updateImagePreview();
+        initQuill();
+        quill.setText('');
+        document.getElementById('postModal').classList.add('show');
+    };
+
+    function editPost(slug) {
+        const post = allPosts.find(p => p.slug === slug);
+        if (!post) return;
+        currentPostSlug = post.slug;
+        document.getElementById('modalTitle').textContent = '✏️ Edit Post';
+        document.getElementById('postTitle').value = post.title || '';
+        document.getElementById('postSlug').value = post.slug || '';
+        document.getElementById('postCategory').value = post.category || '';
+        document.getElementById('postExcerpt').value = post.excerpt || '';
+        document.getElementById('postImage').value = post.featured_image || '';
+        document.getElementById('postPublished').checked = !!post.is_published;
+        updateImagePreview();
+        initQuill();
+        quill.setContents(quill.clipboard.convert(post.content || ''), 'silent');
+        document.getElementById('postModal').classList.add('show');
+    }
+
+    window.closePostModal = function() {
+        document.getElementById('postModal').classList.remove('show');
+        currentPostSlug = null;
+    };
+
+    window.generateSlug = function() {
+        const t = document.getElementById('postTitle').value;
+        document.getElementById('postSlug').value = t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+    };
+
+    window.savePost = async function() {
+        const title = document.getElementById('postTitle').value.trim();
+        const slug = document.getElementById('postSlug').value.trim();
+        const category = document.getElementById('postCategory').value;
+        const excerpt = document.getElementById('postExcerpt').value.trim();
+        const featured_image = document.getElementById('postImage').value.trim();
+        const is_published = document.getElementById('postPublished').checked;
+        const content = quill.root.innerHTML;
+
+        if (!title || !content || content === '<p><br></p>') {
+            showToast('Title and Content are required', 'error'); return;
+        }
+
+        const payload = { title, slug, category, excerpt, content, featured_image, is_published, author: 'Admin', tags: [] };
+        try {
+            let url = '/api/admin/blog/posts';
+            let method = 'POST';
+            if (currentPostSlug) {
+                url = '/api/admin/blog/posts/' + encodeURIComponent(currentPostSlug);
+                method = 'PUT';
             }
+            const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), credentials: 'include' });
+            if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || 'Failed to save'); }
+            showToast(currentPostSlug ? 'Post updated!' : 'Post created!', 'success');
+            closePostModal();
+            loadPublishedPosts();
+            loadStats();
+        } catch (e) { showToast(e.message || 'Error saving post', 'error'); }
+    };
 
-            const config = {
-                ...options,
-                headers: headers,
-                credentials: 'include' // Keep for session cookies if needed
-            };
+    async function deletePost(slug) {
+        if (!confirm('Delete this post? This cannot be undone.')) return;
+        try {
+            const r = await fetch('/api/admin/blog/posts/' + encodeURIComponent(slug), { method: 'DELETE', credentials: 'include' });
+            if (!r.ok) throw new Error('Failed');
+            showToast('Post deleted', 'success');
+            loadPublishedPosts();
+            loadStats();
+        } catch (e) { showToast('Error deleting post', 'error'); }
+    }
 
-            return fetch(url, config);
-        }
+    // ── Topic Publish ──
+    window.openTopicModal = function() {
+        document.getElementById('topicInput').value = '';
+        document.getElementById('topicPublishBtn').disabled = false;
+        document.getElementById('topicPublishBtn').textContent = '🚀 Generate Articles';
+        document.getElementById('topicModal').classList.add('show');
+    };
 
-        async function loadPosts() {
-            try {
-                const response = await fetchAPI('/api/admin/blog/posts');
-                const data = await response.json();
-                posts = data.posts || [];
-                renderTable(posts);
-            } catch (error) {
-                console.error('Error loading posts:', error);
-                showToast('Failed to load posts', 'error');
-            }
-        }
+    window.closeTopicModal = function() {
+        document.getElementById('topicModal').classList.remove('show');
+    };
 
-        function renderTable(posts) {
-            const tbody = document.getElementById('postsTableBody');
-            if (posts.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 3rem;">No posts found. Create one!</td></tr>';
-                return;
-            }
-
-            tbody.innerHTML = posts.map(post => `
-                <tr>
-                    <td style="font-weight: 500;">${post.title}</td>
-                    <td>${post.author || 'Admin'}</td>
-                    <td>${new Date(post.created_at).toLocaleDateString()}</td>
-                    <td>
-                        <span class="status-badge ${post.is_published ? 'status-published' : 'status-draft'}">
-                            ${post.is_published ? 'Published' : 'Draft'}
-                        </span>
-                    </td>
-                    <td>
-                        <div class="actions">
-                            <button class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="editPost('${post.slug}')">Edit</button>
-                            <button class="btn btn-danger" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="deletePost('${post.slug}')">Delete</button>
-                        </div>
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        function showList() {
-            document.getElementById('listView').style.display = 'block';
-            document.getElementById('editorView').style.display = 'none';
-            resetEditor();
-        }
-
-        function showEditor() {
-            document.getElementById('listView').style.display = 'none';
-            document.getElementById('editorView').style.display = 'block';
-        }
-
-        function resetEditor() {
-            currentPostId = null;
-            document.getElementById('editorTitle').textContent = 'New Post';
-            document.getElementById('postTitle').value = '';
-            document.getElementById('postSlug').value = '';
-            document.getElementById('postExcerpt').value = '';
-            document.getElementById('postImage').value = '';
-            document.getElementById('postPublished').checked = false;
-            quill.setText('');
-            const featuredFile = document.getElementById('featuredImageFile');
-            if (featuredFile) featuredFile.value = '';
-            updateFeaturedImagePreview('');
-            // Reset publish button visibility (new posts can be published)
-            const _pubBtn = document.getElementById('publishBtn');
-            if (_pubBtn) _pubBtn.style.display = '';
-        }
-
-        function updateFeaturedImagePreview(url) {
-            const preview = document.getElementById('featuredImagePreview');
-            const img = document.getElementById('featuredImagePreviewImg');
-            if (!preview || !img) return;
-
-            const trimmed = (url || '').trim();
-            if (!trimmed) {
-                img.src = '';
-                preview.style.display = 'none';
-                return;
-            }
-
-            img.src = trimmed;
-            preview.style.display = 'block';
-        }
-
-        function setupFeaturedImageControls() {
-            const fileInput = document.getElementById('featuredImageFile');
-            const uploadBtn = document.getElementById('featuredImageUploadBtn');
-            const urlInput = document.getElementById('postImage');
-            if (!fileInput || !uploadBtn || !urlInput) return;
-
-            // Keep preview in sync with URL field
-            urlInput.addEventListener('input', () => updateFeaturedImagePreview(urlInput.value));
-
-            fileInput.addEventListener('change', async (e) => {
-                const file = e.target.files && e.target.files[0];
-                if (!file) return;
-
-                if (!file.type || !file.type.startsWith('image/')) {
-                    showToast('Please select a valid image file', 'error');
-                    e.target.value = '';
-                    return;
-                }
-
-                // Validate file size (max 5MB)
-                if (file.size > 5 * 1024 * 1024) {
-                    showToast('Image size must be less than 5MB', 'error');
-                    e.target.value = '';
-                    return;
-                }
-
-                const originalText = uploadBtn.textContent;
-                uploadBtn.textContent = 'Uploading...';
-                uploadBtn.style.pointerEvents = 'none';
-                uploadBtn.style.opacity = '0.7';
-
-                try {
-                    const formData = new FormData();
-                    // Backend expects the field name 'file'
-                    formData.append('file', file);
-
-                    const response = await fetch('/api/blog/upload', {
-                        method: 'POST',
-                        credentials: 'include',
-                        body: formData
-                    });
-
-                    if (!response.ok) {
-                        let errMsg = 'Failed to upload image';
-                        try {
-                            const err = await response.json();
-                            errMsg = err && (err.error || err.message) ? (err.error || err.message) : errMsg;
-                        } catch (_) {
-                            // ignore
-                        }
-                        throw new Error(errMsg);
-                    }
-
-                    const data = await response.json();
-                    const imageUrl = data && (data.image_url || data.url);
-                    if (!imageUrl) {
-                        throw new Error('Upload succeeded but no image URL returned');
-                    }
-
-                    urlInput.value = imageUrl;
-                    updateFeaturedImagePreview(imageUrl);
-                    showToast(`Image uploaded: ${file.name}`, 'success');
-                } catch (error) {
-                    console.error('Featured image upload error:', error);
-                    showToast(error.message || 'Error uploading image', 'error');
-                } finally {
-                    uploadBtn.textContent = originalText;
-                    uploadBtn.style.pointerEvents = '';
-                    uploadBtn.style.opacity = '';
-                    e.target.value = '';
-                }
+    window.publishByTopic = async function() {
+        const topic = document.getElementById('topicInput').value.trim();
+        if (topic.length < 4 || topic.length > 140) { showToast('Topic must be 4-140 characters', 'error'); return; }
+        const btn = document.getElementById('topicPublishBtn');
+        btn.disabled = true;
+        btn.textContent = '⏳ Generating…';
+        try {
+            const token = await getCsrfToken();
+            if (!token) throw new Error('Could not obtain CSRF token');
+            const r = await fetch('/api/article-backlog/topic-publish', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+                body: JSON.stringify({ topic }),
+                credentials: 'include'
             });
-        }
+            if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.message || 'Topic publish failed'); }
+            const d = await r.json();
+            showToast('Generated ' + (d.publishedCount || 'new') + ' articles for "' + topic + '"!', 'success');
+            closeTopicModal();
+            csrfToken = null;
+            loadDrafts();
+            loadStats();
+            loadPublishedPosts();
+        } catch (e) {
+            showToast(e.message || 'Error generating articles', 'error');
+            csrfToken = null;
+        } finally { btn.disabled = false; btn.textContent = '🚀 Generate Articles'; }
+    };
 
-        function generateSlug() {
-            const title = document.getElementById('postTitle').value;
-            const slug = title.toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')
-                .replace(/(^-|-$)+/g, '');
-            document.getElementById('postSlug').value = slug;
-        }
+    // ── Export ──
+    window.exportData = async function() {
+        try {
+            showToast('Exporting…', 'success');
+            const r = await fetch('/api/posts');
+            const posts = await r.json();
+            const blob = new Blob([JSON.stringify({ posts: posts }, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ecomom-blog-export-' + new Date().toISOString().slice(0, 10) + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Export downloaded!', 'success');
+        } catch (e) { showToast('Error exporting data', 'error'); }
+    };
 
-        async function editPost(slug) {
-            const post = posts.find(p => p.slug === slug);
-            if (!post) return;
+    // ── Import ──
+    window.importData = async function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        if (!confirm('WARNING: Importing will replace ALL existing SEO Toolkit posts. Continue?')) { event.target.value = ''; return; }
+        try {
+            const text = await file.text();
+            let parsed;
+            try { parsed = JSON.parse(text); } catch (_) { throw new Error('Invalid JSON file'); }
+            const posts = parsed.posts || parsed;
+            if (!Array.isArray(posts)) throw new Error('Expected { posts: [...] } or an array');
+            const token = await getCsrfToken();
+            if (!token) throw new Error('Could not obtain CSRF token');
+            const r = await fetch('/api/posts/import', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+                body: JSON.stringify({ posts: posts }),
+                credentials: 'include'
+            });
+            if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.message || 'Import failed'); }
+            const d = await r.json();
+            showToast('Imported ' + (d.count || posts.length) + ' posts!', 'success');
+            csrfToken = null;
+            loadStats();
+        } catch (e) {
+            showToast(e.message || 'Error importing data', 'error');
+            csrfToken = null;
+        } finally { event.target.value = ''; }
+    };
 
-            currentPostId = post.id; 
-            
-            document.getElementById('editorTitle').textContent = 'Edit Post';
-            document.getElementById('postTitle').value = post.title;
-            document.getElementById('postSlug').value = post.slug;
-            document.getElementById('postExcerpt').value = post.excerpt || '';
-            document.getElementById('postImage').value = post.featured_image || '';
-            updateFeaturedImagePreview(post.featured_image || '');
-            document.getElementById('postPublished').checked = post.is_published;
-            // Show/hide publish button depending on whether the post is already published
-            const _pubBtn = document.getElementById('publishBtn');
-            if (_pubBtn) _pubBtn.style.display = post.is_published ? 'none' : '';
-            
-            const delta = quill.clipboard.convert(post.content);
-            quill.setContents(delta, 'silent');
+    // ── Image Upload ──
+    function updateImagePreview() {
+        const url = (document.getElementById('postImage').value || '').trim();
+        const wrap = document.getElementById('imagePreview');
+        const img = document.getElementById('imagePreviewImg');
+        if (url) { img.src = url; wrap.style.display = 'block'; }
+        else { img.src = ''; wrap.style.display = 'none'; }
+    }
+    window.updateImagePreview = updateImagePreview;
 
-            showEditor();
-        }
-
-        async function savePost() {
-            const title = document.getElementById('postTitle').value;
-            const slug = document.getElementById('postSlug').value;
-            const excerpt = document.getElementById('postExcerpt').value;
-            const featured_image = document.getElementById('postImage').value;
-            const is_published = document.getElementById('postPublished').checked;
-            const content = quill.root.innerHTML;
-
-            if (!title || !content) {
-                showToast('Title and Content are required', 'error');
-                return;
-            }
-
-            const payload = {
-                title,
-                slug,
-                excerpt,
-                content,
-                featured_image,
-                is_published,
-                author: 'Admin', 
-                tags: []
-            };
-
+    function setupImageUpload() {
+        const fi = document.getElementById('featuredImageFile');
+        if (!fi) return;
+        fi.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) { showToast('Select a valid image', 'error'); return; }
+            if (file.size > 5 * 1024 * 1024) { showToast('Image must be < 5 MB', 'error'); return; }
             try {
-                let url = '/api/admin/blog/posts';
-                let method = 'POST';
+                const fd = new FormData();
+                fd.append('file', file);
+                const r = await fetch('/api/blog/upload', { method: 'POST', body: fd, credentials: 'include' });
+                if (!r.ok) throw new Error('Upload failed');
+                const d = await r.json();
+                const url = d.image_url || d.url;
+                if (url) { document.getElementById('postImage').value = url; updateImagePreview(); showToast('Image uploaded!', 'success'); }
+            } catch (err) { showToast('Error uploading image', 'error'); }
+            e.target.value = '';
+        });
+    }
 
-                if (currentPostId) {
-                    const originalPost = posts.find(p => p.id === currentPostId);
-                    if (originalPost) {
-                        url = `/api/admin/blog/posts/${originalPost.slug}`;
-                        method = 'PUT';
-                    }
-                }
-
-                const response = await fetchAPI(url, {
-                    method: method,
-                    body: JSON.stringify(payload)
-                });
-
-                if (!response.ok) {
-                    const err = await response.json();
-                    throw new Error(err.error || 'Failed to save');
-                }
-
-                showToast('Post saved successfully!', 'success');
-                loadPosts(); 
-                showList();
-
-            } catch (error) {
-                console.error('Error saving:', error);
-                showToast(error.message || 'Error saving post', 'error');
-            }
-        }
-
-        // Publish post immediately (create or update with is_published=true)
-        async function publishPost() {
-            const publishBtn = document.getElementById('publishBtn');
-            if (publishBtn) {
-                publishBtn.disabled = true;
-                publishBtn.textContent = 'Publishing...';
-            }
-
-            try {
-                const title = document.getElementById('postTitle').value;
-                const slug = document.getElementById('postSlug').value;
-                const excerpt = document.getElementById('postExcerpt').value;
-                const featured_image = document.getElementById('postImage').value;
-                const content = quill.root.innerHTML;
-
-                if (!title || !content) {
-                    showToast('Title and Content are required to publish', 'error');
-                    return;
-                }
-
-                const payload = {
-                    title,
-                    slug,
-                    excerpt,
-                    content,
-                    featured_image,
-                    is_published: true,
-                    author: 'Admin',
-                    tags: []
-                };
-
-                let url = '/api/admin/blog/posts';
-                let method = 'POST';
-
-                if (currentPostId) {
-                    const originalPost = posts.find(p => p.id === currentPostId);
-                    if (originalPost) {
-                        url = `/api/admin/blog/posts/${originalPost.slug}`;
-                        method = 'PUT';
-                    }
-                }
-
-                const response = await fetchAPI(url, {
-                    method: method,
-                    body: JSON.stringify(payload)
-                });
-
-                if (!response.ok) {
-                    const err = await response.json();
-                    throw new Error(err.error || 'Failed to publish');
-                }
-
-                showToast('Post published successfully!', 'success');
-                // Refresh list and switch back to list view
-                await loadPosts();
-                showList();
-
-            } catch (error) {
-                console.error('Error publishing:', error);
-                showToast(error.message || 'Error publishing post', 'error');
-            } finally {
-                if (publishBtn) {
-                    publishBtn.disabled = false;
-                    publishBtn.textContent = 'Publish';
-                }
-            }
-        }
-
-        async function deletePost(slug) {
-            if (!confirm('Are you sure you want to delete this post?')) return;
-
-            try {
-                const response = await fetchAPI(`/api/admin/blog/posts/${slug}`, {
-                    method: 'DELETE'
-                });
-
-                if (!response.ok) throw new Error('Failed to delete');
-
-                showToast('Post deleted', 'success');
-                loadPosts();
-            } catch (error) {
-                console.error('Error deleting:', error);
-                showToast('Error deleting post', 'error');
-            }
-        }
-
-        function showToast(message, type = 'success') {
-            const toast = document.getElementById('toast');
-            toast.textContent = message;
-            toast.className = `toast ${type} show`;
-            setTimeout(() => {
-                toast.className = 'toast';
-            }, 3000);
-        }
-    </script>
+    // ── Helpers ──
+    function catBadgeClass(cat) {
+        const c = (cat || '').toLowerCase();
+        if (c.includes('honey')) return 'badge-amber';
+        if (c.includes('ghee')) return 'badge-green';
+        if (c.includes('wellness')) return 'badge-blue';
+        if (c.includes('recipe')) return 'badge-purple';
+        if (c.includes('beekeeping') || c.includes('bee')) return 'badge-green';
+        return 'badge-gray';
+    }
+    function reviewBadge(s) {
+        s = (s || 'pending').toLowerCase();
+        if (s === 'approved') return '<span class="badge badge-green">Approved</span>';
+        if (s === 'changes_requested') return '<span class="badge badge-amber">Changes Req.</span>';
+        if (s === 'rejected') return '<span class="badge badge-red">Rejected</span>';
+        return '<span class="badge badge-gray">Pending</span>';
+    }
+    function statusBadge(s) {
+        s = (s || 'draft').toLowerCase();
+        if (s === 'published') return '<span class="badge badge-green">Published</span>';
+        if (s === 'scheduled') return '<span class="badge badge-blue">Scheduled</span>';
+        if (s === 'archived') return '<span class="badge badge-gray">Archived</span>';
+        return '<span class="badge badge-gray">Draft</span>';
+    }
+    function buildPageBtns(cur, total, attr) {
+        if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+            .map(p => '<button class="page-btn' + (p === cur ? ' active' : '') + '" data-' + attr + '="' + p + '">' + p + '</button>').join('');
+        let pages = [1];
+        if (cur > 3) pages.push('…');
+        for (let i = Math.max(2, cur - 1); i <= Math.min(total - 1, cur + 1); i++) pages.push(i);
+        if (cur < total - 2) pages.push('…');
+        if (total > 1) pages.push(total);
+        return pages.map(p => {
+            if (typeof p === 'string') return '<span style="padding:0 .25rem;color:var(--text-light)">…</span>';
+            return '<button class="page-btn' + (p === cur ? ' active' : '') + '" data-' + attr + '="' + p + '">' + p + '</button>';
+        }).join('');
+    }
+    function esc(s) {
+        const d = document.createElement('div');
+        d.textContent = s || '';
+        return d.innerHTML;
+    }
+    function showToast(msg, type) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'toast ' + (type || 'success') + ' show';
+        setTimeout(() => { t.className = 'toast'; }, 3000);
+    }
+})();
+</script>
 </body>
 </html>

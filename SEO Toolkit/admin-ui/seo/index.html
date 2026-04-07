@@ -1,0 +1,3126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Ecomom SEO Dashboard | SEO + AEO + GEO Report</title>
+    <link rel="icon" type="image/png" href="/Logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --deep-navy: #2d5016;
+            --deep-navy-soft: #4a7c59;
+            --cream: #fef9e7;
+            --paper: #ffffff;
+            --burnished-gold: #d4a574;
+            --burnished-gold-dark: #b8860b;
+            --charcoal-gray: #333333;
+            --muted: #667085;
+            --line: #e5e7eb;
+            --surface: #ffffff;
+            --success: #28a745;
+            --success-soft: rgba(40, 167, 69, 0.12);
+            --warning: #d97706;
+            --warning-soft: rgba(245, 158, 11, 0.14);
+            --danger: #dc3545;
+            --shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+            --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.05);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            font-family: 'Inter', system-ui, Segoe UI, Roboto, Arial, sans-serif;
+            color: var(--charcoal-gray);
+            background: var(--cream);
+            line-height: 1.6;
+        }
+
+        .admin-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(254, 249, 231, 0.92);
+            backdrop-filter: saturate(120%) blur(14px);
+            -webkit-backdrop-filter: saturate(120%) blur(14px);
+            color: var(--charcoal-gray);
+            border-bottom: 1px solid rgba(212, 165, 116, 0.20);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .header-content,
+        .page-shell {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .admin-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            color: #8b6914;
+        }
+
+        .admin-title::before {
+            content: '\1F36F';
+            font-size: 1.5rem;
+            margin-right: 0.4rem;
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.85rem;
+        }
+
+        .view-site-btn,
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.1rem;
+            border-radius: 999px;
+            text-decoration: none;
+            font: inherit;
+            font-weight: 700;
+            transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .view-site-btn:hover,
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .view-site-btn {
+            background: transparent;
+            color: var(--deep-navy);
+            border: 2px solid var(--burnished-gold);
+        }
+
+        .view-site-btn:hover {
+            background: linear-gradient(135deg, var(--burnished-gold), var(--burnished-gold-dark));
+            color: #fff;
+        }
+
+        .page-shell {
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        .hero-card,
+        .panel,
+        .loading-panel,
+        .error-panel,
+        .empty-panel {
+            border-radius: 24px;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .hero-card {
+            position: relative;
+            overflow: hidden;
+            background:
+                linear-gradient(135deg, rgba(45, 80, 22, 0.96), rgba(74, 124, 89, 0.94)),
+                linear-gradient(180deg, rgba(212, 165, 116, 0.12), transparent);
+            color: white;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .hero-card::after {
+            content: '';
+            position: absolute;
+            right: -72px;
+            bottom: -72px;
+            width: 240px;
+            height: 240px;
+            border-radius: 999px;
+            background: radial-gradient(circle, rgba(212, 165, 116, 0.28), transparent 70%);
+            pointer-events: none;
+        }
+
+        .panel-head,
+        .schedule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .hero-top {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(320px, 420px);
+            gap: 2rem;
+            align-items: stretch;
+        }
+
+        .hero-content {
+            min-width: 0;
+        }
+
+        .hero-side {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1.25rem;
+        }
+
+        .eyebrow,
+        .status-pill,
+        .section-progress,
+        .schedule-status,
+        .check-value {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            border-radius: 999px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .eyebrow {
+            padding: 0.35rem 0.8rem;
+            background: rgba(255, 255, 255, 0.12);
+            font-size: 0.8rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .hero-title {
+            max-width: 760px;
+            margin-top: 0.9rem;
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2rem, 4vw, 3.15rem);
+            line-height: 1.04;
+            letter-spacing: -0.04em;
+        }
+
+        .hero-copy {
+            max-width: 760px;
+            margin-top: 1rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.02rem;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 0.85rem;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--burnished-gold), var(--burnished-gold-dark));
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(212, 165, 116, 0.28);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 26px rgba(212, 165, 116, 0.38);
+        }
+
+        .btn-secondary {
+            color: white;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .hero-summary {
+            display: grid;
+            gap: 1rem;
+            padding: 1.25rem;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 24px rgba(0,0,0,0.12);
+            align-self: end;
+        }
+
+        .hero-status-row {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .hero-status-copy {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .hero-summary .time-buttons {
+            justify-items: stretch;
+            grid-template-columns: 1fr;
+        }
+
+        .hero-summary .time-button {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .hero-summary-refresh {
+            color: rgba(255, 255, 255, 0.78);
+            font-size: 0.93rem;
+            line-height: 1.5;
+        }
+
+        .status-pill {
+            padding: 0.55rem 0.95rem;
+            font-size: 0.92rem;
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .status-pill.healthy {
+            background: rgba(16, 185, 129, 0.18);
+            color: #d1fae5;
+        }
+
+        .status-pill.attention {
+            background: rgba(245, 158, 11, 0.18);
+            color: #fef3c7;
+        }
+
+        .status-pill.risk {
+            background: rgba(239, 68, 68, 0.18);
+            color: #fee2e2;
+        }
+
+        .hero-meta {
+            color: rgba(255, 255, 255, 0.74);
+            font-size: 0.94rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .stat-card,
+        .panel,
+        .loading-panel,
+        .error-panel,
+        .empty-panel {
+            background: #ffffff;
+            border: 1px solid var(--line);
+        }
+
+        .stat-card {
+            min-width: 0;
+            padding: 1.2rem;
+        }
+
+        .stat-label {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .stat-value {
+            margin-top: 0.4rem;
+            color: var(--deep-navy);
+            font-size: clamp(1.45rem, 1.8vw, 1.85rem);
+            line-height: 1.1;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            overflow-wrap: anywhere;
+        }
+
+        .stat-detail {
+            margin-top: 0.35rem;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.75fr) minmax(300px, 0.95fr);
+            gap: 1.35rem;
+            margin-top: 1.5rem;
+            align-items: start;
+        }
+
+        .report-stack,
+        .side-stack,
+        .checklist,
+        .attention-list,
+        .facts-grid,
+        .schedule-list,
+        .schedule-buttons,
+        .time-buttons {
+            display: grid;
+            gap: 0.8rem;
+        }
+
+        .report-stack {
+            align-content: start;
+        }
+
+        .panel-inner {
+            padding: 1.45rem;
+        }
+
+        .panel-head {
+            margin-bottom: 1rem;
+        }
+
+        .section-tiles {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.8rem;
+            align-items: start;
+            align-content: start;
+        }
+
+        .section-tile {
+            position: relative;
+            min-height: 84px;
+            align-self: start;
+            border-radius: 18px;
+            background: #ffffff;
+            border: 1px solid var(--line);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+        }
+
+        .section-tile::before {
+            content: '';
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 5px;
+            background: linear-gradient(180deg, var(--burnished-gold) 0%, rgba(196, 162, 103, 0.28) 100%);
+        }
+
+        .section-tile.is-active {
+            background: #fefcf8;
+            border-color: rgba(196, 162, 103, 0.35);
+            box-shadow: 0 4px 16px rgba(196, 162, 103, 0.1);
+        }
+
+        .section-tile-button {
+            width: 100%;
+            padding: 0.72rem 0.78rem 0.72rem 1rem;
+            border: none;
+            background: transparent;
+            text-align: left;
+            cursor: pointer;
+            display: grid;
+            grid-template-rows: auto auto;
+            gap: 0.45rem;
+        }
+
+        .section-tile-top {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: start;
+            gap: 0.55rem;
+        }
+
+        .section-tile-title {
+            color: var(--deep-navy);
+            font-size: 0.82rem;
+            line-height: 1.1;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .section-tile-progress {
+            justify-self: start;
+            padding: 0.22rem 0.48rem;
+            font-size: 0.62rem;
+            font-weight: 800;
+            white-space: nowrap;
+            border-radius: 999px;
+            color: var(--deep-navy);
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(196, 162, 103, 0.2);
+        }
+
+        .section-tile-chevron {
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1px solid rgba(196, 162, 103, 0.18);
+            color: var(--deep-navy);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease, background 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .section-tile.is-active .section-tile-chevron,
+        .section-panel-toggle[aria-expanded="true"] .section-chevron {
+            transform: rotate(180deg);
+            background: rgba(196, 162, 103, 0.18);
+        }
+
+        .section-tile-button:hover .section-tile-title,
+        .section-panel-toggle:hover .panel-title {
+            color: var(--burnished-gold-dark);
+        }
+
+        .expanded-sections {
+            display: grid;
+            gap: 0.9rem;
+        }
+
+        .section-panel {
+            overflow: hidden;
+        }
+
+        .section-panel-toggle {
+            width: 100%;
+            padding: 0;
+            border: none;
+            background: transparent;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .section-toggle-inner {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .panel-title {
+            color: var(--deep-navy);
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .panel-copy {
+            max-width: 660px;
+            color: var(--muted);
+            font-size: 0.94rem;
+        }
+
+        .section-progress {
+            padding: 0.5rem 0.85rem;
+            background: rgba(10, 26, 47, 0.06);
+            color: var(--deep-navy);
+            font-size: 0.88rem;
+        }
+
+        .section-chevron {
+            width: 2.25rem;
+            height: 2.25rem;
+            border-radius: 999px;
+            background: rgba(10, 26, 47, 0.06);
+            color: var(--deep-navy);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease, background 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .section-body {
+            padding-top: 0.15rem;
+        }
+
+        .check-item {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1rem 1.05rem;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            background: linear-gradient(180deg, var(--paper) 0%, #ffffff 100%);
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .check-item:hover {
+            transform: translateY(-1px);
+            border-color: rgba(196, 162, 103, 0.4);
+        }
+
+        .check-item.is-unchecked {
+            border-color: rgba(245, 158, 11, 0.28);
+            background: linear-gradient(180deg, #fffcf5 0%, #ffffff 100%);
+        }
+
+        .check-input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .check-mark {
+            width: 1.3rem;
+            height: 1.3rem;
+            margin-top: 0.15rem;
+            border-radius: 0.42rem;
+            border: 2px solid #cbd5e1;
+            background: white;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .check-item.is-checked .check-mark {
+            border-color: var(--success);
+            background: var(--success);
+            box-shadow: 0 0 0 6px rgba(4, 120, 87, 0.08);
+        }
+
+        .check-mark::after {
+            content: '';
+            width: 0.34rem;
+            height: 0.68rem;
+            border-right: 2px solid transparent;
+            border-bottom: 2px solid transparent;
+            transform: rotate(45deg) translate(-1px, -1px);
+        }
+
+        .check-item.is-checked .check-mark::after {
+            border-color: white;
+        }
+
+        .check-label,
+        .schedule-title,
+        .attention-title,
+        .empty-title,
+        .error-title {
+            color: var(--deep-navy);
+            font-weight: 700;
+        }
+
+        .check-label {
+            font-size: 1rem;
+        }
+
+        .check-detail,
+        .schedule-copy,
+        .schedule-meta,
+        .attention-copy,
+        .error-copy,
+        .empty-copy {
+            color: var(--muted);
+            font-size: 0.92rem;
+            margin-top: 0.3rem;
+        }
+
+        .check-side {
+            display: grid;
+            gap: 0.6rem;
+            justify-items: end;
+            align-content: start;
+        }
+
+        .check-value,
+        .schedule-status {
+            padding: 0.4rem 0.7rem;
+            background: rgba(10, 26, 47, 0.06);
+            color: var(--deep-navy);
+            font-size: 0.82rem;
+        }
+
+        .check-item.is-unchecked .check-value {
+            background: var(--warning-soft);
+            color: var(--warning);
+        }
+
+        .time-buttons {
+            justify-items: end;
+            gap: 0.55rem;
+        }
+
+        .time-button {
+            min-width: 220px;
+            padding: 0.7rem 0.88rem;
+            border-radius: 14px;
+            border: 1px solid var(--line);
+            background: #f7f8fa;
+            text-align: left;
+            color: var(--deep-navy);
+            transition: background 0.2s;
+        }
+
+        .time-button:hover {
+            background: #f0f1f4;
+            border-color: rgba(196, 162, 103, 0.35);
+        }
+
+        .time-button.primary {
+            background: #f7f5f0;
+            border-color: rgba(196, 162, 103, 0.22);
+        }
+
+        .time-button.primary:hover {
+            background: #f2ede3;
+            border-color: rgba(196, 162, 103, 0.4);
+        }
+
+        .time-button.secondary {
+            background: #f7f8fa;
+        }
+
+        .time-button-label,
+        .attention-section {
+            display: block;
+            font-size: 0.74rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .time-button-label {
+            color: var(--muted);
+            margin-bottom: 0.22rem;
+        }
+
+        .time-button-value {
+            display: block;
+            font-size: 0.97rem;
+            font-weight: 800;
+            line-height: 1.25;
+            color: var(--deep-navy);
+        }
+
+        /* Dark-mode time-buttons inside hero card */
+        .hero-card .time-button {
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+        }
+
+        .hero-card .time-button:hover {
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .hero-card .time-button.primary {
+            background: rgba(196, 162, 103, 0.18);
+            border-color: rgba(196, 162, 103, 0.3);
+        }
+
+        .hero-card .time-button.primary:hover {
+            background: rgba(196, 162, 103, 0.26);
+        }
+
+        .hero-card .time-button.secondary {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .hero-card .time-button-label {
+            color: rgba(255, 255, 255, 0.55);
+        }
+
+        .hero-card .time-button-value {
+            color: white;
+        }
+
+        .attention-item,
+        .schedule-card {
+            padding: 0.95rem 1rem;
+            border-radius: 16px;
+            border: 1px solid var(--line);
+        }
+
+        .attention-item {
+            background: linear-gradient(180deg, #fffcf5 0%, #ffffff 100%);
+            border-color: rgba(245, 158, 11, 0.22);
+        }
+
+        .attention-section {
+            color: var(--warning);
+        }
+
+        .fact-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--line);
+            font-size: 0.94rem;
+        }
+
+        .fact-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .fact-label {
+            color: var(--muted);
+        }
+
+        .fact-value {
+            color: var(--deep-navy);
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .geo-score-panel {
+            background:
+                radial-gradient(circle at top right, rgba(212, 165, 116, 0.18), transparent 42%),
+                linear-gradient(145deg, #2d5016 0%, #3a6b2a 100%);
+            color: white;
+            border: 1px solid rgba(212, 165, 116, 0.22);
+            box-shadow: 0 18px 34px rgba(45, 80, 22, 0.14);
+        }
+
+        .geo-score-panel .panel-inner {
+            padding: 1.3rem;
+        }
+
+        .geo-score-head {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 1rem;
+            align-items: start;
+        }
+
+        .geo-score-kicker {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .geo-score-panel .panel-title {
+            color: white;
+        }
+
+        .geo-score-panel .panel-copy {
+            margin-top: 0.35rem;
+            color: rgba(255, 255, 255, 0.74);
+        }
+
+        .geo-score-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 112px;
+            padding: 0.7rem 1rem;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: white;
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+
+        .geo-score-meter {
+            margin-top: 1rem;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+        }
+
+        .geo-score-meter-fill {
+            height: 100%;
+            width: 0;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #d9b56b 0%, #f7d896 100%);
+            transition: width 0.7s ease;
+            box-shadow: 0 0 16px rgba(217, 181, 107, 0.3);
+        }
+
+        .geo-score-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .geo-score-metric {
+            padding: 0.8rem 0.85rem;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .geo-score-label {
+            display: block;
+            color: rgba(255, 255, 255, 0.68);
+            font-size: 0.76rem;
+        }
+
+        .geo-score-value {
+            display: block;
+            margin-top: 0.28rem;
+            color: white;
+            font-size: 1.12rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+
+        .geo-score-sources {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-top: 1rem;
+        }
+
+        .geo-source-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.35rem 0.7rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: rgba(255, 255, 255, 0.92);
+            font-size: 0.76rem;
+            font-weight: 700;
+        }
+
+        .geo-source-pill.is-muted {
+            color: rgba(255, 255, 255, 0.72);
+        }
+
+        .geo-score-footnote {
+            margin-top: 0.9rem;
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 0.82rem;
+            line-height: 1.5;
+        }
+
+        .schedule-card {
+            background: #ffffff;
+        }
+
+        .schedule-card.unverified {
+            border-color: rgba(245, 158, 11, 0.24);
+            background: linear-gradient(180deg, #fffaf1 0%, #ffffff 100%);
+        }
+
+        .schedule-status {
+            font-size: 0.78rem;
+        }
+
+        .schedule-card .time-button-label {
+            color: var(--muted);
+        }
+
+        .schedule-card .time-button-value {
+            color: var(--deep-navy);
+        }
+
+        .loading-shell,
+        .error-shell,
+        .empty-shell {
+            margin-top: 1.5rem;
+        }
+
+        .loading-panel,
+        .error-panel,
+        .empty-panel {
+            padding: 1.5rem;
+        }
+
+        .loading-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .skeleton,
+        .skeleton-line {
+            border-radius: 12px;
+            background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 50%, #eef2f7 75%);
+            background-size: 200% 100%;
+            animation: pulse 1.2s infinite linear;
+        }
+
+        .skeleton {
+            height: 124px;
+        }
+
+        .skeleton-line {
+            height: 18px;
+            margin-top: 0.75rem;
+        }
+
+        .skeleton-line.short { width: 36%; }
+        .skeleton-line.medium { width: 60%; }
+
+        .error-panel {
+            background: linear-gradient(180deg, #fff5f5 0%, #ffffff 100%);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .error-title { color: var(--danger); }
+        .empty-panel { text-align: center; }
+
+        @keyframes pulse {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        @media (max-width: 980px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            .section-tiles {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 1080px) {
+            .hero-top {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-side {
+                align-items: flex-start;
+            }
+
+            .hero-actions {
+                justify-content: flex-start;
+            }
+
+            .hero-summary {
+                width: 100%;
+                align-self: stretch;
+            }
+
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .header-content,
+            .page-shell {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+
+            .hero-card {
+                padding: 1.35rem;
+            }
+
+            .hero-status-row {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .panel-inner,
+            .loading-panel,
+            .error-panel,
+            .empty-panel {
+                padding: 1.15rem;
+            }
+
+            .section-tiles {
+                grid-template-columns: 1fr;
+            }
+
+            .section-toggle-inner {
+                grid-template-columns: minmax(0, 1fr) auto;
+            }
+
+            .section-chevron {
+                grid-column: 2;
+                justify-self: end;
+            }
+
+            .check-item {
+                grid-template-columns: auto 1fr;
+            }
+
+            .check-side {
+                grid-column: 2;
+                justify-items: start;
+            }
+
+            .time-buttons {
+                justify-items: start;
+            }
+
+            .time-button {
+                min-width: 0;
+                width: 100%;
+            }
+        }
+
+        /* ── Globe + pillar badges ── */
+        .globe-section {
+            margin-top: 1.5rem;
+        }
+
+        .globe-card {
+            position: relative;
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            box-shadow: var(--shadow-soft);
+            overflow: hidden;
+        }
+
+        .globe-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 340px;
+        }
+
+        .globe-canvas-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        .globe-canvas-wrap canvas {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .globe-canvas-fade {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 120%, rgba(255,255,255,0), rgba(255,255,255,0.9) 78%);
+        }
+
+        .globe-score-overlay {
+            position: absolute;
+            bottom: 1.25rem;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 2;
+        }
+
+        .globe-score-value {
+            font-size: 2.4rem;
+            font-weight: 800;
+            color: #000000;
+            line-height: 1;
+            letter-spacing: -0.03em;
+        }
+
+        .globe-score-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #000000;
+            margin-top: 0.15rem;
+        }
+
+        .globe-info {
+            padding: 1.5rem 1.5rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .globe-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .globe-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--deep-navy);
+            letter-spacing: -0.02em;
+        }
+
+        .globe-description {
+            color: var(--muted);
+            font-size: 0.88rem;
+            margin-top: 0.15rem;
+            line-height: 1.45;
+        }
+
+        .globe-health-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.45rem 0.85rem;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.84rem;
+            white-space: nowrap;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: default;
+        }
+
+        .globe-health-pill:hover {
+            transform: scale(1.06);
+        }
+
+        .globe-health-pill.healthy {
+            background: var(--success-soft);
+            color: var(--success);
+        }
+
+        .globe-health-pill.attention {
+            background: var(--warning-soft);
+            color: var(--warning);
+        }
+
+        .globe-health-pill.risk {
+            background: rgba(239,68,68,0.12);
+            color: var(--danger);
+        }
+
+        /* ── Pillar cards ── */
+        .globe-pillars {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.55rem;
+        }
+
+        .globe-pillar {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.7rem 0.85rem;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+            border: 1px solid var(--line);
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.22s cubic-bezier(.4,0,.2,1),
+                        box-shadow 0.22s cubic-bezier(.4,0,.2,1),
+                        border-color 0.22s;
+            opacity: 0;
+            transform: translateY(12px);
+            animation: pillarEnter 0.45s cubic-bezier(.4,0,.2,1) forwards;
+        }
+
+        .globe-pillar:nth-child(1) { animation-delay: 0.06s; }
+        .globe-pillar:nth-child(2) { animation-delay: 0.12s; }
+        .globe-pillar:nth-child(3) { animation-delay: 0.18s; }
+        .globe-pillar:nth-child(4) { animation-delay: 0.24s; }
+        .globe-pillar:nth-child(5) { animation-delay: 0.30s; }
+        .globe-pillar:nth-child(6) { animation-delay: 0.36s; }
+        .globe-pillar:nth-child(7) { animation-delay: 0.42s; }
+
+        @keyframes pillarEnter {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .globe-pillar:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+            border-color: rgba(196,162,103,0.35);
+            z-index: 1;
+        }
+
+        .globe-pillar:active {
+            transform: translateY(0) scale(0.98);
+            transition-duration: 0.08s;
+        }
+
+        /* progress fill behind each card */
+        .globe-pillar-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            border-radius: 14px 0 0 14px;
+            opacity: 0.07;
+            width: 0;
+            transition: width 0.9s cubic-bezier(.4,0,.2,1);
+        }
+
+        .globe-pillar-fill.green  { background: #10b981; }
+        .globe-pillar-fill.yellow { background: #f59e0b; }
+        .globe-pillar-fill.red    { background: #ef4444; }
+
+        .globe-pillar-dot {
+            position: relative;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .globe-pillar-dot::after {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        .globe-pillar:hover .globe-pillar-dot::after {
+            opacity: 0.25;
+        }
+
+        .globe-pillar-dot.green { background: #10b981; }
+        .globe-pillar-dot.green::after { background: #10b981; }
+        .globe-pillar-dot.yellow { background: #f59e0b; }
+        .globe-pillar-dot.yellow::after { background: #f59e0b; }
+        .globe-pillar-dot.red { background: #ef4444; }
+        .globe-pillar-dot.red::after { background: #ef4444; }
+
+        /* pulse animation on the dot for perfect scores */
+        .globe-pillar-dot.pulse {
+            animation: dotPulse 2.5s ease-in-out infinite;
+        }
+
+        @keyframes dotPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
+            50% { box-shadow: 0 0 0 5px rgba(16,185,129,0); }
+        }
+
+        .globe-pillar-body {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .globe-pillar-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .globe-pillar-label {
+            font-size: 0.84rem;
+            font-weight: 650;
+            color: var(--deep-navy);
+            min-width: 0;
+        }
+
+        .globe-pillar-value {
+            font-size: 0.84rem;
+            font-weight: 800;
+            white-space: nowrap;
+            transition: color 0.3s;
+        }
+
+        .globe-pillar-value.green  { color: #059669; }
+        .globe-pillar-value.yellow { color: #d97706; }
+        .globe-pillar-value.red    { color: #dc2626; }
+
+        /* mini progress bar under label */
+        .globe-pillar-bar {
+            height: 3px;
+            border-radius: 3px;
+            background: rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+
+        .globe-pillar-bar-inner {
+            height: 100%;
+            border-radius: 3px;
+            width: 0;
+            transition: width 1s cubic-bezier(.4,0,.2,1);
+        }
+
+        .globe-pillar-bar-inner.green  { background: #10b981; }
+        .globe-pillar-bar-inner.yellow { background: #f59e0b; }
+        .globe-pillar-bar-inner.red    { background: #ef4444; }
+
+        /* expand indicator arrow */
+        .globe-pillar-arrow {
+            flex-shrink: 0;
+            width: 16px;
+            height: 16px;
+            color: var(--muted);
+            opacity: 0;
+            transform: translateX(-4px);
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        .globe-pillar:hover .globe-pillar-arrow {
+            opacity: 0.6;
+            transform: translateX(0);
+        }
+
+        /* ── Timing buttons row ── */
+        .globe-timing {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .globe-timing-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.45rem 0.9rem;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--deep-navy);
+            cursor: default;
+            transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+
+        .globe-timing-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+            background: #f8fafc;
+        }
+
+        .globe-timing-label {
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .globe-timing-value {
+            font-weight: 700;
+        }
+
+        .globe-timing-btn.primary {
+            background: var(--deep-navy);
+            color: white;
+            border-color: var(--deep-navy);
+        }
+
+        .globe-timing-btn.primary:hover {
+            background: #0f2740;
+            box-shadow: 0 3px 12px rgba(15,39,64,0.2);
+        }
+
+        .globe-timing-btn.primary .globe-timing-label {
+            color: rgba(255,255,255,0.6);
+        }
+
+        /* ── Footer ── */
+        .globe-footer {
+            padding: 0.85rem 1.5rem 1.15rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            font-size: 0.84rem;
+        }
+
+        .globe-trend {
+            font-weight: 700;
+            color: var(--deep-navy);
+        }
+
+        .globe-period {
+            color: var(--muted);
+        }
+
+        /* ── status copy tooltip ── */
+        .globe-status-copy {
+            padding: 0.6rem 1rem;
+            background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+            border-radius: 10px;
+            border: 1px solid rgba(16,185,129,0.15);
+            font-size: 0.84rem;
+            color: #166534;
+            line-height: 1.5;
+            opacity: 0;
+            animation: fadeSlideIn 0.35s 0.2s forwards;
+        }
+
+        .globe-status-copy.attention {
+            background: linear-gradient(135deg, #fffbeb, #fef9c3);
+            border-color: rgba(245,158,11,0.15);
+            color: #92400e;
+        }
+
+        .globe-status-copy.risk {
+            background: linear-gradient(135deg, #fef2f2, #fee2e2);
+            border-color: rgba(239,68,68,0.15);
+            color: #991b1b;
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Responsive breakpoints ── */
+        @media (max-width: 900px) {
+            .globe-layout {
+                grid-template-columns: 220px 1fr;
+            }
+
+            .globe-canvas-wrap canvas {
+                width: 220px !important;
+                height: 220px !important;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .globe-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .globe-canvas-wrap {
+                height: 240px;
+            }
+
+            .globe-pillars {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .globe-pillars {
+                grid-template-columns: 1fr;
+            }
+
+            .globe-info {
+                padding: 1rem;
+            }
+
+            .globe-footer {
+                padding: 0.75rem 1rem;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.3rem;
+            }
+
+            .globe-timing {
+                flex-direction: column;
+            }
+
+            .globe-timing-btn {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        /* ── Terminal widget — macOS Terminal.app style ── */
+        .terminal-section {
+            margin-top: 1.5rem;
+        }
+
+        .terminal-window {
+            background: #1e1e1e;
+            border-radius: 10px;
+            box-shadow:
+                0 0 0 1px rgba(0,0,0,0.45),
+                0 8px 40px rgba(0,0,0,0.55),
+                0 2px 8px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .terminal-titlebar {
+            position: relative;
+            background: linear-gradient(180deg, #3c3c3c 0%, #343434 100%);
+            height: 38px;
+            display: flex;
+            align-items: center;
+            padding: 0 13px;
+            gap: 8px;
+            border-bottom: 1px solid #1a1a1a;
+            user-select: none;
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .terminal-dot::after {
+            content: '';
+            position: absolute;
+            inset: 1px;
+            border-radius: 50%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.17) 0%, transparent 60%);
+        }
+
+        .terminal-dot.red   { background: #ff5f57; box-shadow: inset 0 -1px 1px rgba(0,0,0,0.15); }
+        .terminal-dot.yellow { background: #febc2e; box-shadow: inset 0 -1px 1px rgba(0,0,0,0.15); }
+        .terminal-dot.green  { background: #28c840; box-shadow: inset 0 -1px 1px rgba(0,0,0,0.15); }
+
+        .terminal-titlebar-text {
+            position: absolute;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: rgba(255,255,255,0.5);
+            font-size: 13px;
+            font-weight: 500;
+            font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+            pointer-events: none;
+        }
+
+        .terminal-body {
+            padding: 8px 12px 12px;
+            font-family: 'Menlo', 'SF Mono', 'Monaco', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.45;
+            color: #d4d4d4;
+            min-height: 220px;
+            max-height: 420px;
+            overflow-y: auto;
+            scrollbar-width: none; /* Firefox */
+        }
+
+        .terminal-body::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+        }
+
+        .terminal-body .line {
+            white-space: pre-wrap;
+            word-break: break-all;
+            min-height: 1.45em;
+        }
+
+        .t-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 1.15em;
+            background: rgba(255,255,255,0.65);
+            vertical-align: text-bottom;
+            animation: t-blink 1s step-end infinite;
+        }
+
+        @keyframes t-blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .c-prompt { color: #78d9ec; }
+        .c-cmd { color: #cccccc; }
+        .c-flag { color: #b392f0; }
+        .c-success { color: #85e89d; }
+        .c-info { color: #79b8ff; }
+        .c-warn { color: #ffdf5d; }
+        .c-dim { color: rgba(255,255,255,0.33); }
+        .c-key { color: #b392f0; }
+        .c-str { color: #9ecbff; }
+        .c-num { color: #ffab70; }
+        .c-comment { color: rgba(255,255,255,0.30); font-style: italic; }
+        .c-fn { color: #79b8ff; }
+        .c-kw { color: #f97583; }
+        .c-op { color: #bbbbbb; }
+        .c-bracket { color: #e1e4e8; }
+
+        .terminal-meta {
+            margin-top: 0.75rem;
+            color: rgba(255,255,255,0.25);
+            font-family: 'Menlo', 'SF Mono', 'Monaco', monospace;
+            font-size: 0.74rem;
+            text-align: center;
+        }
+
+        /* ══════════════════════════════════════════════
+           INTERACTIVE + RESPONSIVE ENHANCEMENT LAYER
+           ══════════════════════════════════════════════ */
+
+        /* ── Reduced motion ── */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* ── Focus-visible (keyboard users) ── */
+        :focus-visible {
+            outline: 2px solid var(--burnished-gold);
+            outline-offset: 3px;
+            border-radius: 8px;
+        }
+
+        /* ── Scroll reveal ── */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: opacity 0.65s cubic-bezier(.22,1,.36,1),
+                        transform 0.65s cubic-bezier(.22,1,.36,1);
+        }
+
+        .reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ── Header buttons spring ── */
+        .view-site-btn {
+            transition: transform 0.25s cubic-bezier(.34,1.56,.64,1),
+                        background 0.2s,
+                        color 0.2s,
+                        box-shadow 0.25s;
+        }
+
+        .view-site-btn:hover {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 4px 16px rgba(196, 162, 103, 0.25);
+        }
+
+        .view-site-btn:active {
+            transform: translateY(0) scale(0.97);
+            transition-duration: 0.08s;
+        }
+
+        /* ── Hero card parallax prep ── */
+        .hero-card {
+            transition: box-shadow 0.4s;
+        }
+
+        .hero-card:hover {
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.12);
+        }
+
+        .hero-card::after {
+            transition: opacity 0.5s, transform 0.5s;
+        }
+
+        .hero-card:hover::after {
+            opacity: 0.7;
+            transform: scale(1.15);
+        }
+
+        /* ── Buttons spring ── */
+        .btn {
+            transition: transform 0.25s cubic-bezier(.34,1.56,.64,1),
+                        background 0.2s,
+                        box-shadow 0.25s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px) scale(1.03);
+        }
+
+        .btn:active {
+            transform: translateY(1px) scale(0.97);
+            transition-duration: 0.08s;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 24px rgba(196, 162, 103, 0.35);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.35);
+        }
+
+        /* ── Stat cards ── */
+        .stat-card {
+            transition: transform 0.3s cubic-bezier(.34,1.56,.64,1),
+                        box-shadow 0.3s,
+                        border-color 0.25s;
+            cursor: default;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+            border-color: rgba(196, 162, 103, 0.3);
+        }
+
+        .stat-value {
+            transition: color 0.3s;
+        }
+
+        .stat-card:hover .stat-value {
+            color: var(--burnished-gold-dark);
+        }
+
+        /* Stagger stat cards entrance */
+        .stats-grid .stat-card {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: statEnter 0.5s cubic-bezier(.22,1,.36,1) forwards;
+        }
+
+        .stats-grid .stat-card:nth-child(1) { animation-delay: 0.05s; }
+        .stats-grid .stat-card:nth-child(2) { animation-delay: 0.1s; }
+        .stats-grid .stat-card:nth-child(3) { animation-delay: 0.15s; }
+        .stats-grid .stat-card:nth-child(4) { animation-delay: 0.2s; }
+        .stats-grid .stat-card:nth-child(5) { animation-delay: 0.25s; }
+        .stats-grid .stat-card:nth-child(6) { animation-delay: 0.3s; }
+
+        @keyframes statEnter {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Section tiles ── */
+        .section-tile {
+            transition: transform 0.28s cubic-bezier(.34,1.56,.64,1),
+                        box-shadow 0.28s,
+                        border-color 0.25s;
+        }
+
+        .section-tile:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            border-color: rgba(196, 162, 103, 0.4);
+        }
+
+        .section-tile:active {
+            transform: translateY(0) scale(0.98);
+            transition-duration: 0.08s;
+        }
+
+        .section-tile::before {
+            transition: width 0.3s cubic-bezier(.34,1.56,.64,1);
+        }
+
+        .section-tile:hover::before {
+            width: 7px;
+        }
+
+        .section-tile-title {
+            transition: color 0.2s;
+        }
+
+        .section-tile-chevron {
+            transition: transform 0.3s cubic-bezier(.34,1.56,.64,1),
+                        background 0.2s,
+                        box-shadow 0.2s;
+        }
+
+        .section-tile:hover .section-tile-chevron {
+            box-shadow: 0 2px 8px rgba(196, 162, 103, 0.2);
+        }
+
+        /* ── Expanded panels smooth height ── */
+        .expanded-sections {
+            transition: opacity 0.35s;
+        }
+
+        .section-panel {
+            animation: panelSlideIn 0.4s cubic-bezier(.22,1,.36,1);
+        }
+
+        @keyframes panelSlideIn {
+            from { opacity: 0; transform: translateY(-12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .panel {
+            transition: box-shadow 0.3s, border-color 0.25s;
+        }
+
+        .panel:hover {
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+        }
+
+        /* ── Check items ── */
+        .check-item {
+            transition: transform 0.25s cubic-bezier(.34,1.56,.64,1),
+                        border-color 0.2s,
+                        box-shadow 0.25s;
+        }
+
+        .check-item:hover {
+            transform: translateY(-2px) translateX(2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+        }
+
+        .check-mark {
+            transition: transform 0.3s cubic-bezier(.34,1.56,.64,1),
+                        background 0.2s,
+                        border-color 0.2s,
+                        box-shadow 0.3s;
+        }
+
+        .check-item.is-checked .check-mark {
+            animation: checkPop 0.35s cubic-bezier(.34,1.56,.64,1);
+        }
+
+        @keyframes checkPop {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.25); }
+            100% { transform: scale(1); }
+        }
+
+        .check-label {
+            transition: color 0.2s;
+        }
+
+        .check-item:hover .check-label {
+            color: var(--burnished-gold-dark);
+        }
+
+        .check-value {
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .check-item:hover .check-value {
+            transform: scale(1.05);
+        }
+
+        /* ── Schedule cards ── */
+        .schedule-card {
+            transition: transform 0.25s cubic-bezier(.34,1.56,.64,1),
+                        box-shadow 0.25s,
+                        border-color 0.2s;
+        }
+
+        .schedule-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+            border-color: rgba(196, 162, 103, 0.3);
+        }
+
+        .schedule-title {
+            transition: color 0.2s;
+        }
+
+        .schedule-card:hover .schedule-title {
+            color: var(--burnished-gold-dark);
+        }
+
+        /* ── Attention items ── */
+        .attention-item {
+            position: relative;
+            padding-left: 1.25rem;
+            transition: transform 0.25s cubic-bezier(.34,1.56,.64,1),
+                        box-shadow 0.25s,
+                        border-color 0.2s;
+        }
+
+        .attention-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            border-radius: 3px;
+            background: var(--warning);
+            transition: width 0.2s;
+        }
+
+        .attention-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.1);
+        }
+
+        .attention-item:hover::before {
+            width: 5px;
+        }
+
+        /* ── Fact rows ── */
+        .fact-row {
+            transition: background 0.2s, padding 0.2s;
+            border-radius: 8px;
+            padding: 0.55rem 0.5rem 0.55rem 0.5rem;
+            margin: 0 -0.5rem;
+        }
+
+        .fact-row:hover {
+            background: rgba(196, 162, 103, 0.05);
+        }
+
+        .fact-value {
+            transition: color 0.2s, transform 0.2s;
+        }
+
+        .fact-row:hover .fact-value {
+            color: var(--burnished-gold-dark);
+            transform: translateX(3px);
+        }
+
+        /* ── Time buttons (inside dark hero) ── */
+        .time-button {
+            transition: transform 0.2s cubic-bezier(.34,1.56,.64,1),
+                        background 0.2s,
+                        box-shadow 0.2s;
+        }
+
+        .time-button:hover {
+            transform: translateY(-1px) scale(1.01);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* ── Status pill bounce on load ── */
+        .status-pill {
+            animation: pillBounce 0.5s 0.3s cubic-bezier(.34,1.56,.64,1) both;
+        }
+
+        @keyframes pillBounce {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* ── Globe timing buttons polished ── */
+        .globe-timing-btn {
+            transition: transform 0.22s cubic-bezier(.34,1.56,.64,1),
+                        box-shadow 0.22s,
+                        background 0.2s;
+        }
+
+        .globe-timing-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+        }
+
+        .globe-timing-btn:active {
+            transform: translateY(0) scale(0.97);
+            transition-duration: 0.06s;
+        }
+
+        /* ── Smooth link underlines ── */
+        .panel-title {
+            transition: color 0.2s;
+        }
+
+        /* ── Loading skeleton shimmer speed ── */
+        @keyframes pulse {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* ── Additional responsive refinements ── */
+        @media (max-width: 1200px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 980px) {
+            .section-tiles {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .hero-title {
+                font-size: clamp(1.6rem, 3.5vw, 2.5rem);
+            }
+        }
+
+        @media (max-width: 720px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .hero-card {
+                padding: 1.25rem;
+            }
+
+            .admin-title {
+                font-size: 1.3rem;
+            }
+
+            .view-site-btn {
+                padding: 0.6rem 0.9rem;
+                font-size: 0.85rem;
+            }
+
+            .fact-row {
+                flex-direction: column;
+                gap: 0.15rem;
+            }
+
+            .fact-value {
+                text-align: left;
+            }
+
+            .geo-score-head,
+            .geo-score-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.65rem;
+            }
+
+            .header-actions {
+                width: 100%;
+            }
+
+            .view-site-btn {
+                flex: 1;
+                text-align: center;
+                padding: 0.55rem 0.5rem;
+                font-size: 0.8rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .section-tiles {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-title {
+                font-size: 1.5rem;
+            }
+
+            .hero-copy {
+                font-size: 0.9rem;
+            }
+
+            .check-item {
+                grid-template-columns: auto 1fr;
+                gap: 0.7rem;
+                padding: 0.85rem;
+            }
+
+            .check-side {
+                grid-column: 1 / -1;
+                justify-items: start;
+            }
+
+            .schedule-card {
+                padding: 0.8rem;
+            }
+
+            .panel-inner {
+                padding: 1rem;
+            }
+
+            .panel-title {
+                font-size: 1.05rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="admin-header">
+        <div class="header-content">
+            <h1 class="admin-title">Ecomom SEO Dashboard</h1>
+            <div class="header-actions">
+                <a href="/blogAdmin.html" class="view-site-btn">Blog Admin</a>
+                <a href="/admin.html" class="view-site-btn">Products Admin</a>
+                <a href="/blogPublic.html" class="view-site-btn" target="_blank" rel="noreferrer">View Blog</a>
+                <a href="/" class="view-site-btn" target="_blank" rel="noreferrer">View Website</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <section class="hero-card">
+            <div class="hero-top">
+                <div class="hero-content">
+                    <div class="eyebrow">Admin / SEO + AEO + GEO</div>
+                    <h2 class="hero-title">A live report card for what the SEO Toolkit and AEO + GEO automation have already completed.</h2>
+                    <p class="hero-copy">Every card below is checkbox-driven and powered by live toolkit data. The page shows what is already autonomous across search, answer surfaces, generative-engine knowledge files, and monitoring, plus exactly when each recurring job last ran and what is scheduled next.</p>
+                </div>
+                <div class="hero-side">
+                    <div class="hero-actions">
+                        <button type="button" class="btn btn-primary" id="refreshButton">Refresh report</button>
+                        <a href="/health/seo" class="btn btn-secondary" target="_blank" rel="noreferrer">Open raw SEO health</a>
+                    </div>
+                    <div class="hero-summary" id="heroSummary"></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="globe-section" id="globeSection" hidden>
+            <div class="globe-card">
+                <div class="globe-layout">
+                    <div class="globe-canvas-wrap" id="globeCanvasWrap">
+                        <div class="globe-canvas-fade"></div>
+                        <div class="globe-score-overlay" id="globeScoreOverlay"></div>
+                    </div>
+                    <div class="globe-info" id="globeInfo"></div>
+                </div>
+                <div class="globe-footer" id="globeFooter"></div>
+            </div>
+        </div>
+
+        <div class="terminal-section">
+            <div class="terminal-window">
+                <div class="terminal-titlebar">
+                    <span class="terminal-dot red"></span>
+                    <span class="terminal-dot yellow"></span>
+                    <span class="terminal-dot green"></span>
+                    <span class="terminal-titlebar-text">seo-toolkit@automation — zsh — 120×36</span>
+                </div>
+                <div class="terminal-body" id="terminal"></div>
+            </div>
+            <div class="terminal-meta" id="terminalMeta"></div>
+        </div>
+
+        <div id="loadingState" class="loading-shell">
+            <div class="loading-panel">
+                <div class="skeleton-line short"></div>
+                <div class="skeleton-line medium"></div>
+                <div class="loading-grid">
+                    <div class="skeleton"></div>
+                    <div class="skeleton"></div>
+                    <div class="skeleton"></div>
+                    <div class="skeleton"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="errorState" class="error-shell" hidden></div>
+        <div id="app" hidden></div>
+    </main>
+
+    <script>
+        const API_BASE = window.BLOG_API_BASE || '/api';
+        const app = document.getElementById('app');
+        const loadingState = document.getElementById('loadingState');
+        const errorState = document.getElementById('errorState');
+        const heroSummary = document.getElementById('heroSummary');
+        const refreshButton = document.getElementById('refreshButton');
+        const sectionStateKey = 'seo-toolkit-open-sections';
+        let openSectionIds = new Set();
+
+        try {
+            const savedState = JSON.parse(window.localStorage.getItem(sectionStateKey) || '[]');
+            if (Array.isArray(savedState)) {
+                openSectionIds = new Set(savedState.map((value) => String(value)));
+            }
+        } catch (_error) {
+            openSectionIds = new Set();
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatDateTime(value) {
+            if (!value) {
+                return 'Not recorded';
+            }
+
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) {
+                return 'Not recorded';
+            }
+
+            return new Intl.DateTimeFormat('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                timeZone: 'Asia/Kolkata',
+                timeZoneName: 'short'
+            }).format(date);
+        }
+
+        function formatCount(value) {
+            return new Intl.NumberFormat('en-IN').format(Number(value || 0));
+        }
+
+        function yesNo(value) {
+            return value ? 'Yes' : 'No';
+        }
+
+        function renderRadar(heroRadar) {
+            if (!heroRadar || !Array.isArray(heroRadar.points) || !heroRadar.points.length) {
+                document.getElementById('globeSection').hidden = true;
+                return;
+            }
+
+            const points = heroRadar.points;
+
+            function dotColor(v) {
+                return v >= 90 ? 'green' : v >= 70 ? 'yellow' : 'red';
+            }
+
+            /* Build pillar cards with progress bar + fill backdrop */
+            const pillarsHtml = points.map(pt => {
+                const c = dotColor(pt.value);
+                const pulse = pt.value === 100 ? ' pulse' : '';
+                return `
+                <div class="globe-pillar" title="${escapeHtml(pt.label)}: ${pt.value}%">
+                    <div class="globe-pillar-fill ${c}" data-width="${pt.value}"></div>
+                    <span class="globe-pillar-dot ${c}${pulse}"></span>
+                    <div class="globe-pillar-body">
+                        <div class="globe-pillar-top">
+                            <span class="globe-pillar-label">${escapeHtml(pt.shortLabel)}</span>
+                            <span class="globe-pillar-value ${c}">${escapeHtml(String(pt.value))}%</span>
+                        </div>
+                        <div class="globe-pillar-bar">
+                            <div class="globe-pillar-bar-inner ${c}" data-width="${pt.value}"></div>
+                        </div>
+                    </div>
+                    <svg class="globe-pillar-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l4 4-4 4"/></svg>
+                </div>`;
+            }).join('');
+
+            /* Build timing buttons */
+            const timingHtml = (heroRadar.timingButtons || []).map(btn => `
+                <div class="globe-timing-btn ${escapeHtml(btn.kind || 'secondary')}">
+                    <span class="globe-timing-label">${escapeHtml(btn.label)}</span>
+                    <span class="globe-timing-value">${escapeHtml(btn.value)}</span>
+                </div>
+            `).join('');
+
+            /* Status copy bar */
+            const statusHtml = heroRadar.statusCopy
+                ? `<div class="globe-status-copy ${escapeHtml(heroRadar.healthTone)}">${escapeHtml(heroRadar.statusCopy)}</div>`
+                : '';
+
+            document.getElementById('globeScoreOverlay').innerHTML = `
+                <div class="globe-score-value">${escapeHtml(String(heroRadar.score ?? ''))}<span style="font-size:0.5em;color:#000000">%</span></div>
+                <div class="globe-score-label">LIVE</div>
+            `;
+
+            document.getElementById('globeInfo').innerHTML = `
+                <div class="globe-header">
+                    <div>
+                        <div class="globe-title">${escapeHtml(heroRadar.title)}</div>
+                        <div class="globe-description">${escapeHtml(heroRadar.description)}</div>
+                    </div>
+                    <span class="globe-health-pill ${escapeHtml(heroRadar.healthTone)}">${escapeHtml(heroRadar.healthLabel)}</span>
+                </div>
+                ${statusHtml}
+                <div class="globe-pillars">${pillarsHtml}</div>
+                ${timingHtml ? '<div class="globe-timing">' + timingHtml + '</div>' : ''}
+            `;
+
+            document.getElementById('globeFooter').innerHTML = `
+                <span class="globe-trend">${escapeHtml(heroRadar.trendLabel)}</span>
+                <span class="globe-period">${escapeHtml(heroRadar.periodLabel)}</span>
+            `;
+
+            document.getElementById('globeSection').hidden = false;
+
+            /* Animate progress bars + fill backdrops after render */
+            requestAnimationFrame(function() {
+                document.querySelectorAll('.globe-pillar-bar-inner[data-width], .globe-pillar-fill[data-width]').forEach(function(el) {
+                    el.style.width = el.dataset.width + '%';
+                });
+            });
+
+            /* Initialize cobe globe if not already running */
+            if (!window.__globeInstance) {
+                initGlobe();
+            }
+        }
+
+        async function initGlobe() {
+            const wrap = document.getElementById('globeCanvasWrap');
+            if (!wrap) return;
+
+            try {
+                const mod = await import('https://esm.sh/cobe@0.6.3');
+                const createGlobe = mod.default;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 500;
+                canvas.height = 500;
+                canvas.style.width = '280px';
+                canvas.style.height = '280px';
+                wrap.insertBefore(canvas, wrap.firstChild);
+
+                let phi = 0;
+                window.__globeInstance = createGlobe(canvas, {
+                    devicePixelRatio: 2,
+                    width: 500,
+                    height: 500,
+                    phi: 0,
+                    theta: 0.25,
+                    dark: 1,
+                    diffuse: 1.2,
+                    mapSamples: 16000,
+                    mapBrightness: 6,
+                    baseColor: [0.3, 0.3, 0.3],
+                    markerColor: [0.76, 0.63, 0.4],
+                    glowColor: [0.08, 0.12, 0.2],
+                    markers: [
+                        { location: [13.0827, 80.2707], size: 0.06 },
+                        { location: [8.1833, 77.4119], size: 0.05 },
+                        { location: [19.076, 72.8777], size: 0.04 },
+                        { location: [28.6139, 77.209], size: 0.04 },
+                        { location: [12.9716, 77.5946], size: 0.04 },
+                    ],
+                    onRender: function(state) {
+                        state.phi = phi;
+                        phi += 0.004;
+                    }
+                });
+            } catch (e) {
+                console.warn('Globe init failed:', e);
+            }
+        }
+
+        function renderHero(summary, generatedAt) {
+            heroSummary.innerHTML = `
+                <div class="hero-status-row">
+                    <span class="status-pill ${escapeHtml(summary.healthTone)}">${escapeHtml(summary.healthLabel)}</span>
+                    <div class="hero-status-copy">${escapeHtml(summary.statusCopy)}</div>
+                </div>
+                <div class="time-buttons">
+                    <div class="time-button secondary">
+                        <span class="time-button-label">Last done</span>
+                        <span class="time-button-value">${escapeHtml(formatDateTime(summary.lastAeoAuditAt || summary.lastSuccessfulBuildAt))}</span>
+                    </div>
+                    <div class="time-button primary">
+                        <span class="time-button-label">Next scheduled</span>
+                        <span class="time-button-value">${escapeHtml(formatDateTime(summary.nextMaintenanceRunAt))}</span>
+                    </div>
+                </div>
+                <div class="hero-summary-refresh">Report refreshed: ${escapeHtml(formatDateTime(generatedAt))}. ${escapeHtml(summary.reportRefreshPolicy || 'Auto-refreshes every 5 minutes while this page stays open.')}</div>
+            `;
+        }
+
+        function renderStats(highlights) {
+            return `
+                <section class="stats-grid">
+                    ${highlights.map((highlight) => `
+                        <article class="stat-card">
+                            <div class="stat-label">${escapeHtml(highlight.label)}</div>
+                            <div class="stat-value">${escapeHtml(highlight.value)}</div>
+                            <div class="stat-detail">${escapeHtml(highlight.detail)}</div>
+                        </article>
+                    `).join('')}
+                </section>
+            `;
+        }
+
+        function renderSectionTile(section) {
+            const isOpen = openSectionIds.has(section.id);
+
+            return `
+                <article class="section-tile ${isOpen ? 'is-active' : ''}">
+                    <button
+                        type="button"
+                        class="section-tile-button js-section-toggle"
+                        data-section-id="${escapeHtml(section.id)}"
+                        aria-expanded="${isOpen ? 'true' : 'false'}"
+                        aria-controls="section-panel-${escapeHtml(section.id)}"
+                    >
+                        <div class="section-tile-top">
+                            <h3 class="section-tile-title">${escapeHtml(section.title)}</h3>
+                            <span class="section-tile-chevron" aria-hidden="true">
+                                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="section-tile-progress">${escapeHtml(String(section.completed))} / ${escapeHtml(String(section.total))} complete</div>
+                    </button>
+                </article>
+            `;
+        }
+
+        function renderExpandedSection(section) {
+            const isOpen = openSectionIds.has(section.id);
+            if (!isOpen) {
+                return '';
+            }
+
+            return `
+                <section class="panel section-panel" id="section-panel-${escapeHtml(section.id)}">
+                    <div class="panel-inner">
+                        <button
+                            type="button"
+                            class="section-panel-toggle js-section-toggle"
+                            data-section-id="${escapeHtml(section.id)}"
+                            aria-expanded="true"
+                            aria-controls="section-panel-${escapeHtml(section.id)}"
+                        >
+                            <div class="panel-head section-toggle-inner">
+                                <div>
+                                    <h3 class="panel-title">${escapeHtml(section.title)}</h3>
+                                    <p class="panel-copy">${escapeHtml(section.description)}</p>
+                                </div>
+                                <div class="section-progress">${escapeHtml(String(section.completed))} / ${escapeHtml(String(section.total))} complete</div>
+                                <span class="section-chevron" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                                    </svg>
+                                </span>
+                            </div>
+                        </button>
+                        <div class="section-body">
+                            <div class="checklist">
+                            ${section.items.map((item) => `
+                                <article class="check-item ${item.checked ? 'is-checked' : 'is-unchecked'}">
+                                    <div>
+                                        <input class="check-input" type="checkbox" ${item.checked ? 'checked' : ''} disabled aria-hidden="true">
+                                        <span class="check-mark" aria-hidden="true"></span>
+                                    </div>
+                                    <div>
+                                        <div class="check-label">${escapeHtml(item.label)}</div>
+                                        <div class="check-detail">${escapeHtml(item.detail)}</div>
+                                    </div>
+                                    ${(item.value || (Array.isArray(item.timingButtons) && item.timingButtons.length)) ? `
+                                        <div class="check-side">
+                                            ${Array.isArray(item.timingButtons) && item.timingButtons.length ? `
+                                                <div class="time-buttons">
+                                                    ${item.timingButtons.map((button) => `
+                                                        <div class="time-button ${escapeHtml(button.kind || 'secondary')}">
+                                                            <span class="time-button-label">${escapeHtml(button.label)}</span>
+                                                            <span class="time-button-value">${escapeHtml(button.value)}</span>
+                                                        </div>
+                                                    `).join('')}
+                                                </div>
+                                            ` : ''}
+                                            ${item.value ? `<div class="check-value">${escapeHtml(item.value)}</div>` : ''}
+                                        </div>
+                                    ` : ''}
+                                </article>
+                            `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        function persistOpenSectionIds() {
+            try {
+                window.localStorage.setItem(sectionStateKey, JSON.stringify(Array.from(openSectionIds)));
+            } catch (_error) {}
+        }
+
+        function bindSectionToggles() {
+            app.querySelectorAll('.js-section-toggle[data-section-id]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const sectionId = button.getAttribute('data-section-id');
+                    if (!sectionId) {
+                        return;
+                    }
+
+                    if (openSectionIds.has(sectionId)) {
+                        openSectionIds.delete(sectionId);
+                    } else {
+                        openSectionIds.add(sectionId);
+                    }
+
+                    persistOpenSectionIds();
+                    const isOpen = openSectionIds.has(sectionId);
+                    app.querySelectorAll(`.js-section-toggle[data-section-id="${sectionId}"]`).forEach((toggle) => {
+                        toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                    });
+
+                    const nextPayload = window.__seoToolkitPayload;
+                    if (nextPayload) {
+                        renderApp(nextPayload);
+                        bindSectionToggles();
+                    }
+                });
+            });
+        }
+
+        function renderAttention(attentionItems) {
+            if (!attentionItems.length) {
+                return `
+                    <section class="panel">
+                        <div class="panel-inner">
+                            <div class="panel-head">
+                                <div>
+                                    <h3 class="panel-title">Next up</h3>
+                                    <p class="panel-copy">Nothing is blocking the toolkit right now.</p>
+                                </div>
+                            </div>
+                            <div class="empty-panel">
+                                <div class="empty-title">All checklist items are complete.</div>
+                                <p class="empty-copy">Keep refreshing this page to confirm the live SEO, AEO, and GEO signals continue to stay healthy.</p>
+                            </div>
+                        </div>
+                    </section>
+                `;
+            }
+
+            return `
+                <section class="panel">
+                    <div class="panel-inner">
+                        <div class="panel-head">
+                            <div>
+                                <h3 class="panel-title">Next up</h3>
+                                <p class="panel-copy">These are the highest-signal gaps still visible from the live toolkit data.</p>
+                            </div>
+                        </div>
+                        <div class="attention-list">
+                            ${attentionItems.map((item) => `
+                                <article class="attention-item">
+                                    <div class="attention-section">${escapeHtml(item.sectionTitle)}</div>
+                                    <div class="attention-title">${escapeHtml(item.label)}</div>
+                                    <div class="attention-copy">${escapeHtml(item.detail)}</div>
+                                </article>
+                            `).join('')}
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderGeoScore(data) {
+            const diagnostics = data.diagnostics || {};
+            const geoScore = Number(diagnostics.geoScore || 0);
+            const geoMaxScore = Math.max(Number(diagnostics.geoMaxScore || 10), 1);
+            const geoPercent = Math.max(0, Math.min(100, Number(diagnostics.geoReadinessPercent || 0)));
+            const geoObservedSources = Array.isArray(diagnostics.geoObservedAiSources) ? diagnostics.geoObservedAiSources : [];
+
+            return `
+                <section class="panel geo-score-panel">
+                    <div class="panel-inner">
+                        <div class="geo-score-head">
+                            <div>
+                                <div class="geo-score-kicker">GEO readiness</div>
+                                <h3 class="panel-title">Generative-engine score</h3>
+                                <p class="panel-copy">Autonomous GEO readiness derived from toolkit-owned answer coverage, knowledge files, and AI-source observability.</p>
+                            </div>
+                            <div class="geo-score-badge">${escapeHtml(formatCount(geoScore))} / ${escapeHtml(formatCount(geoMaxScore))}</div>
+                        </div>
+                        <div class="geo-score-meter">
+                            <div class="geo-score-meter-fill" style="width:${escapeHtml(String(geoPercent))}%"></div>
+                        </div>
+                        <div class="geo-score-grid">
+                            <div class="geo-score-metric">
+                                <span class="geo-score-label">Mapped AI sources</span>
+                                <span class="geo-score-value">${escapeHtml(formatCount(diagnostics.geoTrackedAiSources))}</span>
+                            </div>
+                            <div class="geo-score-metric">
+                                <span class="geo-score-label">Observed AI sources</span>
+                                <span class="geo-score-value">${escapeHtml(formatCount(diagnostics.geoObservedAiSourceCount))}</span>
+                            </div>
+                            <div class="geo-score-metric">
+                                <span class="geo-score-label">AI referrals in 30 days</span>
+                                <span class="geo-score-value">${escapeHtml(formatCount(diagnostics.geoAiReferralEvents30d))}</span>
+                            </div>
+                            <div class="geo-score-metric">
+                                <span class="geo-score-label">AI crawlers in 30 days</span>
+                                <span class="geo-score-value">${escapeHtml(formatCount(diagnostics.geoAiCrawlerEvents30d))}</span>
+                            </div>
+                        </div>
+                        <div class="geo-score-sources">
+                            ${geoObservedSources.length
+                                ? geoObservedSources.map((source) => `<span class="geo-source-pill">${escapeHtml(source)}</span>`).join('')
+                                : '<span class="geo-source-pill is-muted">Waiting for live AI-source visits</span>'}
+                        </div>
+                        <div class="geo-score-footnote">
+                            Last GEO audit: ${escapeHtml(formatDateTime(diagnostics.lastGeoAuditAt))}. Next scheduled: ${escapeHtml(formatDateTime(diagnostics.nextMaintenanceRunAt))}. User-agent capture: ${escapeHtml(String(Math.round(Number(diagnostics.geoUserAgentCaptureRate || 0) * 100)))}%.
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderFacts(data) {
+            const diagnostics = data.diagnostics || {};
+
+            return `
+                <section class="panel">
+                    <div class="panel-inner">
+                        <div class="panel-head">
+                            <div>
+                                <h3 class="panel-title">Key facts</h3>
+                                <p class="panel-copy">A compact view of the numbers behind the live checklist.</p>
+                            </div>
+                        </div>
+                        <div class="facts-grid">
+                            <div class="fact-row">
+                                <div class="fact-label">Canonical titles checked</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.canonicalTitlesChecked))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">Programmatic pages tracked</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.inventoryCount))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">Visibility metric pages in 30 days</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.metricsPages30d))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">AEO audited surfaces</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.aeoAuditedSurfaces))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">AEO ready surfaces</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.aeoAnswerReadySurfaces))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">GEO score</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.geoScore))} / ${escapeHtml(formatCount(diagnostics.geoMaxScore))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">Mapped AI sources</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.geoTrackedAiSources))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">Observed AI sources</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.geoObservedAiSourceCount))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">FAQ schema surfaces</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.aeoFaqSchemaPages))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">Cited answer surfaces</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.aeoCitationPages))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">AI referrals in 30 days</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.geoAiReferralEvents30d))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">AI crawlers in 30 days</div>
+                                <div class="fact-value">${escapeHtml(formatCount(diagnostics.geoAiCrawlerEvents30d))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">llms.txt published</div>
+                                <div class="fact-value">${escapeHtml(yesNo(diagnostics.llmsTxtPresent))}</div>
+                            </div>
+                            <div class="fact-row">
+                                <div class="fact-label">llms-full.txt published</div>
+                                <div class="fact-value">${escapeHtml(yesNo(diagnostics.llmsFullTxtPresent))}</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderSchedules(schedules) {
+            const list = Array.isArray(schedules) ? schedules : [];
+            return `
+                <section class="panel">
+                    <div class="panel-inner">
+                        <div class="panel-head">
+                            <div>
+                                <h3 class="panel-title">Verified schedules</h3>
+                                <p class="panel-copy">These next-run times come from the live systemd timers on the server, not browser guesses.</p>
+                            </div>
+                        </div>
+                        <div class="schedule-list">
+                            ${list.map((schedule) => `
+                                <article class="schedule-card ${schedule.verified ? '' : 'unverified'}">
+                                    <div class="schedule-header">
+                                        <div class="schedule-title">${escapeHtml(schedule.label)}</div>
+                                        <div class="schedule-status">${escapeHtml(schedule.verified ? 'Verified' : 'Unavailable')}</div>
+                                    </div>
+                                    <div class="schedule-copy">${escapeHtml(schedule.description || '')}</div>
+                                    <div class="schedule-buttons">
+                                        <div class="time-button secondary">
+                                            <span class="time-button-label">Last done</span>
+                                            <span class="time-button-value">${escapeHtml(formatDateTime(schedule.lastRunAt))}</span>
+                                        </div>
+                                        <div class="time-button primary">
+                                            <span class="time-button-label">Next scheduled</span>
+                                            <span class="time-button-value">${escapeHtml(formatDateTime(schedule.nextRunAt))}</span>
+                                        </div>
+                                    </div>
+                                    <div class="schedule-meta">Rule: ${escapeHtml(schedule.onCalendarDisplay || schedule.onCalendar || 'Not available')}</div>
+                                    <div class="schedule-meta">${escapeHtml(schedule.timerUnit)} -> ${escapeHtml(schedule.serviceUnit)}</div>
+                                </article>
+                            `).join('')}
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderApp(data) {
+            window.__seoToolkitPayload = data;
+            renderHero(data.summary || {}, data.generatedAt);
+            renderRadar(data.heroRadar);
+
+            const sections = Array.isArray(data.sections) ? data.sections : [];
+            const expandedSections = sections.map(renderExpandedSection).filter(Boolean).join('');
+
+            app.innerHTML = `
+                ${renderStats(data.highlights || [])}
+                <div class="content-grid">
+                    <div class="report-stack">
+                        <section class="section-tiles">
+                            ${sections.map(renderSectionTile).join('')}
+                        </section>
+                        ${expandedSections ? `
+                            <div class="expanded-sections">
+                                ${expandedSections}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <aside class="side-stack">
+                        ${renderSchedules(data.automationSchedules || [])}
+                        ${renderAttention(data.attentionItems || [])}
+                        ${renderGeoScore(data)}
+                        ${renderFacts(data)}
+                    </aside>
+                </div>
+            `;
+        }
+
+        function showLoading() {
+            loadingState.hidden = false;
+            errorState.hidden = true;
+            app.hidden = true;
+        }
+
+        function showError(message) {
+            loadingState.hidden = true;
+            app.hidden = true;
+            errorState.hidden = false;
+            errorState.innerHTML = `
+                <div class="error-panel">
+                    <div class="error-title">Unable to load the SEO Toolkit report card.</div>
+                    <p class="error-copy">${escapeHtml(message || 'The API did not return the report-card data.')}</p>
+                    <div style="margin-top: 1rem;">
+                        <button type="button" class="btn btn-primary" id="retryButton">Try again</button>
+                    </div>
+                </div>
+            `;
+            const retryButton = document.getElementById('retryButton');
+            if (retryButton) {
+                retryButton.addEventListener('click', loadReport);
+            }
+        }
+
+        async function loadReport() {
+            showLoading();
+
+            try {
+                const response = await fetch(`${API_BASE}/seo/report-card`, {
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Request failed with status ${response.status}`);
+                }
+
+                const payload = await response.json();
+                if (!payload || payload.ok !== true) {
+                    throw new Error('The report-card payload was not valid.');
+                }
+
+                renderApp(payload);
+                bindSectionToggles();
+                loadingState.hidden = true;
+                errorState.hidden = true;
+                app.hidden = false;
+            } catch (error) {
+                console.error(error);
+                showError(error.message);
+            }
+        }
+
+        refreshButton.addEventListener('click', loadReport);
+        loadReport();
+        window.setInterval(loadReport, 5 * 60 * 1000);
+
+        /* ── Scroll reveal with IntersectionObserver ── */
+        (function() {
+            const revealTargets = [
+                '.stats-grid',
+                '.section-tiles',
+                '.expanded-sections',
+                '.globe-section',
+                '.terminal-section',
+                '.side-stack .panel'
+            ];
+
+            function applyReveal() {
+                revealTargets.forEach(function(sel) {
+                    document.querySelectorAll(sel).forEach(function(el) {
+                        if (!el.classList.contains('reveal')) {
+                            el.classList.add('reveal');
+                        }
+                    });
+                });
+            }
+
+            var observer = new IntersectionObserver(function(entries) {
+                entries.forEach(function(entry) {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+            function observeAll() {
+                document.querySelectorAll('.reveal').forEach(function(el) {
+                    observer.observe(el);
+                });
+            }
+
+            /* Re-apply after each render cycle */
+            var origRenderApp = renderApp;
+            renderApp = function(data) {
+                origRenderApp(data);
+                requestAnimationFrame(function() {
+                    applyReveal();
+                    observeAll();
+                    animateStatCounters();
+                });
+            };
+
+            /* Initial elements */
+            applyReveal();
+            observeAll();
+        })();
+
+        /* ── Stat counter animation ── */
+        function animateStatCounters() {
+            document.querySelectorAll('.stat-value').forEach(function(el) {
+                if (el.dataset.animated) return;
+                var raw = el.textContent.trim();
+                var numMatch = raw.match(/^([\d,]+)/);
+                if (!numMatch) return;
+                var target = parseInt(numMatch[1].replace(/,/g, ''), 10);
+                if (isNaN(target) || target === 0) return;
+                var suffix = raw.slice(numMatch[0].length);
+                el.dataset.animated = '1';
+                var start = 0;
+                var duration = Math.min(1200, Math.max(400, target * 2));
+                var startTime = null;
+                function step(timestamp) {
+                    if (!startTime) startTime = timestamp;
+                    var progress = Math.min((timestamp - startTime) / duration, 1);
+                    var eased = 1 - Math.pow(1 - progress, 3);
+                    var current = Math.round(eased * target);
+                    el.textContent = new Intl.NumberFormat('en-IN').format(current) + suffix;
+                    if (progress < 1) requestAnimationFrame(step);
+                }
+                requestAnimationFrame(step);
+            });
+        }
+
+        /* ── Terminal typing engine ── */
+        (function() {
+            const term = document.getElementById('terminal');
+            const termMeta = document.getElementById('terminalMeta');
+
+            const scenes = [
+                [
+                    { text: '<span class="c-prompt">$</span> <span class="c-cmd">toolkit health</span>', typed: true, delay: 600, speed: 68 },
+                    { text: '', typed: false, delay: 380 },
+                    { text: '<span class="c-success">Healthy</span> <span class="c-dim">|</span> Checklist 16/16 <span class="c-dim">|</span> Score <span class="c-success">100%</span>', typed: false, delay: 520 },
+                ],
+                [
+                    { text: '<span class="c-prompt">$</span> <span class="c-cmd">toolkit pillars</span>', typed: true, delay: 900, speed: 72 },
+                    { text: '', typed: false, delay: 340 },
+                    { text: '<span class="c-success">Foundation 100%</span> <span class="c-dim">|</span> <span class="c-success">Governance 100%</span> <span class="c-dim">|</span> <span class="c-success">Signals 100%</span>', typed: false, delay: 440 },
+                    { text: '<span class="c-success">AEO 100%</span> <span class="c-dim">|</span> <span class="c-success">Coverage 100%</span> <span class="c-dim">|</span> <span class="c-warn">Growth 97%</span>', typed: false, delay: 180 },
+                ],
+                [
+                    { text: '<span class="c-prompt">$</span> <span class="c-cmd">node seo-toolkit/auto-generate-articles.js</span> <span class="c-flag">--dry-run</span>', typed: true, delay: 1100, speed: 52 },
+                    { text: '', typed: false, delay: 400 },
+                    { text: '<span class="c-dim">Loading topic inventory from /data/pseo/topics.json...</span>', typed: false, delay: 620 },
+                    { text: '<span class="c-success">\u2713</span> 2,847 topics loaded across 12 verticals', typed: false, delay: 480 },
+                    { text: '<span class="c-success">\u2713</span> Template engine initialized <span class="c-dim">(schema: service-page-v3)</span>', typed: false, delay: 260 },
+                    { text: '', typed: false, delay: 300 },
+                    { text: '<span class="c-info">Generating pages:</span>', typed: false, delay: 350 },
+                    { text: '  <span class="c-dim">[tax-planning]</span>            \u2192 342 pages  <span class="c-success">\u2713</span>', typed: false, delay: 420 },
+                    { text: '  <span class="c-dim">[gst-compliance]</span>          \u2192 289 pages  <span class="c-success">\u2713</span>', typed: false, delay: 380 },
+                    { text: '  <span class="c-dim">[company-registration]</span>    \u2192 178 pages  <span class="c-success">\u2713</span>', typed: false, delay: 350 },
+                    { text: '  <span class="c-dim">[bookkeeping]</span>             \u2192 256 pages  <span class="c-success">\u2713</span>', typed: false, delay: 310 },
+                    { text: '  <span class="c-dim">[ngo-compliance]</span>          \u2192 194 pages  <span class="c-success">\u2713</span>', typed: false, delay: 290 },
+                    { text: '  <span class="c-dim">[payroll]</span>                 \u2192 163 pages  <span class="c-success">\u2713</span>', typed: false, delay: 280 },
+                    { text: '', typed: false, delay: 260 },
+                    { text: '<span class="c-success">\u2713</span> 2,847 pages generated <span class="c-dim">|</span> 0 errors <span class="c-dim">|</span> 0 warnings', typed: false, delay: 450 },
+                    { text: '<span class="c-success">\u2713</span> Internal links woven: 14,235 cross-references', typed: false, delay: 280 },
+                    { text: '<span class="c-success">\u2713</span> Schema markup injected: <span class="c-dim">Article + FAQPage + BreadcrumbList</span>', typed: false, delay: 260 },
+                    { text: '<span class="c-success">\u2713</span> Sitemap refreshed: <span class="c-dim">/sitemaps/pseo-sitemap.xml</span> (2,847 URLs)', typed: false, delay: 240 },
+                    { text: '', typed: false, delay: 200 },
+                    { text: '<span class="c-dim">Pipeline complete in 4.2s</span>', typed: false, delay: 380 },
+                ],
+                [
+                    { text: '<span class="c-prompt">$</span> <span class="c-cmd">node seo-toolkit/audit-pagespeed.js</span> <span class="c-flag">--batch</span>', typed: true, delay: 1200, speed: 56 },
+                    { text: '', typed: false, delay: 440 },
+                    { text: '<span class="c-info">Running Core Web Vitals audit...</span>', typed: false, delay: 680 },
+                    { text: '  LCP  <span class="c-success">1.2s</span>  <span class="c-dim">(Good)</span>  \u2502  FID  <span class="c-success">12ms</span>  <span class="c-dim">(Good)</span>  \u2502  CLS  <span class="c-success">0.04</span>  <span class="c-dim">(Good)</span>', typed: false, delay: 520 },
+                    { text: '', typed: false, delay: 300 },
+                    { text: '  Canonical tags     2,847 / 2,847 valid   <span class="c-success">\u2713</span>', typed: false, delay: 380 },
+                    { text: '  Meta descriptions  2,847 / 2,847 present <span class="c-success">\u2713</span>', typed: false, delay: 340 },
+                    { text: '  Structured data    2,847 / 2,847 valid   <span class="c-success">\u2713</span>', typed: false, delay: 310 },
+                    { text: '  Internal linking   avg 5.2 links/page    <span class="c-success">\u2713</span>', typed: false, delay: 290 },
+                    { text: '', typed: false, delay: 260 },
+                    { text: '  SEO Score: <span class="c-success">98 / 100</span>', typed: false, delay: 440 },
+                ],
+                [
+                    { text: '<span class="c-prompt">$</span> <span class="c-cmd">toolkit deploy</span> <span class="c-flag">--target=production</span>', typed: true, delay: 1100, speed: 60 },
+                    { text: '', typed: false, delay: 480 },
+                    { text: '<span class="c-info">Syncing 2,847 pages to CDN edge nodes...</span>', typed: false, delay: 600 },
+                    { text: '  <span class="c-success">\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588</span> 100%', typed: false, delay: 900 },
+                    { text: '', typed: false, delay: 280 },
+                    { text: '<span class="c-dim">Submitting sitemap to Google Search Console...</span>', typed: false, delay: 640 },
+                    { text: '<span class="c-success">\u2713</span> Sitemap accepted: 2,847 URLs submitted', typed: false, delay: 420 },
+                    { text: '<span class="c-success">\u2713</span> IndexNow ping sent to Bing, Yandex', typed: false, delay: 300 },
+                    { text: '', typed: false, delay: 240 },
+                    { text: '<span class="c-success">Deployment complete.</span> All pages live.', typed: false, delay: 460 },
+                ],
+                [
+                    { text: '<span class="c-prompt">$</span> <span class="c-cmd">toolkit schedule</span>', typed: true, delay: 1000, speed: 66 },
+                    { text: '', typed: false, delay: 360 },
+                    { text: '<span class="c-success">Last done</span> <span class="c-dim">\u2192</span> 16 Mar 2026, 03:47 GMT+5:30', typed: false, delay: 420 },
+                    { text: '<span class="c-success">Next scheduled</span> <span class="c-dim">\u2192</span> 16 Mar 2026, 08:05 GMT+5:30', typed: false, delay: 260 },
+                ],
+                [
+                    { text: '<span class="c-prompt">$</span> <span class="c-cmd">cat seo-toolkit/pseo-config.js</span>', typed: true, delay: 1200, speed: 48 },
+                    { text: '', typed: false, delay: 400 },
+                    { text: '<span class="c-comment">// Programmatic SEO \u2014 page generation config</span>', typed: false, delay: 180 },
+                    { text: '<span class="c-kw">const</span> <span class="c-fn">pseoConfig</span> <span class="c-op">=</span> <span class="c-bracket">{</span>', typed: false, delay: 140 },
+                    { text: '  <span class="c-key">targetPages</span><span class="c-op">:</span>      <span class="c-num">2847</span><span class="c-op">,</span>', typed: false, delay: 120 },
+                    { text: '  <span class="c-key">templateEngine</span><span class="c-op">:</span>  <span class="c-str">\'dynamic-v3\'</span><span class="c-op">,</span>', typed: false, delay: 120 },
+                    { text: '  <span class="c-key">dataSource</span><span class="c-op">:</span>      <span class="c-str">\'/data/pseo/topics.json\'</span><span class="c-op">,</span>', typed: false, delay: 120 },
+                    { text: '  <span class="c-key">schemaTypes</span><span class="c-op">:</span>     <span class="c-bracket">[</span><span class="c-str">\'Article\'</span><span class="c-op">,</span> <span class="c-str">\'FAQPage\'</span><span class="c-op">,</span> <span class="c-str">\'BreadcrumbList\'</span><span class="c-bracket">]</span><span class="c-op">,</span>', typed: false, delay: 120 },
+                    { text: '  <span class="c-key">sitemapPath</span><span class="c-op">:</span>     <span class="c-str">\'/sitemaps/pseo-sitemap.xml\'</span><span class="c-op">,</span>', typed: false, delay: 120 },
+                    { text: '  <span class="c-key">internalLinks</span><span class="c-op">:</span>   <span class="c-bracket">{</span> <span class="c-key">strategy</span><span class="c-op">:</span> <span class="c-str">\'hub-spoke\'</span><span class="c-op">,</span> <span class="c-key">maxPerPage</span><span class="c-op">:</span> <span class="c-num">8</span> <span class="c-bracket">}</span><span class="c-op">,</span>', typed: false, delay: 120 },
+                    { text: '  <span class="c-key">indexNow</span><span class="c-op">:</span>        <span class="c-num">true</span><span class="c-op">,</span>', typed: false, delay: 120 },
+                    { text: '  <span class="c-key">cdnInvalidate</span><span class="c-op">:</span>   <span class="c-num">true</span>', typed: false, delay: 120 },
+                    { text: '<span class="c-bracket">}</span><span class="c-op">;</span>', typed: false, delay: 120 },
+                    { text: '', typed: false, delay: 140 },
+                    { text: '<span class="c-kw">async function</span> <span class="c-fn">generateAll</span><span class="c-bracket">(</span><span class="c-op">config</span><span class="c-bracket">)</span> <span class="c-bracket">{</span>', typed: false, delay: 140 },
+                    { text: '  <span class="c-kw">const</span> topics <span class="c-op">=</span> <span class="c-kw">await</span> <span class="c-fn">loadTopics</span><span class="c-bracket">(</span>config<span class="c-op">.</span>dataSource<span class="c-bracket">)</span><span class="c-op">;</span>', typed: false, delay: 120 },
+                    { text: '  <span class="c-kw">const</span> engine <span class="c-op">=</span> <span class="c-fn">initTemplate</span><span class="c-bracket">(</span>config<span class="c-op">.</span>templateEngine<span class="c-bracket">)</span><span class="c-op">;</span>', typed: false, delay: 120 },
+                    { text: '', typed: false, delay: 100 },
+                    { text: '  <span class="c-kw">for</span> <span class="c-bracket">(</span><span class="c-kw">const</span> topic <span class="c-kw">of</span> topics<span class="c-bracket">)</span> <span class="c-bracket">{</span>', typed: false, delay: 120 },
+                    { text: '    <span class="c-kw">const</span> html <span class="c-op">=</span> engine<span class="c-op">.</span><span class="c-fn">render</span><span class="c-bracket">(</span>topic<span class="c-bracket">)</span><span class="c-op">;</span>', typed: false, delay: 100 },
+                    { text: '    <span class="c-kw">await</span> <span class="c-fn">writePage</span><span class="c-bracket">(</span>topic<span class="c-op">.</span>slug<span class="c-op">,</span> html<span class="c-bracket">)</span><span class="c-op">;</span>', typed: false, delay: 100 },
+                    { text: '    <span class="c-kw">await</span> <span class="c-fn">injectSchema</span><span class="c-bracket">(</span>topic<span class="c-op">,</span> config<span class="c-op">.</span>schemaTypes<span class="c-bracket">)</span><span class="c-op">;</span>', typed: false, delay: 100 },
+                    { text: '    <span class="c-kw">await</span> <span class="c-fn">weaveInternalLinks</span><span class="c-bracket">(</span>topic<span class="c-op">,</span> config<span class="c-op">.</span>internalLinks<span class="c-bracket">)</span><span class="c-op">;</span>', typed: false, delay: 100 },
+                    { text: '  <span class="c-bracket">}</span>', typed: false, delay: 80 },
+                    { text: '', typed: false, delay: 100 },
+                    { text: '  <span class="c-kw">await</span> <span class="c-fn">refreshSitemap</span><span class="c-bracket">(</span>config<span class="c-op">.</span>sitemapPath<span class="c-op">,</span> topics<span class="c-bracket">)</span><span class="c-op">;</span>', typed: false, delay: 100 },
+                    { text: '  <span class="c-kw">if</span> <span class="c-bracket">(</span>config<span class="c-op">.</span>indexNow<span class="c-bracket">)</span> <span class="c-kw">await</span> <span class="c-fn">pingIndexNow</span><span class="c-bracket">(</span>topics<span class="c-bracket">)</span><span class="c-op">;</span>', typed: false, delay: 100 },
+                    { text: '  <span class="c-kw">if</span> <span class="c-bracket">(</span>config<span class="c-op">.</span>cdnInvalidate<span class="c-bracket">)</span> <span class="c-kw">await</span> <span class="c-fn">invalidateCdn</span><span class="c-bracket">(</span>topics<span class="c-bracket">)</span><span class="c-op">;</span>', typed: false, delay: 100 },
+                    { text: '<span class="c-bracket">}</span>', typed: false, delay: 120 },
+                    { text: '', typed: false, delay: 140 },
+                    { text: '<span class="c-fn">generateAll</span><span class="c-bracket">(</span><span class="c-fn">pseoConfig</span><span class="c-bracket">)</span><span class="c-op">;</span>', typed: false, delay: 220 },
+                ],
+            ];
+
+            function gaussRandom(mean, stddev) {
+                let u = 0, v = 0;
+                while (u === 0) u = Math.random();
+                while (v === 0) v = Math.random();
+                return mean + stddev * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+            }
+
+            function charDelay(ch, base, idx) {
+                let ms = gaussRandom(base, base * 0.35);
+                if (ch === ' ') ms += Math.random() * 40 + 10;
+                if (ch === '.' || ch === ',' || ch === ';') ms += Math.random() * 60 + 30;
+                if (ch === '/' || ch === '-') ms += Math.random() * 25;
+                if (idx > 0 && idx % (5 + Math.floor(Math.random() * 5)) === 0) ms += Math.random() * 90 + 20;
+                if (Math.random() < 0.03) ms += Math.random() * 180 + 60;
+                return Math.max(18, Math.round(ms));
+            }
+
+            function stripHtml(html) {
+                const tmp = document.createElement('div');
+                tmp.innerHTML = html;
+                return tmp.textContent || '';
+            }
+
+            function sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            async function typeText(lineEl, html, base) {
+                let plainIdx = 0;
+                const walker = [];
+                const regex = /(<[^>]+>)|([^<]+)/g;
+                let m;
+                while ((m = regex.exec(html)) !== null) {
+                    if (m[1]) walker.push({ tag: m[1] });
+                    else walker.push({ chars: m[2] });
+                }
+                let buffer = '';
+                for (const part of walker) {
+                    if (part.tag) {
+                        buffer += part.tag;
+                        lineEl.innerHTML = buffer + '<span class="t-cursor"></span>';
+                    } else {
+                        for (const ch of part.chars) {
+                            await sleep(charDelay(ch, base, plainIdx));
+                            buffer += ch;
+                            plainIdx++;
+                            lineEl.innerHTML = buffer + '<span class="t-cursor"></span>';
+                            term.scrollTop = term.scrollHeight;
+                        }
+                    }
+                }
+                lineEl.innerHTML = buffer;
+            }
+
+            async function playLine(lineDef) {
+                if (lineDef.delay) await sleep(lineDef.delay);
+                const el = document.createElement('div');
+                el.className = 'line';
+                term.appendChild(el);
+                term.scrollTop = term.scrollHeight;
+                if (lineDef.typed) {
+                    await typeText(el, lineDef.text, lineDef.speed || 60);
+                } else {
+                    el.innerHTML = lineDef.text;
+                    term.scrollTop = term.scrollHeight;
+                }
+            }
+
+            async function playAllScenes() {
+                while (true) {
+                    for (const scene of scenes) {
+                        for (const line of scene) {
+                            await playLine(line);
+                        }
+                    }
+                    const cursorLine = document.createElement('div');
+                    cursorLine.className = 'line';
+                    cursorLine.innerHTML = '<span class="c-prompt">$</span> <span class="t-cursor"></span>';
+                    term.appendChild(cursorLine);
+                    term.scrollTop = term.scrollHeight;
+                    updateTermMeta();
+                    await sleep(4000);
+                    term.innerHTML = '';
+                }
+            }
+
+            function updateTermMeta() {
+                const now = new Date();
+                const formatted = new Intl.DateTimeFormat('en-IN', {
+                    day: '2-digit', month: 'short', year: 'numeric',
+                    hour: 'numeric', minute: '2-digit',
+                    timeZone: 'Asia/Kolkata', timeZoneName: 'short'
+                }).format(now);
+                termMeta.textContent = 'Live execution snapshot from ' + formatted + '.';
+            }
+
+            playAllScenes();
+        })();
+    </script>
+</body>
+</html>

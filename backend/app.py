@@ -61,7 +61,7 @@ SMTP_PORT = int(os.environ.get('SMTP_PORT', '587'))
 SMTP_USERNAME = os.environ.get('SMTP_USERNAME', EMAIL_SENDER)
 SMTP_PASSWORD = os.environ.get('SMTP_PASSWORD', '')
 
-def send_email_notification(subject: str, html_content: str, to_email: str = EMAIL_RECIPIENT) -> bool:
+def send_email_notification(subject: str, html_content: str, to_email: str = EMAIL_RECIPIENT, order_number: str = None) -> bool:
     """
     Send email notification using SMTP
     
@@ -69,6 +69,7 @@ def send_email_notification(subject: str, html_content: str, to_email: str = EMA
         subject: Email subject
         html_content: HTML content of the email
         to_email: Recipient email address
+        order_number: Optional order number(s) associated with this email
     
     Returns:
         bool: True if email was sent successfully, False otherwise
@@ -94,7 +95,7 @@ def send_email_notification(subject: str, html_content: str, to_email: str = EMA
         logger.info(f"Email sent successfully to {to_email}")
         # Log successful send
         try:
-            log = EmailLog(subject=subject, recipient=to_email, status='sent')
+            log = EmailLog(subject=subject, recipient=to_email, status='sent', order_number=order_number)
             db.session.add(log)
             db.session.commit()
         except Exception:
@@ -105,7 +106,7 @@ def send_email_notification(subject: str, html_content: str, to_email: str = EMA
         logger.error(f"Failed to send email: {str(e)}")
         # Log failed send
         try:
-            log = EmailLog(subject=subject, recipient=to_email, status='failed', error_message=str(e))
+            log = EmailLog(subject=subject, recipient=to_email, status='failed', error_message=str(e), order_number=order_number)
             db.session.add(log)
             db.session.commit()
         except Exception:
@@ -996,6 +997,7 @@ class EmailLog(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     subject = db.Column(db.String(500), nullable=False)
     recipient = db.Column(db.String(255), nullable=False)
+    order_number = db.Column(db.String(255), nullable=True)
     status = db.Column(db.String(20), nullable=False)  # 'sent' or 'failed'
     error_message = db.Column(db.Text, nullable=True)
     sent_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -1005,9 +1007,10 @@ class EmailLog(db.Model):
             'id': self.id,
             'subject': self.subject,
             'recipient': self.recipient,
+            'order_number': self.order_number,
             'status': self.status,
             'error_message': self.error_message,
-            'sent_at': self.sent_at.isoformat() if self.sent_at else None
+            'sent_at': (self.sent_at.isoformat() + 'Z') if self.sent_at else None
         }
 
 def get_or_create_cart(session_id: str, user_id: Optional[int] = None) -> Cart:
@@ -3810,7 +3813,9 @@ def handle_transactions():
             start_date_str = request.args.get('start_date')
             end_date_str = request.args.get('end_date')
             
-            query = Order.query
+            query = Order.query.filter(
+                ~Order.status.in_(['payment_pending', 'payment_failed'])
+            )
             
             if start_date_str:
                 # Handle JS toISOString() which might include Z
@@ -3951,11 +3956,11 @@ def handle_transactions():
                     'items': items_str,
                     'weightClass': weight_class,
                     'total': float(order.total_amount),
-                    'date': order.created_at.isoformat(),
+                    'date': order.created_at.isoformat() + 'Z',
                     'status': status,
                     'type': t_type,
                     'paymentMethod': order.payment_method,
-                    'attendedDate': order.updated_at.isoformat() if status == 'attended' else None,
+                    'attendedDate': (order.updated_at.isoformat() + 'Z') if status == 'attended' else None,
                     'address': address_str
                 })
                 
@@ -4067,6 +4072,36 @@ def mark_transaction_attended(order_id):
         logger.error(f"Error marking transaction as attended: {str(e)}")
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/transactions/<order_id>/status', methods=['PUT'])
+def update_transaction_status(order_id):
+    """Update a transaction between pending and attended for the admin dashboard."""
+    try:
+        data = request.get_json(silent=True) or {}
+        status = (data.get('status') or '').strip().lower()
+
+        if status not in ['pending', 'attended']:
+            return jsonify({'error': 'Invalid transaction status'}), 400
+
+        order = Order.query.filter_by(order_number=order_id).first()
+        if not order:
+            return jsonify({'error': 'Order not found'}), 404
+
+        order.status = status
+        order.updated_at = datetime.utcnow()
+
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': f'Transaction marked as {status}',
+            'status': status
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error updating transaction status: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/api/transactions/<order_id>', methods=['DELETE'])
 def delete_transaction(order_id):
     """Delete a transaction by order ID"""
@@ -4164,7 +4199,9 @@ def send_unattended_notification():
             orders,
             subject=f"🔔 Ecomom Honey - {len(orders)} Unattended Order(s) Alert"
         )
-        success = send_email_notification(email['subject'], email['html'])
+        # Collect order numbers from the batch
+        order_nums = ', '.join(str(o.get('id', o.get('order_number', ''))) for o in orders if o.get('id') or o.get('order_number'))
+        success = send_email_notification(email['subject'], email['html'], order_number=order_nums or None)
 
         if success:
             logger.info(f"Unattended orders notification sent successfully for {len(orders)} orders")
@@ -4188,10 +4225,24 @@ def send_unattended_notification():
 
 @app.route('/api/email-history', methods=['GET'])
 def get_email_history():
-    """Return logged email history, newest first"""
+    """Return logged email history, newest first — only for confirmed orders"""
     try:
+        # Get order numbers visible on transactions page (not payment_pending/failed)
+        visible_orders = {o.order_number for o in Order.query.filter(
+            ~Order.status.in_(['payment_pending', 'payment_failed'])
+        ).all()}
+
         logs = EmailLog.query.order_by(EmailLog.sent_at.desc()).limit(200).all()
-        return jsonify({'emails': [l.to_dict() for l in logs]})
+        filtered = []
+        for l in logs:
+            if not l.order_number:
+                # Skip entries with no order_number (can't verify)
+                continue
+            # Check if ANY order number in the (possibly comma-separated) list is visible
+            nums = [n.strip() for n in l.order_number.split(',')]
+            if any(n in visible_orders for n in nums):
+                filtered.append(l.to_dict())
+        return jsonify({'emails': filtered})
     except Exception as e:
         logger.error(f"Error fetching email history: {str(e)}")
         return jsonify({'emails': [], 'error': str(e)}), 500
@@ -6125,7 +6176,7 @@ def phonepe_webhook():
                         [order_dict],
                         subject=f"🔔 Ecomom Honey - New Order Confirmed ({order.order_number})"
                     )
-                    sent = send_email_notification(email['subject'], email['html'])
+                    sent = send_email_notification(email['subject'], email['html'], order_number=order.order_number)
                     if sent:
                         logger.info(f"Admin notification email sent for confirmed order {order.order_number} (webhook)")
                     else:
@@ -6301,7 +6352,7 @@ def get_payment_status(transaction_id):
                         [order_dict],
                         subject=f"🔔 Ecomom Honey - New Order Confirmed ({order.order_number})"
                     )
-                    sent = send_email_notification(email['subject'], email['html'])
+                    sent = send_email_notification(email['subject'], email['html'], order_number=order.order_number)
                     if sent:
                         logger.info(f"Admin notification email sent for confirmed order {order.order_number}")
                     else:

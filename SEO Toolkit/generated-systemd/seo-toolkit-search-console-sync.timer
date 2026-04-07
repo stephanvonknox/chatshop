@@ -1,0 +1,11 @@
+[Unit]
+Description=Run SEO Toolkit Search Console sync daily
+
+[Timer]
+OnCalendar=*-*-* 03:20:00 UTC
+Persistent=true
+Unit=seo-toolkit-search-console-sync.service
+
+[Install]
+WantedBy=timers.target
+

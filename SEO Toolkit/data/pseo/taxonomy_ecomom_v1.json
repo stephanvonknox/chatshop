@@ -1,0 +1,164 @@
+[
+  {
+    "slug": "raw-honey",
+    "display_name": "Raw & Unprocessed Honey",
+    "parent_category": "Honey Products",
+    "audience": "Health-conscious consumers, fitness enthusiasts, families seeking natural sweeteners, and buyers who value unprocessed bee products.",
+    "pain_points": [
+      "Difficulty identifying genuine raw honey from processed or adulterated alternatives.",
+      "Uncertainty about storage, crystallisation, and shelf life of raw honey.",
+      "Confusion about floral varieties and which type suits specific health goals.",
+      "Concerns about sourcing, bee welfare, and farm-to-table traceability.",
+      "Overpaying for mass-market honey that lacks nutritional density."
+    ],
+    "subtopics": [
+      { "name": "Wildflower Honey", "intent": "transactional" },
+      { "name": "Forest Honey", "intent": "transactional" },
+      { "name": "Single-Origin Honey", "intent": "informational" },
+      { "name": "Crystallised Honey", "intent": "informational" },
+      { "name": "Honey Purity Testing", "intent": "informational" },
+      { "name": "Raw Honey vs Processed Honey", "intent": "informational" }
+    ],
+    "vocabulary": ["raw honey", "unprocessed", "cold-extracted", "NMR tested", "wildflower", "forest honey", "single-origin", "crystallisation", "pollen count", "enzyme-rich"],
+    "example_tools": ["Honey purity test kit", "NMR testing reports", "Beekeeping sourcing certificates"],
+    "pillar_pages": ["/honey/raw-honey", "/blog"],
+    "citations": ["FSSAI honey standards", "Codex Alimentarius honey standard", "NMR profiling for honey authenticity"],
+    "regulatory_considerations": { "ymyl": false, "disclaimer_requirements": "Food safety and allergen disclaimers required." },
+    "negative_intents": ["Medical claims about honey curing diseases", "Guaranteed weight loss from honey consumption"]
+  },
+  {
+    "slug": "flavored-honey",
+    "display_name": "Infused & Flavored Honey",
+    "parent_category": "Honey Products",
+    "audience": "Gourmet food lovers, culinary explorers, gift buyers, and consumers seeking flavored natural sweeteners.",
+    "pain_points": [
+      "Limited knowledge of which flavored honeys suit cooking vs direct consumption.",
+      "Concerns about artificial flavoring vs natural infusion methods.",
+      "Difficulty finding unique flavored honeys for gifting occasions.",
+      "Uncertainty about shelf life and storage for infused varieties.",
+      "Overwhelmed by choices without clear taste profiling or pairing guides."
+    ],
+    "subtopics": [
+      { "name": "Cinnamon Honey", "intent": "transactional" },
+      { "name": "Ginger Honey", "intent": "transactional" },
+      { "name": "Turmeric Honey", "intent": "transactional" },
+      { "name": "Honey Pairing Guide", "intent": "informational" },
+      { "name": "Infusion Methods", "intent": "informational" },
+      { "name": "Gift Sets", "intent": "transactional" }
+    ],
+    "vocabulary": ["infused honey", "flavored", "cinnamon honey", "ginger honey", "turmeric honey", "artisanal", "natural infusion", "honey pairing", "gift box"],
+    "example_tools": ["Tasting notes card", "Pairing guide PDF", "Gift wrap configurator"],
+    "pillar_pages": ["/honey/flavored-honey", "/blog"],
+    "citations": ["FSSAI flavored food guidelines", "Artisan food labeling requirements"],
+    "regulatory_considerations": { "ymyl": false, "disclaimer_requirements": "Allergen and ingredient disclosure required." },
+    "negative_intents": ["Misleading health claims about flavored honey"]
+  },
+  {
+    "slug": "organic-ghee",
+    "display_name": "Organic & A2 Ghee",
+    "parent_category": "Ghee Products",
+    "audience": "Health-focused families, Ayurveda practitioners, keto and paleo dieters, and consumers seeking traditional Indian cooking fats.",
+    "pain_points": [
+      "Distinguishing genuine A2 ghee from regular ghee marketed as premium.",
+      "Understanding the nutritional differences between A2, A1, and buffalo ghee.",
+      "Finding ghee that is bilona-churned and not industrially processed.",
+      "Concerns about adulteration with vegetable oils or palm oil.",
+      "High price of genuine artisanal ghee without clear quality markers."
+    ],
+    "subtopics": [
+      { "name": "A2 Cow Ghee", "intent": "transactional" },
+      { "name": "Bilona Ghee", "intent": "transactional" },
+      { "name": "Buffalo Ghee", "intent": "transactional" },
+      { "name": "Ghee vs Butter", "intent": "informational" },
+      { "name": "Cooking with Ghee", "intent": "informational" },
+      { "name": "Ghee in Ayurveda", "intent": "informational" }
+    ],
+    "vocabulary": ["A2 ghee", "bilona", "desi cow", "grass-fed", "organic ghee", "clarified butter", "smoke point", "Ayurveda", "keto-friendly", "traditional churning"],
+    "example_tools": ["Ghee purity testing", "A2 milk certification", "FSSAI ghee standard"],
+    "pillar_pages": ["/ghee", "/blog"],
+    "citations": ["FSSAI ghee standards", "A2 milk protein research", "Ayurvedic pharmacopoeia"],
+    "regulatory_considerations": { "ymyl": false, "disclaimer_requirements": "Dairy allergen and nutritional labeling required." },
+    "negative_intents": ["Unsubstantiated medical claims about ghee curing diseases"]
+  },
+  {
+    "slug": "health-wellness",
+    "display_name": "Health & Wellness with Honey",
+    "parent_category": "Wellness",
+    "audience": "Health-conscious consumers, fitness enthusiasts, people seeking natural remedies, parents looking for natural alternatives for children, and Ayurveda followers.",
+    "pain_points": [
+      "Separating evidence-based honey benefits from exaggerated health claims.",
+      "Understanding proper dosage and timing for honey in daily wellness routines.",
+      "Finding honey-based remedies that are safe for children and elderly.",
+      "Integrating honey into fitness, diet, and immunity-building plans.",
+      "Uncertainty about honey interactions with diabetes, allergies, and medication."
+    ],
+    "subtopics": [
+      { "name": "Honey for Immunity", "intent": "informational" },
+      { "name": "Honey in Ayurveda", "intent": "informational" },
+      { "name": "Honey for Skin & Hair", "intent": "informational" },
+      { "name": "Honey and Fitness", "intent": "informational" },
+      { "name": "Honey for Children", "intent": "informational" },
+      { "name": "Seasonal Wellness Routines", "intent": "informational" }
+    ],
+    "vocabulary": ["natural immunity", "antioxidants", "Ayurveda", "sore throat remedy", "pre-workout honey", "raw honey benefits", "antibacterial", "healing properties", "natural energy"],
+    "example_tools": ["Wellness routine planner", "Honey dosage guide", "Seasonal immunity checklist"],
+    "pillar_pages": ["/blog", "/honey/raw-honey"],
+    "citations": ["National Honey Board research", "PubMed studies on honey benefits", "WHO guidelines on honey for cough"],
+    "regulatory_considerations": { "ymyl": true, "disclaimer_requirements": "Medical disclaimer required. No claims of curing or treating diseases. Not for infants under 1 year." },
+    "negative_intents": ["Claiming honey cures cancer or diabetes", "Replacing medical treatment with honey"]
+  },
+  {
+    "slug": "honey-recipes",
+    "display_name": "Honey & Ghee Recipes",
+    "parent_category": "Recipes & Cooking",
+    "audience": "Home cooks, food bloggers, parents, health-conscious individuals, and anyone looking for natural sweetener alternatives in cooking.",
+    "pain_points": [
+      "Not knowing how to substitute honey for sugar in baking and cooking.",
+      "Uncertainty about which honey variety works best for specific dishes.",
+      "Lack of tested recipes that use honey and ghee as primary ingredients.",
+      "Concerns about heating honey and its effect on nutritional value.",
+      "Finding kid-friendly recipes with honey that avoid refined sugar."
+    ],
+    "subtopics": [
+      { "name": "Honey Desserts", "intent": "informational" },
+      { "name": "Honey Beverages", "intent": "informational" },
+      { "name": "Ghee Recipes", "intent": "informational" },
+      { "name": "Honey Marinades & Dressings", "intent": "informational" },
+      { "name": "Sugar-Free Honey Baking", "intent": "informational" },
+      { "name": "Traditional Indian Honey Recipes", "intent": "informational" }
+    ],
+    "vocabulary": ["honey recipe", "cooking with honey", "ghee recipe", "honey substitute", "natural sweetener", "honey marinade", "honey dressing", "baking with honey"],
+    "example_tools": ["Recipe card template", "Honey substitution calculator", "Cooking temperature guide"],
+    "pillar_pages": ["/blog", "/honey/flavored-honey"],
+    "citations": ["National Honey Board recipe guidelines", "FDA food labeling for recipes"],
+    "regulatory_considerations": { "ymyl": false, "disclaimer_requirements": "Allergen information and nutritional estimates should be included." },
+    "negative_intents": ["Promoting excessive sugar/honey consumption"]
+  },
+  {
+    "slug": "beekeeping-sourcing",
+    "display_name": "Beekeeping & Ethical Sourcing",
+    "parent_category": "Sustainability",
+    "audience": "Environmentally conscious consumers, aspiring beekeepers, sustainability advocates, and buyers who value ethical sourcing transparency.",
+    "pain_points": [
+      "Lack of transparency in commercial honey supply chains.",
+      "Concerns about bee population decline and its impact on food systems.",
+      "Difficulty understanding organic and ethical certifications for honey.",
+      "Wanting to start beekeeping but lacking reliable introductory resources.",
+      "Uncertainty about supporting sustainable beekeeping through purchasing choices."
+    ],
+    "subtopics": [
+      { "name": "Our Sourcing Story", "intent": "informational" },
+      { "name": "Bee Conservation", "intent": "informational" },
+      { "name": "Organic Certification", "intent": "informational" },
+      { "name": "Farm to Table Journey", "intent": "informational" },
+      { "name": "Supporting Local Beekeepers", "intent": "informational" },
+      { "name": "Beginner Beekeeping", "intent": "informational" }
+    ],
+    "vocabulary": ["ethical sourcing", "bee conservation", "sustainable beekeeping", "organic certification", "farm to table", "pollinator health", "bee-friendly", "traceability"],
+    "example_tools": ["Supply chain transparency report", "Certification verification", "Beekeeper partnership directory"],
+    "pillar_pages": ["/aboutUs.html", "/blog"],
+    "citations": ["FAO pollinator guidelines", "India organic certification NPOP", "ICAR beekeeping standards"],
+    "regulatory_considerations": { "ymyl": false, "disclaimer_requirements": "Certification claims must be verifiable." },
+    "negative_intents": ["Greenwashing without evidence", "Exaggerated sustainability claims"]
+  }
+]

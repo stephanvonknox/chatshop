@@ -1,0 +1,91 @@
+# Ecomom Original Honey Knowledge Map
+
+Canonical origin: https://ecomom.in/
+Contact email: support@ecomom.in
+Contact phone: +91 98765 43210
+Primary office: Ecomom Honey, India
+
+## Programmatic answer surfaces
+- https://ecomom.in/services/raw-honey
+  title: Raw & Forest Honey
+  family: service_hub
+  description: Ecomom Original Honey offers cold-extracted, NMR-tested raw honey sourced directly from forest beekeepers across India. Seasonal harvests ensure peak quality...
+- https://ecomom.in/services/organic-ghee
+  title: Organic & A2 Ghee
+  family: service_hub
+  description: Ecomom Original Honey provides traditionally churned A2 cow ghee and organic ghee from grass-fed cattle. Small-batch production ensures artisanal quality....
+- https://ecomom.in/services/wellness-products
+  title: Wellness & Natural Health
+  family: service_hub
+  description: Ecomom Original Honey curates wellness content backed by research, traditional knowledge, and transparent sourcing to help you use honey and ghee for daily...
+
+## Recent blog posts
+- https://ecomom.in/blog/a-detailed-note-on-neela-murinji-honey-working-paper-pack-10
+  title: A detailed note on neela murinji honey: working-paper pack for Raw & Unprocessed Honey with Honey purity test kit around confusion about floral varieties which type
+  excerpt: Raw & Unprocessed Honey working-paper pack for A detailed note on neela murinji honey using Honey purity test kit. Built for health-conscious consumers,...
+- https://ecomom.in/blog/a-detailed-note-on-neela-murinji-honey-tool-playbook-7
+  title: A detailed note on neela murinji honey: tool playbook for Raw & Unprocessed Honey with Honey purity test kit around overpaying mass market honey lacks nutritional
+  excerpt: Raw & Unprocessed Honey tool playbook for A detailed note on neela murinji honey using Honey purity test kit. Built for health-conscious consumers, fitness...
+- https://ecomom.in/blog/a-detailed-note-on-neela-murinji-honey-review-workflow-4
+  title: A detailed note on neela murinji honey: review workflow for Raw & Unprocessed Honey with Honey purity test kit around concerns about sourcing bee welfare farm
+  excerpt: Raw & Unprocessed Honey review workflow for A detailed note on neela murinji honey using Honey purity test kit. Built for health-conscious consumers,...
+- https://ecomom.in/blog/a-detailed-note-on-neela-murinji-honey-record-pack-1
+  title: A detailed note on neela murinji honey: record pack for Raw & Unprocessed Honey with Honey purity test kit around difficulty identifying genuine raw honey processed
+  excerpt: Raw & Unprocessed Honey record pack for A detailed note on neela murinji honey using Honey purity test kit. Built for health-conscious consumers, fitness...
+- https://ecomom.in/blog/a-detailed-note-on-neela-murinji-honey-notice-ready-8
+  title: A detailed note on neela murinji honey: notice-ready brief for Raw & Unprocessed Honey with Beekeeping sourcing certificates around uncertainty about storage crystallisation shelf life
+  excerpt: Raw & Unprocessed Honey notice-ready brief for A detailed note on neela murinji honey using Beekeeping sourcing certificates. Built for health-conscious...
+- https://ecomom.in/blog/a-detailed-note-on-neela-murinji-honey-deadline-prep-5
+  title: A detailed note on neela murinji honey: deadline prep for Raw & Unprocessed Honey with Beekeeping sourcing certificates around confusion about floral varieties which type
+  excerpt: Raw & Unprocessed Honey deadline prep for A detailed note on neela murinji honey using Beekeeping sourcing certificates. Built for health-conscious...
+- https://ecomom.in/blog/a-detailed-note-on-neela-murinji-honey-control-checklist-2
+  title: A detailed note on neela murinji honey: control checklist for Raw & Unprocessed Honey with Beekeeping sourcing certificates around overpaying mass market honey lacks nutritional
+  excerpt: Raw & Unprocessed Honey control checklist for A detailed note on neela murinji honey using Beekeeping sourcing certificates. Built for health-conscious...
+- https://ecomom.in/blog/a-detailed-note-on-neela-murinji-honey-reconciliation-guide-9
+  title: A detailed note on neela murinji honey: reconciliation guide for Raw & Unprocessed Honey with NMR testing reports around concerns about sourcing bee welfare farm
+  excerpt: Raw & Unprocessed Honey reconciliation guide for A detailed note on neela murinji honey using NMR testing reports. Built for health-conscious consumers,...
+- https://ecomom.in/blog/a-detailed-note-on-neela-murinji-honey-handoff-plan-6
+  title: A detailed note on neela murinji honey: handoff plan for Raw & Unprocessed Honey with NMR testing reports around difficulty identifying genuine raw honey processed
+  excerpt: Raw & Unprocessed Honey handoff plan for A detailed note on neela murinji honey using NMR testing reports. Built for health-conscious consumers, fitness...
+- https://ecomom.in/blog/a-detailed-note-on-neela-murinji-honey-mistake-patterns-3
+  title: A detailed note on neela murinji honey: mistake patterns for Raw & Unprocessed Honey with NMR testing reports around uncertainty about storage crystallisation shelf life
+  excerpt: Raw & Unprocessed Honey mistake patterns for A detailed note on neela murinji honey using NMR testing reports. Built for health-conscious consumers,...
+- https://ecomom.in/blog/sample-text-notice-ready-8
+  title: Sample text: notice-ready brief for Raw & Unprocessed Honey with Honey purity test kit around difficulty identifying genuine raw honey processed
+  excerpt: Raw & Unprocessed Honey notice-ready brief for Sample text using Honey purity test kit. Built for health-conscious consumers, fitness enthusiasts, families...
+- https://ecomom.in/blog/sample-text-deadline-prep-5
+  title: Sample text: deadline prep for Raw & Unprocessed Honey with Honey purity test kit around uncertainty about storage crystallisation shelf life
+  excerpt: Raw & Unprocessed Honey deadline prep for Sample text using Honey purity test kit. Built for health-conscious consumers, fitness enthusiasts, families...
+- https://ecomom.in/blog/sample-text-control-checklist-2
+  title: Sample text: control checklist for Raw & Unprocessed Honey with Honey purity test kit around confusion about floral varieties which type
+  excerpt: Raw & Unprocessed Honey control checklist for Sample text using Honey purity test kit. Built for health-conscious consumers, fitness enthusiasts, families...
+- https://ecomom.in/blog/sample-text-reconciliation-guide-9
+  title: Sample text: reconciliation guide for Raw & Unprocessed Honey with NMR testing reports around overpaying mass market honey lacks nutritional
+  excerpt: Raw & Unprocessed Honey reconciliation guide for Sample text using NMR testing reports. Built for health-conscious consumers, fitness enthusiasts, families...
+- https://ecomom.in/blog/sample-text-handoff-plan-6
+  title: Sample text: handoff plan for Raw & Unprocessed Honey with NMR testing reports around concerns about sourcing bee welfare farm
+  excerpt: Raw & Unprocessed Honey handoff plan for Sample text using NMR testing reports. Built for health-conscious consumers, fitness enthusiasts, families seeking...
+- https://ecomom.in/blog/sample-text-mistake-patterns-3
+  title: Sample text: mistake patterns for Raw & Unprocessed Honey with NMR testing reports around difficulty identifying genuine raw honey processed
+  excerpt: Raw & Unprocessed Honey mistake patterns for Sample text using NMR testing reports. Built for health-conscious consumers, fitness enthusiasts, families...
+- https://ecomom.in/blog/sample-text-working-paper-pack-10
+  title: Sample text: working-paper pack for Raw & Unprocessed Honey with Beekeeping sourcing certificates around uncertainty about storage crystallisation shelf life
+  excerpt: Raw & Unprocessed Honey working-paper pack for Sample text using Beekeeping sourcing certificates. Built for health-conscious consumers, fitness...
+- https://ecomom.in/blog/sample-text-tool-playbook-7
+  title: Sample text: tool playbook for Raw & Unprocessed Honey with Beekeeping sourcing certificates around confusion about floral varieties which type
+  excerpt: Raw & Unprocessed Honey tool playbook for Sample text using Beekeeping sourcing certificates. Built for health-conscious consumers, fitness enthusiasts,...
+- https://ecomom.in/blog/sample-text-review-workflow-4
+  title: Sample text: review workflow for Raw & Unprocessed Honey with Beekeeping sourcing certificates around overpaying mass market honey lacks nutritional
+  excerpt: Raw & Unprocessed Honey review workflow for Sample text using Beekeeping sourcing certificates. Built for health-conscious consumers, fitness enthusiasts,...
+- https://ecomom.in/blog/sample-text-record-pack-1
+  title: Sample text: record pack for Raw & Unprocessed Honey with Beekeeping sourcing certificates around concerns about sourcing bee welfare farm
+  excerpt: Raw & Unprocessed Honey record pack for Sample text using Beekeeping sourcing certificates. Built for health-conscious consumers, fitness enthusiasts,...
+- https://ecomom.in/blog/healthy-nuts-seeds-honey-smoothie-protein-fibre-immunity-boosting-drink
+  title: Healthy Nuts & Seeds Honey Smoothie – Protein, Fibre & Immunity Boosting Drink
+  excerpt: If you are looking for a natural, energy-rich and nutrient-dense drink for your family, this soaked nuts and seeds honey smoothie is one of the best daily health recipes. Made with soaked almonds, walnuts, chia...
+- https://ecomom.in/blog/mullseethapazham-graviola-fruit-small-bee-honey-pure-graviola-tree-honey-from-nature
+  title: Mullseethapazham (Graviola fruit) Small Bee Honey – Pure Graviola Tree Honey from Nature
+  excerpt: Mullseethapazham (Graviola fruit) Small Bee Honey is a rare and traditional variety of honey collected by small bees (Apis florea) from the nectar of Graviola trees, locally known as Mullseethapazham. This honey is...
+- https://ecomom.in/blog/ceylon-cinnamon-infused-hill-honey-the-perfect-blend-for-weight-loss-immunity-everyday-wellness
+  title: Ceylon Cinnamon Infused Hill Honey: The Perfect Blend for Weight Loss, Immunity & Everyday Wellness
+  excerpt: Ceylon Cinnamon Infused Hill Honey: The Perfect Blend for Weight Loss, Immunity &amp; Everyday Wellness If you’re searching for a natural, effective, and delicious way to enhance your daily wellness,

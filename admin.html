@@ -195,6 +195,13 @@
     .status-badge{
       padding:.35rem .7rem;border-radius:999px;font-size:.8rem;font-weight:600;
     }
+    .status-toggle{
+      border:none;
+      cursor:pointer;
+      transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+    }
+    .status-toggle:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(18,61,42,.12)}
+    .status-toggle:disabled{cursor:wait;opacity:.7;transform:none;box-shadow:none}
     .status-active{background:rgba(40,167,69,.1);color:var(--success)}
     .status-attended{background:rgba(40,167,69,.1);color:var(--success)}
     .status-pending{background:rgba(255,193,7,.1);color:#856404}
@@ -1448,8 +1455,7 @@
     });
   </script>
   <script>
-    // Fetch transactions stats for this month and update dashboard
-    (async function updateDashboardStats(){
+    async function updateDashboardStats(){
       try{
         const now = new Date();
         const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
@@ -1469,10 +1475,22 @@
       }catch(e){
         console.warn('Failed to update dashboard stats', e);
       }
-    })();
+    }
 
-    // Fetch recent orders from /api/transactions and render in dashboard
-    (async function loadRecentOrders(){
+    function renderRecentOrderStatus(t) {
+      const isManual = t.type === 'manual';
+      const isAttended = t.status === 'attended';
+      const statusClass = isAttended ? 'status-attended' : 'status-pending';
+      const statusLabel = isAttended ? 'Attended' : 'Pending';
+
+      if (isManual) {
+        return '<span class="status-badge status-manual">Manual</span>';
+      }
+
+      return `<button type="button" class="status-badge status-toggle ${statusClass}" data-order-id="${t.id}" data-current-status="${t.status}" onclick="toggleRecentOrderStatus(this)">${statusLabel}</button>`;
+    }
+
+    async function loadRecentOrders(){
       const tbody = document.getElementById('recent-orders-tbody');
       if (!tbody) return;
       try {
@@ -1488,9 +1506,6 @@
           return;
         }
         tbody.innerHTML = recent.map(t => {
-          const statusClass = t.status === 'attended' ? 'status-attended' : 'status-pending';
-          const statusLabel = t.type === 'manual' ? 'Manual' : (t.status === 'attended' ? 'Attended' : 'Pending');
-          const badgeClass = t.type === 'manual' ? 'status-manual' : statusClass;
           return `<tr>
             <td><strong>${t.id}</strong></td>
             <td>${t.customerName || '—'}<br><small>${t.customerEmail || ''}</small></td>
@@ -1498,14 +1513,54 @@
             <td><small>${formatDateDashboard(t.date)}</small></td>
             <td>${t.items || '—'}</td>
             <td><strong>₹${(t.total || 0).toFixed(2)}</strong></td>
-            <td><span class="status-badge ${badgeClass}">${statusLabel}</span></td>
+            <td>${renderRecentOrderStatus(t)}</td>
           </tr>`;
         }).join('');
       } catch(e) {
         console.warn('Failed to load recent orders', e);
         tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Failed to load orders.</td></tr>';
       }
-    })();
+    }
+
+    async function toggleRecentOrderStatus(button) {
+      if (!button) return;
+
+      const orderId = button.dataset.orderId;
+      const currentStatus = button.dataset.currentStatus === 'attended' ? 'attended' : 'pending';
+      const nextStatus = currentStatus === 'attended' ? 'pending' : 'attended';
+      const originalLabel = button.textContent;
+
+      button.disabled = true;
+      button.textContent = 'Updating...';
+
+      try {
+        const response = await fetch(`/api/transactions/${encodeURIComponent(orderId)}/status`, {
+          method: 'PUT',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ status: nextStatus })
+        });
+
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(payload.error || 'Failed to update status');
+        }
+
+        await Promise.all([updateDashboardStats(), loadRecentOrders()]);
+      } catch (error) {
+        console.warn('Failed to update recent order status', error);
+        button.disabled = false;
+        button.textContent = originalLabel;
+        if (typeof toast === 'function') {
+          toast(error.message || 'Failed to update status', 'error');
+        }
+      }
+    }
+
+    updateDashboardStats();
+    loadRecentOrders();
 
     function formatDateDashboard(dateString) {
       if (!dateString) return '—';

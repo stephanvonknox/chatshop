@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily SEO Toolkit SEO maintenance
+
+[Timer]
+OnCalendar=*-*-* 02:35:00 UTC
+Persistent=true
+Unit=seo-toolkit-seo-maintenance.service
+
+[Install]
+WantedBy=timers.target
+

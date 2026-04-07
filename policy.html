@@ -3,251 +3,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy - Ecomom Honey</title>
-    <link rel="canonical" href="https://ecomom.in/policy.html" />
-    <meta name="description" content="Read Ecomom's privacy policy to understand how we protect your data when ordering authentic forest honey. Your privacy matters. Learn more about data security.">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Privacy Policy - Ecomom Honey">
-    <meta name="twitter:description" content="Read Ecomom's privacy policy to understand how we protect your data when ordering authentic forest honey. Your privacy matters. Learn more about data security.">
-    <meta name="twitter:image" content="https://ecomom.in/person.jpg">
+    <title>Privacy Page | Ecomom Original Honey</title>
+    <meta http-equiv="refresh" content="0; url=/privacy">
+    <link rel="canonical" href="https://ecomom.in/privacy">
+    <meta name="robots" content="index, follow">
+    <meta name="description" content="Visit Ecomom Original Honey's privacy page to review how the app handles account, order, newsletter, analytics, and deletion-request data.">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
         :root {
-            --honey-gold: #d4a574;
-            --honey-amber: #b8860b;
-            --honey-dark: #8b6914;
-            --forest-green: #2d5016;
-            --forest-light: #4a7c59;
-            --mountain-blue: #87ceeb;
-            --cream: #fef9e7;
-            --brown: #8b4513;
-            --white: #ffffff;
-            --shadow: rgba(0, 0, 0, 0.1);
+            color-scheme: light;
+            --ink: #10243f;
+            --accent: #c9a15c;
+            --page: #f4efe4;
+            --panel: rgba(255, 255, 255, 0.92);
         }
+
+        * { box-sizing: border-box; }
 
         body {
-            font-family: 'Inter', sans-serif;
-            line-height: 1.6;
-            color: #333;
-            overflow-x: hidden;
-            background: var(--cream);
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 2rem;
+            font-family: Georgia, "Times New Roman", serif;
+            background: radial-gradient(circle at top, #fff8ea 0%, var(--page) 55%, #ece6d8 100%);
+            color: var(--ink);
         }
 
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar { width: 12px; }
-        ::-webkit-scrollbar-track { background: var(--cream); }
-        ::-webkit-scrollbar-thumb {
-            background: linear-gradient(to bottom, var(--honey-gold), var(--honey-amber));
-            border-radius: 6px;
+        .panel {
+            width: min(42rem, 100%);
+            background: var(--panel);
+            border: 1px solid rgba(16, 36, 63, 0.12);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 24px 60px rgba(16, 36, 63, 0.14);
         }
 
-        /* Header */
-        .header {
-            position: fixed;
-            top: 0;
-            width: 100%;
-            background: rgba(254, 249, 231, 0.95);
-            backdrop-filter: blur(15px);
-            z-index: 1000;
-            padding: 1rem 0;
-            border-bottom: 1px solid rgba(212, 165, 116, 0.2);
+        h1 {
+            margin: 0 0 0.75rem;
+            font-size: clamp(2rem, 6vw, 3rem);
         }
 
-        .nav-container {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 0 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+        p {
+            margin: 0 0 1rem;
+            line-height: 1.7;
         }
 
-        .logo {
-            font-family: 'Playfair Display', serif;
-            font-size: 1.8rem;
+        a {
+            color: var(--ink);
             font-weight: 700;
-            color: var(--forest-green);
+        }
+
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.85rem 1.15rem;
+            border-radius: 999px;
             text-decoration: none;
-        }
-
-        .honey-text {
-            background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 2rem;
-            list-style: none;
-        }
-
-        .nav-links a {
-            color: var(--forest-green);
-            text-decoration: none;
-            font-weight: 500;
-            transition: all 0.3s ease;
-            padding: 0.5rem 1rem;
-            border-radius: 8px;
-        }
-
-        .nav-links a:hover {
-            background: rgba(212, 165, 116, 0.1);
-            color: var(--honey-amber);
-        }
-
-        /* Main Content */
-        .main-content {
-            padding: 8rem 0 4rem;
-        }
-
-        .container {
-            max-width: 1000px;
-            margin: 0 auto;
-            padding: 0 2rem;
-        }
-
-        .policy-content {
-            background: var(--white);
-            padding: 3rem;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px var(--shadow);
-        }
-
-        .policy-content h1 {
-            font-family: 'Playfair Display', serif;
-            font-size: 2.5rem;
-            color: var(--forest-green);
-            text-align: center;
-            margin-bottom: 2rem;
-        }
-
-        .policy-content h2 {
-            font-family: 'Playfair Display', serif;
-            font-size: 1.8rem;
-            color: var(--honey-amber);
-            margin-top: 2rem;
-            margin-bottom: 1rem;
-        }
-
-        .policy-content p {
-            margin-bottom: 1.5rem;
-            color: #555;
-            text-align: justify;
-        }
-
-        .policy-content ol {
-            margin-left: 2rem;
-            margin-bottom: 1.5rem;
-            counter-reset: item;
-        }
-
-        .policy-content ol li {
-            margin-bottom: 1rem;
-            color: #555;
-            text-align: justify;
+            background: var(--accent);
+            color: #1b1b1b;
         }
     </style>
-    <!-- Alpine Gold Honey API Integration Styles -->
-    <link rel="stylesheet" href="/static/css/integration-styles.css">
-    
-    <!-- Google Identity Services for OAuth -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script>
-      // Google OAuth Client ID
-      window.GOOGLE_CLIENT_ID = '***REMOVED-CLIENT-ID***';
-    </script>
-
-    <!-- Alpine API -->
-    <script src="/static/js/alpine-api.js"></script>
 </head>
 <body>
-    <header class="header">
-        <div class="nav-container">
-            <a href="/" class="logo">Ecomom <span class="honey-text">Honey</span></a>
-            <nav style="display:flex;align-items:center;gap:2rem;">
-                <ul class="nav-links">
-                    <li><a href="/">Home</a></li>
-                    <li><a href="/aboutUs.html">About</a></li>
-                    <li><a href="/contactUs.html">Contact</a></li>
-                    <li><a href="/policy.html">Privacy Policy</a></li>
-                </ul>
-                <div style="display:flex;gap:1rem;align-items:center;">
-                    <button class="google-signin-btn" id="googleSignInBtn" style="display: none;" aria-label="Sign in with Google">
-                        <svg width="18" height="18" viewBox="0 0 18 18" style="margin-right: 0.5rem;">
-                            <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
-                            <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/>
-                            <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707 0-.593.102-1.167.282-1.707V4.96H.957C.347 6.175 0 7.55 0 9s.348 2.825.957 4.04l3.007-2.333z"/>
-                            <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
-                        </svg>
-                        Sign in
-                    </button>
-                </div>
-            </nav>
-        </div>
-    </header>
-
-    <main class="main-content">
-        <div class="container">
-            <div class="policy-content">
-                <h1>Privacy Policy</h1>
-                
-                <p>This Privacy Policy outlines how personal information is collected, used, and safeguarded when you interact with this website. By accessing or using the website, you agree to the practices described below.</p>
-
-                <h2>1. Information We Collect</h2>
-                <p>We may collect the following types of information:</p>
-                <ul>
-                    <li><strong>Personal Information:</strong> Name, phone number, email address, billing/shipping address.</li>
-                    <li><strong>Payment Information:</strong> Used to process orders securely through third-party payment gateways.</li>
-                    <li><strong>Technical Information:</strong> IP address, browser type, device information, and usage data via cookies or similar technologies.</li>
-                </ul>
-
-                <h2>2. How We Use Your Information</h2>
-                <ul>
-                    <li>To process and deliver orders.</li>
-                    <li>To send transactional communications such as order updates or shipping alerts.</li>
-                    <li>To respond to customer inquiries or service requests.</li>
-                    <li>To improve website functionality, services, and user experience.</li>
-                    <li>For marketing purposes (only with your explicit consent).</li>
-                </ul>
-
-                <h2>3. Data Sharing</h2>
-                <ul>
-                    <li>We do not sell, rent, or trade your personal data.</li>
-                    <li>We may share necessary information with third-party service providers such as payment gateways, delivery partners, or IT service providers only to fulfill your order or maintain the website.</li>
-                    <li>Personal information may be disclosed if required by law or legal proceedings.</li>
-                </ul>
-
-                <h2>4. Data Security</h2>
-                <p>We implement reasonable security measures to protect your data from unauthorized access, alteration, or disclosure.</p>
-                <p>However, no online transmission is 100% secure. You acknowledge this risk when using the site.</p>
-
-                <h2>5. Cookies and Tracking Technologies</h2>
-                <p>Cookies are used to personalize your experience, analyze site traffic, and provide relevant ads.</p>
-                <p>You can manage or disable cookies via your browser settings, although this may affect site functionality.</p>
-
-                <h2>6. Third-Party Links</h2>
-                <p>This website may contain links to third-party websites. We are not responsible for the privacy practices or content of those websites.</p>
-
-                <h2>7. Your Rights</h2>
-                <ul>
-                    <li>You may request access to or correction of your personal data.</li>
-                    <li>You may opt out of marketing communications at any time.</li>
-                </ul>
-
-                <h2>8. Changes to This Policy</h2>
-                <p>This privacy policy may be updated periodically. Continued use of the website after changes indicates acceptance of the revised policy.</p>
-
-                <h2>Contact Information</h2>
-                <p><strong>Email id:</strong> ecomomnatural@gmail.com</p>
-                <p><strong>Phone number:</strong> 9941656184</p>
-                <p><strong>Managed by:</strong> Ecomom Natural and Herbal Traders</p>
-            </div>
-        </div>
+    <main class="panel">
+        <h1>Privacy Page</h1>
+        <p>This address now points to Ecomom Original Honey's main privacy page.</p>
+        <p>If you are not redirected automatically, open <a href="/privacy">https://ecomom.in/privacy</a>.</p>
+        <a class="button" href="/privacy">Open Privacy Page</a>
     </main>
 </body>
 </html>

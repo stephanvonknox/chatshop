@@ -1,0 +1,11 @@
+[Unit]
+Description=Run SEO Toolkit automatic article generator weekly
+
+[Timer]
+OnCalendar=Mon *-*-* 04:10:00 UTC
+Persistent=true
+Unit=ecomom-seo-auto-article-generator.service
+
+[Install]
+WantedBy=timers.target
+

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog Article | SEO Toolkit Starter</title>
+    <meta name="description" id="meta-description" content="Read the canonical article page published by the SEO Toolkit runtime.">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" id="canonical-link" href="/blog">
+    <script src="shared/seo-title-policy.js"></script>
+    <script>
+        (function () {
+            var tenantConfig = window.SeoToolkitTenantConfig || {};
+            var brandName = String(tenantConfig.brandName || 'SEO Toolkit Starter').trim() || 'SEO Toolkit Starter';
+            var archiveTitle = 'Blog Article | ' + brandName;
+            var seoTitlePolicy = window.SeoToolkitTitlePolicy || null;
+            var params = new URLSearchParams(window.location.search);
+            var slug = (params.get('slug') || '').trim().toLowerCase();
+            var target = slug ? '/blog/' + encodeURIComponent(slug) : '/blog';
+            var metaDescriptionEl = document.getElementById('meta-description');
+            var redirected = false;
+
+            document.title = archiveTitle;
+            if (metaDescriptionEl) {
+                metaDescriptionEl.setAttribute('content', 'Read the canonical article page published by ' + brandName + '.');
+            }
+
+            function redirectToCanonical() {
+                if (redirected) {
+                    return;
+                }
+
+                redirected = true;
+                window.location.replace(target);
+            }
+
+            function normalizeWhitespace(value) {
+                return String(value || '').replace(/\s+/g, ' ').trim();
+            }
+
+            function truncateDescription(value, maxLength) {
+                var normalized = normalizeWhitespace(value);
+                if (normalized.length <= maxLength) {
+                    return normalized;
+                }
+
+                return normalized.slice(0, maxLength - 3).trim() + '...';
+            }
+
+            function buildFallbackTitle() {
+                if (seoTitlePolicy && typeof seoTitlePolicy.buildSlugFallbackTitle === 'function') {
+                    return seoTitlePolicy.buildSlugFallbackTitle(slug);
+                }
+
+                return slug
+                    ? slug.replace(/-/g, ' ').replace(/\b\w/g, function (character) { return character.toUpperCase(); }) + ' | ' + brandName
+                    : archiveTitle;
+            }
+
+            // Point the canonical at the true destination, not the redirect shim.
+            var canonicalEl = document.getElementById('canonical-link');
+            if (canonicalEl) {
+                canonicalEl.href = window.location.origin + target;
+            }
+
+            if (slug) {
+                document.title = buildFallbackTitle();
+
+                window.setTimeout(redirectToCanonical, 400);
+
+                fetch('/api/posts/slug/' + encodeURIComponent(slug), {
+                    headers: {
+                        Accept: 'application/json'
+                    }
+                })
+                    .then(function (response) {
+                        if (!response.ok) {
+                            return null;
+                        }
+
+                        return response.json();
+                    })
+                    .then(function (post) {
+                        if (!post) {
+                            return;
+                        }
+
+                        if (seoTitlePolicy && typeof seoTitlePolicy.buildPostMetaTitle === 'function') {
+                            document.title = seoTitlePolicy.buildPostMetaTitle(post);
+                        }
+
+                        if (metaDescriptionEl && post.excerpt) {
+                            metaDescriptionEl.setAttribute('content', truncateDescription(post.excerpt, 160));
+                        }
+                    })
+                    .catch(function () {
+                        return null;
+                    })
+                    .finally(redirectToCanonical);
+
+                return;
+            }
+
+            redirectToCanonical();
+        }());
+    </script>
+</head>
+<body>
+    <p>Redirecting to the canonical article URL. If nothing happens, visit <a href="/blog">the blog archive</a>.</p>
+</body>
+</html>

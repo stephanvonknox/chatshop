@@ -1,0 +1,20 @@
+[Unit]
+Description=SEO Toolkit Scheduled Backlog Article Publisher
+After=network.target seo-toolkit-blog-api.service
+Requires=seo-toolkit-blog-api.service
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/apps/thanu associates/display website/SEO Toolkit
+EnvironmentFile=/srv/apps/thanu associates/display website/SEO Toolkit/.env
+Environment=NODE_ENV=production
+Environment=SITE_ROOT=/srv/apps/thanu associates/display website/SEO Toolkit/site-root
+ExecStart=/usr/bin/env node auto-publish-article-backlog.js
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/srv/apps/thanu associates/display website/SEO Toolkit /srv/apps/thanu associates/display website/SEO Toolkit/site-root
+[Install]
+WantedBy=multi-user.target
