@@ -26,7 +26,7 @@ URL: https://console.cloud.google.com/
 
 **App Information:**
 ```
-App name: Alpine Gold Honey
+App name: Ecomom Honey
 User support email: [your-email]
 App logo: [optional - skip for now]
 ```

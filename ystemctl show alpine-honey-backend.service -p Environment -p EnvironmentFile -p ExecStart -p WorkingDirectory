@@ -1,6 +1,6 @@
 [0;1;34m# /etc/systemd/system/alpine-honey-backend.service[0m
 [Unit]
-Description=Alpine Gold Honey Backend
+Description=Ecomom Honey Backend
 After=network.target
 
 [Service]

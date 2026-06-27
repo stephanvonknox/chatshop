@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Demo script showing the Alpine Gold Honey API functionality
+Demo script showing the Ecomom Honey API functionality
 """
 
 import requests
@@ -12,7 +12,7 @@ BASE_URL = 'http://localhost:5000/api'
 
 def demo_api():
     """Demonstrate the API functionality"""
-    print("🍯 Alpine Gold Honey Backend API Demo")
+    print("🍯 Ecomom Honey Backend API Demo")
     print("=" * 50)
     
     # Health check

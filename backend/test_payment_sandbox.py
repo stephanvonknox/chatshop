@@ -79,7 +79,7 @@ def sample_order_data():
         'email': 'test@example.com',
         'order_details': {
             'items': [
-                {'id': 1, 'name': 'Alpine Gold Honey 500g', 'price': 200.00, 'quantity': 1},
+                {'id': 1, 'name': 'Ecomom Honey 500g', 'price': 200.00, 'quantity': 1},
                 {'id': 2, 'name': 'Small Bee Honey 250g', 'price': 150.00, 'quantity': 1}
             ],
             'subtotal': 350.00,

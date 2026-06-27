@@ -21,7 +21,7 @@ def test_server():
             print("-" * 50)
             
             # Check if it contains our expected content
-            if "Alpine Gold Honey API" in content:
+            if "Ecomom Honey API" in content:
                 print("✅ Success! Welcome page is working correctly.")
             else:
                 print("❌ Warning: Content doesn't contain expected text.")

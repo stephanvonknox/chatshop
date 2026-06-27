@@ -8,7 +8,7 @@
 
 The Product Listing Page was throwing an error:
 ```
-❌ Alpine Gold API initialization failed: TypeError: this.setupProductFilters is not a function
+❌ Ecomom Honey API initialization failed: TypeError: this.setupProductFilters is not a function
     at AlpineAPI.initProductListingPage (alpine-api.js:846:14)
 ```
 
@@ -63,7 +63,7 @@ All updated files were deployed to `/var/www/html/` directory.
 2. **Clear Cache:** Open DevTools (F12) → Network tab → Check "Disable cache"
 3. **Verify Load:** Check console for:
    ```
-   🍯 Alpine Gold Honey API - Initializing...
+   🍯 Ecomom Honey API - Initializing...
    ✅ Authentication checked
    ✅ Page-specific features initialized
    ```

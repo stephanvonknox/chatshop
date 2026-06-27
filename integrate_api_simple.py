@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Alpine Gold Honey - Simple HTML Integration Script
+Ecomom Honey - Simple HTML Integration Script
 ==================================================
 
 Fixed version that properly injects API integration into all HTML pages.
@@ -25,7 +25,7 @@ def inject_api_integration(html_file_path):
             return True
         
         # CSS injection
-        css_injection = '''    <!-- Alpine Gold Honey API Integration Styles -->
+        css_injection = '''    <!-- Ecomom Honey API Integration Styles -->
     <link rel="stylesheet" href="/static/css/integration-styles.css">'''
         
         # Find head closing tag and inject CSS
@@ -39,7 +39,7 @@ def inject_api_integration(html_file_path):
                 content = content[:title_pos + 8] + '\n' + css_injection + content[title_pos + 8:]
         
         # JavaScript injection
-        js_injection = '''    <!-- Alpine Gold Honey API Integration -->
+        js_injection = '''    <!-- Ecomom Honey API Integration -->
     <script src="/static/js/alpine-api.js"></script>
     <script src="/static/js/page-integrations.js"></script>
     
@@ -294,7 +294,7 @@ def main():
     """
     Main function to integrate API into all HTML files
     """
-    print("🍯 Alpine Gold Honey - Professional API Integration")
+    print("🍯 Ecomom Honey - Professional API Integration")
     print("=" * 60)
     
     # Get the project root directory

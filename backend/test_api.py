@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Alpine Gold Honey Backend Test Suite
+Ecomom Honey Backend Test Suite
 ====================================
 
-Comprehensive tests for the Alpine Gold Honey e-commerce backend.
+Comprehensive tests for the Ecomom Honey e-commerce backend.
 """
 
 import pytest

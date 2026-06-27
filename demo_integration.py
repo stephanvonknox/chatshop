@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Alpine Gold Honey - Professional Integration Demo
+Ecomom Honey - Professional Integration Demo
 =================================================
 
 Comprehensive demonstration of the fully integrated system.
@@ -198,7 +198,7 @@ class AlpineIntegrationDemo:
                     print("   📝 User already exists - testing login instead")
                     # Try login with existing user
                     login_response = self.session.post(f"{self.api_url}/auth/login", 
-                                                     json={'email': 'admin@alpinegold.com', 'password': 'admin123'})
+                                                     json={'email': 'admin@ecomomhoney.com', 'password': 'admin123'})
                     if login_response.status_code == 200:
                         print("   ✅ Login with existing user successful")
                         return True
@@ -275,7 +275,7 @@ class AlpineIntegrationDemo:
     
     def run_complete_demo(self):
         """Run complete demonstration"""
-        print("🍯 Alpine Gold Honey - Professional Integration Demo")
+        print("🍯 Ecomom Honey - Professional Integration Demo")
         print("=" * 80)
         print(f"🌐 Testing backend at: {self.base_url}")
         print(f"📅 Test started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
@@ -320,7 +320,7 @@ class AlpineIntegrationDemo:
             print("   ✅ Static file serving")
             print("   ✅ All HTML pages with API integration")
             print()
-            print("🚀 Your Alpine Gold Honey e-commerce platform is fully operational!")
+            print("🚀 Your Ecomom Honey e-commerce platform is fully operational!")
             print("   👉 Visit http://localhost:5000/landingPage.html to start exploring")
             print("   👉 Admin dashboard: http://localhost:5000/admin.html")
             print("   👉 Login page: http://localhost:5000/login.html")
@@ -334,7 +334,7 @@ class AlpineIntegrationDemo:
         print("📋 System Architecture:")
         print("   🐍 Backend: Flask with SQLAlchemy, CORS, and Migration support")
         print("   🌐 Frontend: 13 HTML pages with comprehensive JavaScript integration")
-        print("   🎨 Styling: Professional CSS with Alpine Gold Honey branding")
+        print("   🎨 Styling: Professional CSS with Ecomom Honey branding")
         print("   🔗 API: RESTful endpoints for all major functionality")
         print("   🛒 E-commerce: Complete cart, products, orders, and user management")
         print("   👤 Authentication: Session-based with registration and login")

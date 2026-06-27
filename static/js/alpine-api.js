@@ -46,7 +46,7 @@
   window.alpineApi = window.alpineApi || {};
 })();
 /**
- * Alpine Gold Honey - Professional API Integration System
+ * Ecomom Honey - Professional API Integration System
  * =======================================================
  * 
  * A comprehensive JavaScript SDK that connects all HTML pages with the Flask backend.
@@ -78,7 +78,7 @@ class AlpineAPI {
      */
     async init() {
         try {
-            console.log('🍯 Alpine Gold Honey API - Initializing...');
+            console.log('🍯 Ecomom Honey API - Initializing...');
             
             // Sanitize any previously stored return URL to prevent open-redirects
             try {
@@ -106,10 +106,10 @@ class AlpineAPI {
             // Set up global event listeners
             this.setupGlobalEventListeners();
             
-            console.log('✅ Alpine Gold Honey API - Initialized successfully');
+            console.log('✅ Ecomom Honey API - Initialized successfully');
             
         } catch (error) {
-            console.error('❌ Alpine Gold API initialization failed:', error);
+            console.error('❌ Ecomom Honey API initialization failed:', error);
         }
     }
     

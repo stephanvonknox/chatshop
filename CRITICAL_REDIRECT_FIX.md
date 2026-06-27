@@ -131,9 +131,9 @@ location.reload();
 
 ### Expected Console Messages:
 ```
-🍯 Alpine Gold Honey API - Initializing...
+🍯 Ecomom Honey API - Initializing...
 ✅ Staying on public page: Product_Detail_Page.html
-✅ Alpine Gold Honey API - Initialized successfully
+✅ Ecomom Honey API - Initialized successfully
 ```
 
 ### NO MORE:

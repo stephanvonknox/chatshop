@@ -3,7 +3,7 @@
 ## Issue
 Product Listing Page (https://ecomom.in/Product_Listing_Page.html) was showing products briefly then disappearing with the error:
 ```
-alpine-api.js?v=1.0.2:70 ❌ Alpine Gold API initialization failed: 
+alpine-api.js?v=1.0.2:70 ❌ Ecomom Honey API initialization failed:
 TypeError: this.setupProductFilters is not a function
     at AlpineAPI.initProductListingPage
 ```

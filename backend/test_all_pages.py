@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Test script to verify all Alpine Gold Honey pages are working
+Test script to verify all Ecomom Honey pages are working
 """
 import requests
 
@@ -15,7 +15,7 @@ def test_all_pages():
         'Blog Posts': '/api/blog/posts'
     }
     
-    print("🍯 Alpine Gold Honey - Page Testing")
+    print("🍯 Ecomom Honey - Page Testing")
     print("=" * 50)
     
     all_working = True

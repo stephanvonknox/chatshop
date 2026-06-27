@@ -1,6 +1,6 @@
-# Alpine Gold Honey Backend
+# Ecomom Honey Backend
 
-A comprehensive Python Flask backend for the Alpine Gold honey e-commerce website. This backend provides a complete REST API for managing products, shopping cart, orders, blog posts, and user interactions.
+A comprehensive Python Flask backend for the Ecomom Honey e-commerce website. This backend provides a complete REST API for managing products, shopping cart, orders, blog posts, and user interactions.
 
 ## Features
 
@@ -209,7 +209,7 @@ FLASK_ENV=development
 SECRET_KEY=***REDACTED***
 
 # Database
-DATABASE_URL=sqlite:///alpine_gold.db
+DATABASE_URL=sqlite:///ecomom_honey.db
 
 # Server
 PORT=5000
@@ -314,6 +314,6 @@ The backend follows a clean architecture pattern:
 
 ## Support
 
-This backend is designed to integrate seamlessly with the Alpine Gold honey website frontend. It provides all necessary e-commerce functionality while maintaining clean, maintainable code.
+This backend is designed to integrate seamlessly with the Ecomom Honey website frontend. It provides all necessary e-commerce functionality while maintaining clean, maintainable code.
 
 For questions or issues, refer to the test files and API client for usage examples.

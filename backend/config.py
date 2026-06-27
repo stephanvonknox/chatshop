@@ -1,11 +1,11 @@
-# Alpine Gold Honey Backend Configuration
+# Ecomom Honey Backend Configuration
 
 import os
 from datetime import timedelta
 
 class Config:
     """Base configuration class"""
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'alpine-gold-honey-dev-key-2024'
+    SECRET_KEY = os.environ.get('SECRET_KEY') or 'ecomom-honey-dev-key-2024'
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_RECORD_QUERIES = True
     
@@ -30,13 +30,13 @@ class Config:
 class DevelopmentConfig(Config):
     """Development configuration"""
     DEBUG = True
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///alpine_gold_dev.db'
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///ecomom_honey_dev.db'
     SESSION_COOKIE_SECURE = False
 
 class ProductionConfig(Config):
     """Production configuration"""
     DEBUG = False
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///alpine_gold_prod.db'
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///ecomom_honey_prod.db'
     
     # Security settings for production
     SESSION_COOKIE_SECURE = True

@@ -1,4 +1,4 @@
--- Alpine Gold Unified Database Schema
+-- Ecomom Honey Unified Database Schema
 -- PostgreSQL 15 with extensions
 
 -- Enable required extensions

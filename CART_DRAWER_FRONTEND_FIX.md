@@ -402,7 +402,7 @@ window.CartAPI.getCart().then(c => console.log(c));
 **1. Initial State:**
 ```
 ┌─────────────────────┐
-│ Alpine Gold Honey   │
+│ Ecomom Honey   │
 │ $11.00              │
 │                     │
 │ [Add to Cart]       │ ← Blue background
@@ -412,7 +412,7 @@ window.CartAPI.getCart().then(c => console.log(c));
 **2. Clicking (Instant):**
 ```
 ┌─────────────────────┐
-│ Alpine Gold Honey   │
+│ Ecomom Honey   │
 │ $11.00              │
 │                     │
 │ [Adding...]         │ ← Gray, disabled, loading
@@ -422,7 +422,7 @@ window.CartAPI.getCart().then(c => console.log(c));
 **3. Added (100-200ms):**
 ```
 ┌─────────────────────┐
-│ Alpine Gold Honey   │
+│ Ecomom Honey   │
 │ $11.00              │
 │                     │
 │ [Added!]            │ ← Green (#10b981)
@@ -432,7 +432,7 @@ window.CartAPI.getCart().then(c => console.log(c));
 **4. Reset (After 2 seconds):**
 ```
 ┌─────────────────────┐
-│ Alpine Gold Honey   │
+│ Ecomom Honey   │
 │ $11.00              │
 │                     │
 │ [Add to Cart]       │ ← Back to blue
@@ -458,7 +458,7 @@ window.CartAPI.getCart().then(c => console.log(c));
 ┌─────────────────────┐  ┌──────────────────────┐
 │  Product Listing    │  │  Your Cart         ✕ │
 │  [Overlay]          │  ├──────────────────────┤
-│                     │  │ Alpine Gold Honey    │
+│                     │  │ Ecomom Honey    │
 │  [Products...]      │  │ 500g - $11.00        │
 │                     │  │ [+] 1 [-]      [🗑]  │
 │                     │  │                      │

@@ -1,8 +1,8 @@
-# Alpine Gold Honey Backend - Complete Setup
+# Ecomom Honey Backend - Complete Setup
 
 ## 🎉 Status: FULLY FUNCTIONAL
 
-Your Alpine Gold Honey e-commerce backend is now complete and operational!
+Your Ecomom Honey e-commerce backend is now complete and operational!
 
 ## 📊 What's Working
 

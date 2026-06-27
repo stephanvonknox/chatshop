@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Alpine Gold Honey Backend Server Startup Script
+Ecomom Honey Backend Server Startup Script
 ==============================================
 
 Production-ready startup script with proper configuration and logging.
@@ -17,7 +17,7 @@ from app import app, db, init_sample_data
 def setup_logging():
     """Configure application logging"""
     log_level = os.environ.get('LOG_LEVEL', 'INFO').upper()
-    log_file = os.environ.get('LOG_FILE', 'logs/alpine_gold.log')
+    log_file = os.environ.get('LOG_FILE', 'logs/ecomom_honey.log')
     
     # Create logs directory if it doesn't exist
     os.makedirs(os.path.dirname(log_file), exist_ok=True)
@@ -35,7 +35,7 @@ def setup_logging():
     # Log startup information
     logger = logging.getLogger(__name__)
     logger.info("=" * 60)
-    logger.info("Alpine Gold Honey Backend Starting Up")
+    logger.info("Ecomom Honey Backend Starting Up")
     logger.info("=" * 60)
     logger.info(f"Environment: {os.environ.get('FLASK_ENV', 'production')}")
     logger.info(f"Log Level: {log_level}")
@@ -93,7 +93,7 @@ def print_startup_banner():
     
     banner = f"""
     
-    🍯 Alpine Gold Honey Backend API 🍯
+    🍯 Ecomom Honey Backend API 🍯
     
     Server Information:
     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -126,7 +126,7 @@ def print_startup_banner():
     """
     
     print(banner)
-    logger.info("Alpine Gold Honey Backend started successfully")
+    logger.info("Ecomom Honey Backend started successfully")
 
 def main():
     """Main application entry point"""

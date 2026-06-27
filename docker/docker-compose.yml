@@ -29,7 +29,7 @@ services:
   auth-service:
     build: ./services/auth
     environment:
-      - DATABASE_URL=postgresql://alpine_user:password@db:5432/alpine_gold_unified
+      - DATABASE_URL=${AUTH_DATABASE_URL:-postgresql://ecomom_user:password@db:5432/ecomom_honey_unified}
       - JWT_SECRET=${JWT_SECRET}
       - REDIS_URL=redis://redis:6379
       - BCRYPT_ROUNDS=12
@@ -53,7 +53,7 @@ services:
   honey-service:
     build: ./services/honey
     environment:
-      - DATABASE_URL=postgresql://alpine_user:password@db:5432/alpine_gold_unified
+      - DATABASE_URL=${HONEY_DATABASE_URL:-postgresql://ecomom_user:password@db:5432/ecomom_honey_unified}
       - REDIS_URL=redis://redis:6379
       - JWT_SECRET=${JWT_SECRET}
       - ENVIRONMENT=production
@@ -72,7 +72,7 @@ services:
   reel-service:
     build: ./services/reel-creators
     environment:
-      - DATABASE_URL=postgresql://alpine_user:password@db:5432/alpine_gold_unified
+      - DATABASE_URL=${REEL_DATABASE_URL:-postgresql://ecomom_user:password@db:5432/ecomom_honey_unified}
       - JWT_SECRET=${JWT_SECRET}
       - STRIPE_SECRET_KEY=***REDACTED***
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
@@ -113,8 +113,8 @@ services:
   db:
     image: postgres:15-alpine
     environment:
-      - POSTGRES_DB=alpine_gold_unified
-      - POSTGRES_USER=alpine_user
+      - POSTGRES_DB=${POSTGRES_DB:-ecomom_honey_unified}
+      - POSTGRES_USER=${POSTGRES_USER:-ecomom_user}
       - POSTGRES_PASSWORD=${DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -123,7 +123,7 @@ services:
     networks: [alpine-network]
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U alpine_user -d alpine_gold_unified"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-ecomom_user} -d $${POSTGRES_DB:-ecomom_honey_unified}"]
       interval: 30s
       timeout: 10s
       retries: 3

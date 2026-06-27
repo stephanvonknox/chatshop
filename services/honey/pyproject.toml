@@ -1,8 +1,8 @@
 [tool.poetry]
 name = "alpine-honey-service"
 version = "2.0.0"
-description = "Honey e-commerce service for Alpine Gold"
-authors = ["Alpine Gold Team <team@alpinegold.com>"]
+description = "Honey e-commerce service for Ecomom Honey"
+authors = ["Ecomom Honey Team <team@ecomomhoney.com>"]
 
 [tool.poetry.dependencies]
 python = "^3.11"

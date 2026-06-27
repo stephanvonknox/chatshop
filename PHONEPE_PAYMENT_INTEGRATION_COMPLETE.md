@@ -160,7 +160,7 @@ $ sudo cp /root/honey/order-confirmation.html /var/www/html/honey/order-confirma
 $ sudo systemctl restart alpine-honey-backend.service
 
 # Service Status: ✅ Active (running)
-● alpine-honey-backend.service - Alpine Gold Honey Backend
+● alpine-honey-backend.service - Ecomom Honey Backend
    Active: active (running)
 ```
 

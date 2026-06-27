@@ -1,5 +1,5 @@
 /**
- * Alpine Gold Honey Frontend API Integration
+ * Ecomom Honey Frontend API Integration
  * ==========================================
  * 
  * JavaScript functions to integrate the existing HTML frontend

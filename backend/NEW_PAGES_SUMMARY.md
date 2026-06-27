@@ -1,4 +1,4 @@
-# Alpine Gold Honey - New Pages Added
+# Ecomom Honey - New Pages Added
 
 ## 🎉 Successfully Added About Us & Contact Us Pages!
 
@@ -59,7 +59,7 @@ Home (/)
 
 ### 🚀 Ready for Use
 
-Your Alpine Gold Honey website now has:
+Your Ecomom Honey website now has:
 - ✅ Complete company information
 - ✅ Full contact details
 - ✅ Professional presentation

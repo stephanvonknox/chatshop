@@ -1,5 +1,5 @@
 /**
- * Alpine Gold Honey - Page-Specific Integrations
+ * Ecomom Honey - Page-Specific Integrations
  * ===============================================
  * 
  * Comprehensive JavaScript implementations for each HTML page
@@ -58,7 +58,7 @@ class LoginPageIntegration {
                 try { localStorage.removeItem('alpine_return_url'); } catch (e) { /* ignore */ }
 
                 // Check if admin user and redirect to admin dashboard, BUT respect publish return
-                if (!publishReturn && this.api.currentUser && this.api.currentUser.email === 'admin@alpinegold.com') {
+                if (!publishReturn && this.api.currentUser && this.api.currentUser.email === 'admin@ecomomhoney.com') {
                     returnUrl = '/admin.html';
                 }
 
@@ -115,7 +115,7 @@ class LoginPageIntegration {
                 
                 await this.api.register(userData);
                 
-                this.api.showNotification('Account created successfully! Welcome to Alpine Gold Honey.', 'success');
+                this.api.showNotification('Account created successfully! Welcome to Ecomom Honey.', 'success');
                 
                 setTimeout(() => {
                     window.location.href = '/landingPage.html';

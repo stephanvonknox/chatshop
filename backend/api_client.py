@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Alpine Gold Honey Backend API Client
+Ecomom Honey Backend API Client
 ===================================
 
-A Python client library for interacting with the Alpine Gold Honey backend API.
+A Python client library for interacting with the Ecomom Honey backend API.
 Useful for frontend integration, testing, and external integrations.
 """
 
@@ -13,7 +13,7 @@ from typing import Dict, List, Optional, Any
 from urllib.parse import urljoin
 
 class AlpineGoldAPIClient:
-    """Client for Alpine Gold Honey API"""
+    """Client for Ecomom Honey API"""
     
     def __init__(self, base_url: str = "http://localhost:5000", api_key: Optional[str] = None):
         """
@@ -152,7 +152,7 @@ def run_examples():
     """Run example API calls"""
     client = AlpineGoldAPIClient()
     
-    print("Alpine Gold Honey API Client Examples")
+    print("Ecomom Honey API Client Examples")
     print("=" * 40)
     
     try:

@@ -125,7 +125,7 @@ Response:
 
 ### ✅ Database Verification
 ```sql
-sqlite3 /var/www/html/honey/backend/instance/alpine_gold.db
+sqlite3 /var/www/html/honey/backend/instance/ecomom_honey.db
 SELECT order_number, email, status, payment_method, payment_status, total_amount 
 FROM 'order' WHERE order_number LIKE 'COD%';
 
@@ -285,7 +285,7 @@ PhonePe merchant account not activated → Customers couldn't pay → No orders
 If you have questions:
 - Check logs: `sudo journalctl -u alpine-honey-backend.service -f`
 - Test COD: Visit https://ecomom.in/honeyCart.html
-- Monitor orders: Check database in `/var/www/html/honey/backend/instance/alpine_gold.db`
+- Monitor orders: Check database in `/var/www/html/honey/backend/instance/ecomom_honey.db`
 
 ---
 

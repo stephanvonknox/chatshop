@@ -1,12 +1,12 @@
 #!/bin/bash
 
-# Alpine Gold Honey - Complete Setup Script
+# Ecomom Honey - Complete Setup Script
 # =========================================
-# This script sets up and runs the complete Alpine Gold honey e-commerce system
+# This script sets up and runs the complete Ecomom Honey e-commerce system
 
 set -e  # Exit on any error
 
-echo "🍯 Alpine Gold Honey - Complete Setup"
+echo "🍯 Ecomom Honey - Complete Setup"
 echo "====================================="
 
 # Colors for output
@@ -89,7 +89,7 @@ if [ ! -f ".env" ]; then
 FLASK_APP=app.py
 FLASK_ENV=development
 SECRET_KEY=***REDACTED***
-DATABASE_URL=sqlite:///alpine_gold.db
+DATABASE_URL=sqlite:///ecomom_honey.db
 PORT=5000
 HOST=0.0.0.0
 CORS_ORIGINS=http://localhost:5000,http://127.0.0.1:5000
@@ -102,7 +102,7 @@ fi
 mkdir -p logs
 
 # Initialize database and start server
-print_info "Starting Alpine Gold Honey backend server..."
+print_info "Starting Ecomom Honey backend server..."
 print_info "Server will be available at: http://localhost:5000"
 print_info "API base URL: http://localhost:5000/api"
 print_info ""

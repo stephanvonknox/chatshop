@@ -101,8 +101,8 @@ setTimeout(() => {                   // Re-enable after 2 seconds
 
 **Single Click → Single Trigger:**
 ```javascript
-🍯 Alpine Gold Honey API - Initializing...
-✅ Alpine Gold Honey API - Initialized successfully
+🍯 Ecomom Honey API - Initializing...
+✅ Ecomom Honey API - Initialized successfully
 Social login with Google                        ← Once only!
 Google Sign In not yet implemented...           ← Once only!
 ```

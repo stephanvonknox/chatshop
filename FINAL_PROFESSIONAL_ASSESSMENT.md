@@ -173,7 +173,7 @@ The updated `createProductCard()` function now includes:
 #### ✅ Strengths
 
 1. **Single Source of Truth**
-   - One centralized database: `/var/www/html/honey/backend/instance/alpine_gold.db`
+   - One centralized database: `/var/www/html/honey/backend/instance/ecomom_honey.db`
    - No data duplication or sync conflicts
    - All changes propagate immediately
 

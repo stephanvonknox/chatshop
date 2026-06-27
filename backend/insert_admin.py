@@ -2,7 +2,7 @@ from app import app, db
 from app import User
 
 with app.app_context():
-    admin_email = 'admin@alpinegold.com'
+    admin_email = 'admin@ecomomhoney.com'
     admin_password = 'admin123'
 
     # Check if admin already exists

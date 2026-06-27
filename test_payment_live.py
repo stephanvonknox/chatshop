@@ -97,7 +97,7 @@ def test_payment_initiation():
         'email': 'test@example.com',
         'order_details': {
             'items': [
-                {'id': 1, 'name': 'Alpine Gold Honey', 'price': 100.00, 'quantity': 1}
+                {'id': 1, 'name': 'Ecomom Honey', 'price': 100.00, 'quantity': 1}
             ],
             'subtotal': 100.00,
             'total': 100.00

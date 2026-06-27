@@ -1,4 +1,4 @@
-# Alpine Gold Honey - Complete E-commerce System
+# Ecomom Honey - Complete E-commerce System
 
 A comprehensive honey e-commerce website with a beautiful frontend and functional Python backend.
 
@@ -262,7 +262,7 @@ curl http://localhost:5000/api/cart
 # Flask Configuration
 FLASK_ENV=development
 SECRET_KEY=***REDACTED***
-DATABASE_URL=sqlite:///alpine_gold.db
+DATABASE_URL=sqlite:///ecomom_honey.db
 
 # Server Configuration  
 PORT=5000
@@ -366,12 +366,12 @@ flask db upgrade
 - Ensure `frontend-integration.js` is included in HTML
 
 **Database errors:**
-- Delete `alpine_gold.db` to reset database
+- Delete `ecomom_honey.db` to reset database
 - Run `python app.py` to recreate with sample data
 
 ### Getting Help
 
-1. Check the logs in `logs/alpine_gold.log`
+1. Check the logs in `logs/ecomom_honey.log`
 2. Run tests: `python -m pytest test_api.py -v`
 3. Test API client: `python api_client.py`
 4. Check browser console for frontend errors

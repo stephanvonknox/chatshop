@@ -29,7 +29,7 @@ sudo journalctl -u alpine-honey-backend.service -f
 
 ### Check Recent Orders
 ```bash
-sqlite3 /var/www/html/honey/backend/instance/alpine_gold.db \
+sqlite3 /var/www/html/honey/backend/instance/ecomom_honey.db \
   "SELECT order_number, email, payment_method, status, total_amount FROM 'order' ORDER BY id DESC LIMIT 10;"
 ```
 

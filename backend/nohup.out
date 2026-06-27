@@ -1,5 +1,5 @@
 INFO:__main__:Sample data initialized successfully
-INFO:__main__:Starting Alpine Gold Honey Backend on port 5000
+INFO:__main__:Starting Ecomom Honey Backend on port 5000
  * Serving Flask app 'app'
  * Debug mode: off
 Address already in use

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Alpine Gold Honey E-commerce Backend
+Ecomom Honey E-commerce Backend
 ====================================
 
-A comprehensive Flask backend for the Alpine Gold honey e-commerce website.
+A comprehensive Flask backend for the Ecomom Honey e-commerce website.
 Supports product catalog, shopping cart, user management, blog, and order processing.
 """
 
@@ -41,8 +41,8 @@ logger = logging.getLogger(__name__)
 
 # Initialize Flask app
 app = Flask(__name__)
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'alpine-gold-honey-secret-key-2024')
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///alpine_gold.db')
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'ecomom-honey-secret-key-2024')
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///ecomom_honey.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 # Use absolute path to web-accessible uploads folder
 app.config['UPLOAD_FOLDER'] = os.path.join('/var/www/html', 'uploads')
@@ -1079,12 +1079,12 @@ def set_site_setting(key: str, value: str) -> SiteSetting:
 
 @app.route('/')
 def index():
-    """Welcome page for the Alpine Gold Honey API"""
+    """Welcome page for the Ecomom Honey API"""
     return """
     <!DOCTYPE html>
     <html>
     <head>
-        <title>Alpine Gold Honey API</title>
+        <title>Ecomom Honey API</title>
         <style>
             body { font-family: Arial, sans-serif; margin: 40px; background: #f5f5f5; }
             .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
@@ -1098,7 +1098,7 @@ def index():
     </head>
     <body>
         <div class="container">
-            <h1>🍯 Alpine Gold Honey API Server</h1>
+            <h1>🍯 Ecomom Honey API Server</h1>
             
             <div class="status">
                 ✅ <strong>Server Status:</strong> Running and Healthy<br>
@@ -1151,14 +1151,14 @@ def index():
             </p>
             
             <h2>📖 Documentation</h2>
-            <p>This is a RESTful API backend for the Alpine Gold Honey e-commerce website. All endpoints return JSON data and support CORS for frontend integration.</p>
+            <p>This is a RESTful API backend for the Ecomom Honey e-commerce website. All endpoints return JSON data and support CORS for frontend integration.</p>
             
             <p><strong>Sample Usage:</strong></p>
             <code>curl http://localhost:5000/api/products</code>
             
             <h2>� Company Pages</h2>
             <p>
-                <a href="/about" class="demo-link">About Alpine Gold Honey</a>
+                <a href="/about" class="demo-link">About Ecomom Honey</a>
                 <a href="/contact" class="demo-link">Contact Us</a>
             </p>
             
@@ -1171,14 +1171,14 @@ def index():
 
 @app.route('/about')
 def about_us():
-    """About Us page for Alpine Gold Honey - Premium Design"""
+    """About Us page for Ecomom Honey - Premium Design"""
     return """
     <!DOCTYPE html>
     <html lang="en">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>About Us - Alpine Gold Honey</title>
+        <title>About Us - Ecomom Honey</title>
         <meta name="description" content="Discover our story of pure mountain honey crafted with passion since 1978">
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
@@ -1634,14 +1634,14 @@ def about_us():
 
 @app.route('/contact')
 def contact_us():
-    """Contact Us page for Alpine Gold Honey - Premium Design"""
+    """Contact Us page for Ecomom Honey - Premium Design"""
     return """
     <!DOCTYPE html>
     <html lang="en">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Contact Us - Alpine Gold Honey</title>
+        <title>Contact Us - Ecomom Honey</title>
         <meta name="description" content="Visit our mountain farm, schedule tours, or get in touch with our honey experts">
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
@@ -2156,7 +2156,7 @@ def contact_us():
                     <div class="contact-item">
                         <div class="contact-icon">📧</div>
                         <div>
-                            <strong>info@alpinegoldhoney.com</strong><br>
+                            <strong>info@ecomomhoney.com</strong><br>
                             <small>General Inquiries</small>
                         </div>
                     </div>
@@ -2192,7 +2192,7 @@ def contact_us():
                                 </div>
                                 <div class="detail-item">
                                     <span class="detail-label">Email:</span>
-                                    <span class="detail-value">visit@alpinegoldhoney.com</span>
+                                    <span class="detail-value">visit@ecomomhoney.com</span>
                                 </div>
                             </div>
                             <table class="hours-table">
@@ -2211,19 +2211,19 @@ def contact_us():
                             <div class="contact-details">
                                 <div class="detail-item">
                                     <span class="detail-label">Orders:</span>
-                                    <span class="detail-value">orders@alpinegoldhoney.com<br>(555) 123-4567</span>
+                                    <span class="detail-value">orders@ecomomhoney.com<br>(555) 123-4567</span>
                                 </div>
                                 <div class="detail-item">
                                     <span class="detail-label">Shipping:</span>
-                                    <span class="detail-value">shipping@alpinegoldhoney.com</span>
+                                    <span class="detail-value">shipping@ecomomhoney.com</span>
                                 </div>
                                 <div class="detail-item">
                                     <span class="detail-label">Wholesale:</span>
-                                    <span class="detail-value">wholesale@alpinegoldhoney.com<br>(555) 123-BULK</span>
+                                    <span class="detail-value">wholesale@ecomomhoney.com<br>(555) 123-BULK</span>
                                 </div>
                                 <div class="detail-item">
                                     <span class="detail-label">Returns:</span>
-                                    <span class="detail-value">support@alpinegoldhoney.com</span>
+                                    <span class="detail-value">support@ecomomhoney.com</span>
                                 </div>
                             </div>
                         </div>
@@ -2236,7 +2236,7 @@ def contact_us():
                             <div class="contact-details">
                                 <div class="detail-item">
                                     <span class="detail-label">Coordinator:</span>
-                                    <span class="detail-value">Sarah Mountain<br>tours@alpinegoldhoney.com</span>
+                                    <span class="detail-value">Sarah Mountain<br>tours@ecomomhoney.com</span>
                                 </div>
                                 <div class="detail-item">
                                     <span class="detail-label">Bookings:</span>
@@ -2266,7 +2266,7 @@ def contact_us():
                                 </div>
                                 <div class="social-item">
                                     <span class="social-icon">📸</span>
-                                    <span>@alpinegoldhoney</span>
+                                    <span>@ecomomhoney</span>
                                 </div>
                                 <div class="social-item">
                                     <span class="social-icon">🐦</span>
@@ -2274,12 +2274,12 @@ def contact_us():
                                 </div>
                                 <div class="social-item">
                                     <span class="social-icon">📺</span>
-                                    <span>Alpine Gold Honey Farm</span>
+                                    <span>Ecomom Honey Farm</span>
                                 </div>
                             </div>
                             <div class="detail-item" style="margin-top: 1.5rem;">
                                 <span class="detail-label">Newsletter:</span>
-                                <span class="detail-value">newsletter@alpinegoldhoney.com<br><small>Monthly updates & seasonal specials</small></span>
+                                <span class="detail-value">newsletter@ecomomhoney.com<br><small>Monthly updates & seasonal specials</small></span>
                             </div>
                         </div>
                     </div>
@@ -6422,5 +6422,5 @@ if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     debug = os.environ.get('FLASK_ENV') == 'development'
     
-    logger.info(f"Starting Alpine Gold Honey Backend on port {port}")
+    logger.info(f"Starting Ecomom Honey Backend on port {port}")
     app.run(host='0.0.0.0', port=port, debug=debug)

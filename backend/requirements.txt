@@ -1,4 +1,4 @@
-# Alpine Gold Honey Backend Requirements
+# Ecomom Honey Backend Requirements
 
 # Core Flask and extensions
 Flask==2.3.3

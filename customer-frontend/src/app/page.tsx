@@ -126,12 +126,12 @@ export default function HomePage() {
                 From Mountain Peaks to Your Table
               </h2>
               <p className="text-lg text-gray-600 mb-6">
-                For over 50 years, Alpine Gold has been sourcing the finest honey from the pristine
+                For over 50 years, Ecomom Honey has been sourcing the finest honey from the pristine
                 mountain meadows of the Alps. Our beekeepers work in harmony with nature to produce
                 honey that's not just delicious, but also supports local ecosystems.
               </p>
               <p className="text-lg text-gray-600 mb-8">
-                Every jar of Alpine Gold honey is raw, unfiltered, and free from additives,
+                Every jar of Ecomom Honey is raw, unfiltered, and free from additives,
                 preserving all the natural enzymes, vitamins, and minerals that make honey
                 nature's perfect sweetener.
               </p>

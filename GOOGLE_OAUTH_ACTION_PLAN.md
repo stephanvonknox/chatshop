@@ -38,16 +38,16 @@
 **Go to:** https://console.cloud.google.com/
 
 **Actions:**
-1. Create new project: "Alpine Gold Honey"
+1. Create new project: "Ecomom Honey"
 2. Enable "Google Identity Services API"
 3. Configure OAuth consent screen:
-   - App name: Alpine Gold Honey
+   - App name: Ecomom Honey
    - User support email: your-email@domain.com
    - Authorized domains: `ecomom.in`
    - Scopes: email, profile, openid
 4. Create OAuth 2.0 Client ID:
    - Application type: Web application
-   - Name: Alpine Gold Honey Web Client
+   - Name: Ecomom Honey Web Client
    - Authorized JavaScript origins:
      ```
      https://ecomom.in

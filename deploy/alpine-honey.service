@@ -1,5 +1,5 @@
 [Unit]
-Description=Gunicorn for Alpine Gold Honey
+Description=Gunicorn for Ecomom Honey
 After=network.target
 
 [Service]
