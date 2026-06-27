@@ -1518,23 +1518,48 @@
         // Integrated Carousel Script
         class ImageCarousel {
             constructor() {
-                this.images = [
-                    'IMG-20250929-WA0004.jpg',
-                    'IMG-20250929-WA0005.jpg',
-                    'IMG-20250929-WA0006.jpg',
-                    'IMG-20250929-WA0007.jpg',
-                    'IMG-20250929-WA0008.jpg',
-                    'IMG-20250929-WA0009.jpg',
-                    'IMG-20250929-WA0010.jpg'
-                ];
-                
+                this.images = [];
                 this.currentIndex = 0;
                 this.intervalId = null;
                 
                 this.carousel = document.getElementById('carousel');
                 this.indicators = document.getElementById('indicators');
                 
-                this.init();
+                this.loadImages();
+            }
+            
+            async loadImages() {
+                try {
+                    const response = await fetch('/api/carousel');
+                    if (!response.ok) throw new Error(`API error: ${response.status}`);
+                    
+                    const data = await response.json();
+                    this.images = data.images || [];
+                    
+                    if (this.images.length === 0) {
+                        console.warn('No carousel images found, using fallbacks');
+                        this.images = this.getFallbackImages();
+                    }
+                    
+                    this.init();
+                } catch (error) {
+                    console.error('Failed to load carousel images:', error);
+                    this.images = this.getFallbackImages();
+                    this.init();
+                }
+            }
+            
+            getFallbackImages() {
+                // Fallback images in case API fails
+                return [
+                    { image_url: 'IMG-20250929-WA0004.jpg', alt_text: 'Featured Honey Image 1' },
+                    { image_url: 'IMG-20250929-WA0005.jpg', alt_text: 'Featured Honey Image 2' },
+                    { image_url: 'IMG-20250929-WA0006.jpg', alt_text: 'Featured Honey Image 3' },
+                    { image_url: 'IMG-20250929-WA0007.jpg', alt_text: 'Featured Honey Image 4' },
+                    { image_url: 'IMG-20250929-WA0008.jpg', alt_text: 'Featured Honey Image 5' },
+                    { image_url: 'IMG-20250929-WA0009.jpg', alt_text: 'Featured Honey Image 6' },
+                    { image_url: 'IMG-20250929-WA0010.jpg', alt_text: 'Featured Honey Image 7' }
+                ];
             }
             
             init() {
@@ -1605,21 +1630,34 @@
                 // Update carousel items
                 items.forEach((item, index) => {
                     const img = item.querySelector('img');
+                    let imageData, imageSrc, altText;
                     
                     switch (index) {
                         case 0: // Left
+                            imageData = this.images[leftIndex];
+                            imageSrc = imageData.image_url || imageData.url || imageData.src || imageData;
+                            altText = imageData.alt_text || `Featured Honey Image ${leftIndex + 1}`;
                             item.className = 'carousel-item left';
-                            img.src = this.images[leftIndex];
+                            img.src = imageSrc;
+                            img.alt = altText;
                             item.onclick = () => this.prev();
                             break;
                         case 1: // Main
+                            imageData = this.images[this.currentIndex];
+                            imageSrc = imageData.image_url || imageData.url || imageData.src || imageData;
+                            altText = imageData.alt_text || `Featured Honey Image ${this.currentIndex + 1}`;
                             item.className = 'carousel-item main';
-                            img.src = this.images[this.currentIndex];
+                            img.src = imageSrc;
+                            img.alt = altText;
                             item.onclick = null;
                             break;
                         case 2: // Right
+                            imageData = this.images[rightIndex];
+                            imageSrc = imageData.image_url || imageData.url || imageData.src || imageData;
+                            altText = imageData.alt_text || `Featured Honey Image ${rightIndex + 1}`;
                             item.className = 'carousel-item right';
-                            img.src = this.images[rightIndex];
+                            img.src = imageSrc;
+                            img.alt = altText;
                             item.onclick = () => this.next();
                             break;
                     }
@@ -1806,7 +1844,7 @@
     </a>
     </div>
     <!-- Ecomom Original Honey Honey API Integration -->
-    <script src="/static/js/alpine-api.js?v=2.0.4"></script>
+    <script src="/static/js/alpine-api.js?v=2.0.6"></script>
     <script src="/static/js/page-integrations.js?v=1.0.2"></script>
     
     <!-- Enhanced Integration Script -->

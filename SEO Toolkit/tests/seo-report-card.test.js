@@ -175,3 +175,43 @@ test('buildSeoReportCard summarizes completed and pending SEO Toolkit checks', a
   assert.equal(report.diagnostics.geoTrackedAiSources, 7);
   assert.deepEqual(report.diagnostics.geoObservedAiSources, ['OpenAI', 'Perplexity']);
 });
+
+test('buildSeoReportCard reports validation failures instead of rejecting the API request', async () => {
+  const results = [
+    { rows: [{ total: 0, last_updated: null }] },
+    { rows: [{ total: 0, indexed_count: 0, approved_count: 0, issue_count: 0, last_updated: null }] },
+    { rows: [{ total: 0, approved_quality_count: 0, autonomous_review_count: 0, review_cleared_count: 0, review_outstanding_count: 0, indexed_count: 0, total_citations: 0, total_internal_links: 0, avg_quality_score: 0, last_updated: null }] },
+    { rows: [{ total: 0, active_count: 0, last_activity: null }] },
+    { rows: [{ rows_count: 0, pages_count: 0, last_metric_date: null, impressions_30d: 0, clicks_30d: 0, sources: [] }] },
+    { rows: [{ samples_7d: 0, pages_7d: 0, last_seen: null }] },
+    { rows: [{ audits_30d: 0, fallback_count: 0, last_audit_at: null }] },
+    { rows: [{ critical_count: 0, warning_count: 0, info_count: 0 }] },
+    { rows: [] },
+    { rows: [] },
+    { rows: [] },
+    { rows: [{ requests_7d: 0, last_request_at: null }] },
+    { rows: [] },
+  ];
+  const queryClient = {
+    async query() {
+      return results.shift();
+    },
+  };
+
+  const report = await buildSeoReportCard(queryClient, {
+    expectedPages: [],
+    auditStoredPostsFn: async () => [],
+    scheduleProvider: async () => ({}),
+    validateSiteSeoFn: async () => {
+      throw new Error('Privacy page: Meta description too short (28 chars)');
+    },
+  });
+
+  const validationItem = report.sections
+    .flatMap((section) => section.items)
+    .find((item) => item.id === 'canonical-validation');
+
+  assert.equal(report.ok, true);
+  assert.equal(validationItem.checked, false);
+  assert.match(validationItem.detail, /Privacy page: Meta description too short/);
+});

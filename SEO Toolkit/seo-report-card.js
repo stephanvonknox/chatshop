@@ -187,6 +187,14 @@ async function buildSeoReportCard(queryClient, options = {}) {
   const auditStoredPostsFn = options.auditStoredPostsFn || auditStoredPosts;
   const scheduleProvider = options.scheduleProvider || getAutomationSchedules;
   const validateSiteSeoFn = options.validateSiteSeoFn || validateSiteSeo;
+  const pageValidationPromise = Promise.resolve()
+    .then(() => validateSiteSeoFn())
+    .catch((error) => ({
+      ok: false,
+      error: error && error.message ? error.message : 'SEO validation failed.',
+      checkedCanonicalTitles: 0,
+      checkedCanonicalHeadings: 0,
+    }));
 
   const [
     auditIssues,
@@ -207,7 +215,7 @@ async function buildSeoReportCard(queryClient, options = {}) {
     schedules,
   ] = await Promise.all([
     auditStoredPostsFn(queryClient, 25),
-    validateSiteSeoFn(),
+    pageValidationPromise,
     queryClient.query(
       `SELECT COUNT(*)::int AS total,
               MAX(updated_at) AS last_updated
@@ -411,7 +419,9 @@ async function buildSeoReportCard(queryClient, options = {}) {
         id: 'canonical-validation',
         label: 'Canonical titles and headings pass validation',
         checked: pageValidation && pageValidation.ok === true,
-        detail: `Validation checked ${formatCount(pageValidation.checkedCanonicalTitles)} canonical titles and ${formatCount(pageValidation.checkedCanonicalHeadings)} headings.`,
+        detail: pageValidation && pageValidation.ok === true
+          ? `Validation checked ${formatCount(pageValidation.checkedCanonicalTitles)} canonical titles and ${formatCount(pageValidation.checkedCanonicalHeadings)} headings.`
+          : `Validation needs attention: ${(pageValidation && pageValidation.error) || 'The site did not pass canonical validation.'}`,
         value: `${formatCount(pageValidation.checkedCanonicalTitles)} titles`,
       }),
       createItem({

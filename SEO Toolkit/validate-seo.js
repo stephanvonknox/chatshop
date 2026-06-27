@@ -57,8 +57,17 @@ function extractCanonical(html) {
 }
 
 function extractMetaContent(html, attrName, attrValue) {
-  const pattern = new RegExp(`<meta[^>]+${attrName}=["']${attrValue}["'][^>]+content=["']([^"']*)["']`, 'i');
-  return extractFirstMatch(html, pattern);
+  const metaTags = String(html).match(/<meta\b[^>]*>/gi) || [];
+  const readAttribute = (tag, name) => {
+    const pattern = new RegExp(`\\b${name}\\s*=\\s*(["'])([\\s\\S]*?)\\1`, 'i');
+    const match = tag.match(pattern);
+    return match ? normalizeWhitespace(decodeHtmlEntities(match[2])) : '';
+  };
+
+  const matchingTag = metaTags.find(
+    (tag) => readAttribute(tag, attrName).toLowerCase() === String(attrValue).toLowerCase()
+  );
+  return matchingTag ? readAttribute(matchingTag, 'content') : '';
 }
 
 function extractH1Values(html) {

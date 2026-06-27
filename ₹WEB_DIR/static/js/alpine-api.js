@@ -6,40 +6,8 @@
   if (window.__ALPINE_API_SHIM_LOADED__) return;
   window.__ALPINE_API_SHIM_LOADED__ = true;
 
-  const originalFetch = window.fetch.bind(window);
-
-  function isCarouselUrl(url) {
-    try {
-      // handle Request objects and strings
-      const u = typeof url === 'string' ? url : (url && url.url) || '';
-      return u.startsWith('/api/carousel') || u.indexOf('/api/carousel') !== -1;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  window.fetch = function (input, init) {
-    try {
-      // CART INTERCEPTION REMOVED - Let requests go to real backend
-      // Only intercept carousel requests now
-      if (isCarouselUrl(input)) {
-        // Return mock carousel data for landing page
-        const body = JSON.stringify({
-          success: true,
-          images: [
-            { id: 1, filename: '1st.png', url: '/uploads/1st.png', display_order: 1, active: true },
-            { id: 2, filename: '2nd.png', url: '/uploads/2nd.png', display_order: 2, active: true }
-          ]
-        });
-        const headers = new Headers({ 'Content-Type': 'application/json' });
-        const response = new Response(body, { status: 200, headers });
-        return Promise.resolve(response);
-      }
-    } catch (e) {
-      // fall through to original fetch on any error
-    }
-    return originalFetch(input, init);
-  };
+  // Fetch interception is intentionally disabled. The homepage carousel must use
+  // the real /api/carousel endpoint managed by Carousel-landing_page_admin.html.
 
   // Cart API no-ops REMOVED - Use CartAPI class from cart-api.js instead
   // Carousel global API kept for compatibility
