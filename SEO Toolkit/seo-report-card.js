@@ -116,11 +116,12 @@ function isRecent(value, days, now = new Date()) {
   return ageMs <= days * 24 * 60 * 60 * 1000;
 }
 
-function createItem({ id, label, checked, detail, value, timingButtons }) {
+function createItem({ id, label, checked, detail, value, timingButtons, state = null }) {
   return {
     id,
     label,
     checked: Boolean(checked),
+    state: state || (checked ? 'healthy' : 'failed'),
     detail,
     value: value || null,
     timingButtons: Array.isArray(timingButtons) ? timingButtons : [],
@@ -212,6 +213,7 @@ async function buildSeoReportCard(queryClient, options = {}) {
     geoResult,
     requestEventsResult,
     growthRunResult,
+    maintenanceStepsResult,
     schedules,
   ] = await Promise.all([
     auditStoredPostsFn(queryClient, 25),
@@ -265,7 +267,8 @@ async function buildSeoReportCard(queryClient, options = {}) {
               COUNT(DISTINCT canonical_path)::int AS pages_7d,
               MAX(created_at) AS last_seen
        FROM seo_vitals_measurements
-       WHERE created_at >= NOW() - INTERVAL '7 days'`
+       WHERE created_at >= NOW() - INTERVAL '7 days'
+         AND COALESCE(metadata->>'synthetic', 'false') <> 'true'`
     ),
     queryClient.query(
       `SELECT COUNT(*)::int AS audits_30d,
@@ -350,6 +353,22 @@ async function buildSeoReportCard(queryClient, options = {}) {
        ORDER BY created_at DESC
        LIMIT 1`
     ),
+    Promise.resolve(queryClient.query(
+      `SELECT DISTINCT ON (step_key)
+              current_step.step_key, current_step.status, current_step.output_counts,
+              current_step.error_message, current_step.started_at, current_step.finished_at,
+              current_step.code_version, current_step.deployment_version,
+              (SELECT MAX(success_step.finished_at)
+                 FROM seo_maintenance_steps success_step
+                WHERE success_step.step_key = current_step.step_key
+                  AND success_step.status = 'success') AS last_success_at,
+              (SELECT MAX(failed_step.finished_at)
+                 FROM seo_maintenance_steps failed_step
+                WHERE failed_step.step_key = current_step.step_key
+                  AND failed_step.status IN ('failed', 'degraded')) AS last_failed_at
+       FROM seo_maintenance_steps current_step
+       ORDER BY step_key, started_at DESC`
+    )).then((result) => result || { rows: [] }).catch(() => ({ rows: [] })),
     scheduleProvider(['maintenance', 'visibilitySync', 'articleAutopublish', 'autoArticleGeneration']),
   ]);
 
@@ -366,10 +385,14 @@ async function buildSeoReportCard(queryClient, options = {}) {
   const latestGeoAudit = geoResult.rows[0] || null;
   const requests = requestEventsResult.rows[0] || {};
   const latestGrowthRun = growthRunResult.rows[0] || null;
+  const maintenanceSteps = maintenanceStepsResult.rows || [];
+  const maintenanceStepMap = new Map(maintenanceSteps.map((step) => [step.step_key, step]));
   const maintenanceSchedule = schedules.maintenance || null;
   const visibilitySyncSchedule = schedules.visibilitySync || null;
   const articleAutopublishSchedule = schedules.articleAutopublish || null;
   const autoArticleGenerationSchedule = schedules.autoArticleGeneration || null;
+  const visibilityStep = maintenanceStepMap.get('visibility-sync') || null;
+  const vitalsIngestionStep = maintenanceStepMap.get('vitals-ingestion') || null;
 
   const auditIssuesCount = Array.isArray(auditIssues) ? auditIssues.length : 0;
   const inventoryCount = toCount(inventory.total);
@@ -500,6 +523,39 @@ async function buildSeoReportCard(queryClient, options = {}) {
     ],
   });
 
+  const hasFreshVisibilityData = toCount(metrics.pages_count) > 0
+    && isRecent(metrics.last_metric_date, 30, now)
+    && metricSources.length > 0;
+  const visibilityCollectorHealthy = Boolean(
+    visibilityStep
+    && isRecent(visibilityStep.finished_at || visibilityStep.started_at, 7, now)
+    && (
+      visibilityStep.status === 'success'
+      || (
+        visibilityStep.status === 'degraded'
+        && /zero metric_rows/i.test(visibilityStep.error_message || '')
+      )
+    )
+  );
+  const visibilityState = hasFreshVisibilityData || visibilityCollectorHealthy
+    ? 'healthy'
+    : 'failed';
+  const searchConsoleConnected = metricSources.some((source) => /^search-console/i.test(source));
+  const telemetryIngestionHealthy = Boolean(
+    toCount(requests.requests_7d) > 0
+    && (
+      toCount(vitals.samples_7d) > 0
+      || (
+        vitalsIngestionStep
+        && vitalsIngestionStep.status === 'success'
+        && isRecent(vitalsIngestionStep.finished_at || vitalsIngestionStep.started_at, 7, now)
+      )
+    )
+  );
+  const telemetryState = telemetryIngestionHealthy
+    ? toCount(vitals.samples_7d) > 0 ? 'healthy' : 'awaiting_data'
+    : 'failed';
+
   const monitoringSection = finalizeSection({
     id: 'monitoring',
     title: 'Signals & Monitoring',
@@ -508,16 +564,17 @@ async function buildSeoReportCard(queryClient, options = {}) {
       createItem({
         id: 'visibility-metrics',
         label: 'Visibility metrics refresh automatically',
-        checked: toCount(metrics.pages_count) > 0
-          && isRecent(metrics.last_metric_date, 30, now)
-          && metricSources.length > 0,
-        detail: toCount(metrics.pages_count) > 0
+        checked: visibilityState !== 'failed',
+        state: visibilityState,
+        detail: hasFreshVisibilityData
           ? `${formatCount(metrics.pages_count)} page(s) have fresh visibility metrics through ${formatDate(metrics.last_metric_date)} from ${formatSources(metricSources)}. ${buildTimingDetail({
             schedule: visibilitySyncSchedule,
             nextLabel: 'Next metrics sync',
             noScheduleLabel: 'No verified visibility-sync schedule is available.',
           })}`
-          : 'No autonomous visibility metric rows were recorded in the last 30 days.',
+          : visibilityCollectorHealthy
+            ? 'Visibility collection is operational. Search Console is not connected and qualifying first-party page data has not arrived yet.'
+            : 'Visibility collection has no recent successful execution and needs attention.',
         value: formatCount(metrics.pages_count),
         timingButtons: buildTimingButtons({
           lastLabel: 'Last done',
@@ -529,8 +586,11 @@ async function buildSeoReportCard(queryClient, options = {}) {
       createItem({
         id: 'telemetry',
         label: 'Request logging and Core Web Vitals telemetry are active',
-        checked: toCount(requests.requests_7d) > 0 && toCount(vitals.samples_7d) > 0,
-        detail: `${formatCount(requests.requests_7d)} request event(s) and ${formatCount(vitals.samples_7d)} vitals sample(s) were recorded in the last 7 days.`,
+        checked: telemetryState !== 'failed',
+        state: telemetryState,
+        detail: telemetryIngestionHealthy
+          ? `${formatCount(requests.requests_7d)} request event(s) confirm logging is active and the synthetic vitals probe passes. ${formatCount(vitals.samples_7d)} consented field sample(s) are available.`
+          : `${formatCount(requests.requests_7d)} request event(s) are present, but the synthetic vitals ingestion probe is not recently healthy.`,
         value: `${formatCount(requests.requests_7d)} / ${formatCount(vitals.samples_7d)}`,
       }),
       createItem({
@@ -680,6 +740,29 @@ async function buildSeoReportCard(queryClient, options = {}) {
         sectionTitle: section.title,
       }))
   );
+  const awaitingItems = sections.flatMap((section) =>
+    section.items
+      .filter((item) => item.state === 'awaiting_data')
+      .map((item) => ({
+        ...item,
+        sectionId: section.id,
+        sectionTitle: section.title,
+      }))
+  );
+  const optionalDataItems = [
+    ...awaitingItems,
+    ...(!searchConsoleConnected ? [{
+      id: 'search-console-connector',
+      label: 'Google Search Console visibility',
+      checked: true,
+      state: 'awaiting_data',
+      detail: 'Search Console is not connected. First-party visibility collection remains operational and is kept distinct from Google impressions and clicks.',
+      value: 'Not connected',
+      timingButtons: [],
+      sectionId: 'monitoring',
+      sectionTitle: 'Signals & Monitoring',
+    }] : []),
+  ];
   const healthTone = deriveHealthTone(completedChecks, totalChecks, attentionItems.length);
   const healthLabel = healthTone === 'healthy'
     ? 'Healthy'
@@ -705,7 +788,7 @@ async function buildSeoReportCard(queryClient, options = {}) {
     : 0;
   const momentumScore = averageScore([
     isRecent(latestGrowthRun && latestGrowthRun.created_at, 7, now) ? 100 : 0,
-    toRatioScore(metrics.pages_count, expectedPages),
+    visibilityState !== 'failed' ? 100 : 0,
     toCount(alerts.critical_count) === 0 ? 100 : clampScore(100 - (toCount(alerts.critical_count) * 20)),
     growthActionScore,
   ]);
@@ -754,6 +837,62 @@ async function buildSeoReportCard(queryClient, options = {}) {
     },
   ];
   const heroRadarScore = averageScore(heroRadarPoints.map((point) => point.value));
+  const unhealthyPillarCount = heroRadarPoints.filter((point) => point.value < 90).length;
+  const checkOperations = {
+    'visibility-metrics': {
+      stepKey: 'visibility-sync',
+      ownerSubsystem: 'visibility',
+      recommendedAction: 'Inspect the visibility-sync step and confirm request events produce metric rows.',
+    },
+    telemetry: {
+      stepKey: 'vitals-ingestion',
+      ownerSubsystem: 'telemetry',
+      recommendedAction: 'Verify field-vitals consent and routing; use the synthetic probe only for ingestion health.',
+    },
+    'performance-audits': {
+      stepKey: 'performance-audit',
+      ownerSubsystem: 'performance',
+      recommendedAction: 'Inspect the performance step; a PageSpeed or heuristic audit row must be persisted.',
+    },
+    'growth-loop': {
+      stepKey: 'growth-loop',
+      ownerSubsystem: 'growth',
+      recommendedAction: 'Run the growth step against fresh visibility inputs and inspect its recorded output.',
+    },
+    'aeo-audit-freshness': {
+      stepKey: 'aeo-audit',
+      ownerSubsystem: 'aeo',
+      recommendedAction: 'Run the AEO audit from the deployed build and verify a fresh audit row is written.',
+    },
+    'geo-audit-score': {
+      stepKey: 'geo-audit',
+      ownerSubsystem: 'geo',
+      recommendedAction: 'Run the GEO audit after AEO and verify its fresh readiness record.',
+    },
+  };
+  const enrichedAttentionItems = attentionItems.map((item) => {
+    const operation = checkOperations[item.id] || {};
+    const execution = operation.stepKey ? maintenanceStepMap.get(operation.stepKey) : null;
+    return {
+      ...item,
+      cause: execution?.error_message || item.detail,
+      ownerSubsystem: operation.ownerSubsystem || item.sectionId,
+      recommendedAction: operation.recommendedAction || 'Inspect the latest check detail and maintenance output.',
+      execution: execution ? {
+        stepKey: execution.step_key,
+        status: execution.status,
+        outputCounts: execution.output_counts || {},
+        lastAttemptAt: toIsoTimestamp(execution.finished_at || execution.started_at),
+        lastSuccessfulRunAt: toIsoTimestamp(execution.last_success_at),
+        lastFailedAttemptAt: toIsoTimestamp(execution.last_failed_at),
+        codeVersion: execution.code_version || null,
+        deploymentVersion: execution.deployment_version || null,
+      } : null,
+      nextRetryAt: operation.stepKey === 'visibility-sync'
+        ? toIsoTimestamp(visibilitySyncSchedule && visibilitySyncSchedule.nextRunAt)
+        : toIsoTimestamp(maintenanceSchedule && maintenanceSchedule.nextRunAt),
+    };
+  });
   const heroRadarTimingButtons = buildTimingButtons({
     lastLabel: 'Last done',
     lastAt: latestAeoAudit && latestAeoAudit.created_at
@@ -772,11 +911,16 @@ async function buildSeoReportCard(queryClient, options = {}) {
       completedChecks,
       totalChecks,
       attentionCount: attentionItems.length,
+      awaitingDataCount: optionalDataItems.length,
+      failedCheckCount: attentionItems.length,
+      unhealthyPillarCount,
       completionRate: Number((completedChecks / Math.max(totalChecks, 1)).toFixed(3)),
       healthTone,
       healthLabel,
       statusCopy: attentionItems.length === 0
-        ? 'Every report-card check is complete right now.'
+        ? optionalDataItems.length > 0
+          ? `Every operational check is complete. ${formatCount(optionalDataItems.length)} optional data source(s) are still collecting or awaiting setup.`
+          : 'Every report-card check is complete right now.'
         : `${formatCount(attentionItems.length)} report-card check(s) still need work.`,
       expectedProgrammaticPages: expectedPages,
       trackedProgrammaticPages: inventoryCount,
@@ -800,19 +944,45 @@ async function buildSeoReportCard(queryClient, options = {}) {
       nextVisibilitySyncAt: visibilitySyncSchedule ? visibilitySyncSchedule.nextRunAt : null,
       reportRefreshPolicy: 'Auto-refreshes every 5 minutes while this page stays open.',
     },
+    visibility: {
+      integrationStatus: searchConsoleConnected ? 'connected' : 'not_configured',
+      dataAvailability: hasFreshVisibilityData ? 'available' : 'awaiting_data',
+      lastSuccessfulSyncAt: visibilityCollectorHealthy
+        ? toIsoTimestamp(visibilityStep.finished_at || visibilityStep.started_at)
+        : null,
+      pageCount: toCount(metrics.pages_count),
+      sources: metricSources,
+    },
+    telemetry: {
+      ingestionStatus: telemetryIngestionHealthy ? 'healthy' : 'failed',
+      fieldDataStatus: toCount(vitals.samples_7d) > 0 ? 'available' : 'collecting',
+      realSampleCount: toCount(vitals.samples_7d),
+      syntheticProbeStatus: vitalsIngestionStep && vitalsIngestionStep.status === 'success'
+        ? 'healthy'
+        : 'failed',
+    },
+    growth: {
+      operatingState: latestGrowthRun
+        && isRecent(latestGrowthRun.created_at, 7, now)
+        && toCount(latestGrowthRun.opportunities_count) === 0
+        ? 'ready_idle'
+        : 'active',
+    },
     heroRadar: {
       title: 'SEO performance globe',
       description: 'A live globe-style view of build, governance, monitoring, AEO, GEO, coverage, and growth-loop readiness.',
       healthTone,
       healthLabel,
-      statusCopy: attentionItems.length === 0
-        ? 'The toolkit is holding healthy across every live pillar right now.'
-        : `${formatCount(attentionItems.length)} live pillar(s) still need attention.`,
+      statusCopy: unhealthyPillarCount === 0
+        ? optionalDataItems.length > 0
+          ? `All live pillars are operational. ${formatCount(optionalDataItems.length)} optional data source(s) are awaiting setup or sufficient data.`
+          : 'The toolkit is holding healthy across every live pillar right now.'
+        : `${formatCount(attentionItems.length)} check(s) across ${formatCount(unhealthyPillarCount)} pillar(s) still need attention.`,
       score: heroRadarScore,
       points: heroRadarPoints,
-      trendLabel: attentionItems.length === 0
+      trendLabel: unhealthyPillarCount === 0
         ? `Operating at ${formatCount(heroRadarScore)}% across ${formatCount(heroRadarPoints.length)} live pillars`
-        : `${formatCount(attentionItems.length)} pillar(s) need work before the radar is fully green`,
+        : `${formatCount(unhealthyPillarCount)} of ${formatCount(heroRadarPoints.length)} pillar(s) need work`,
       periodLabel: `Live execution snapshot from ${formatDateTime(now)}.`,
       timingButtons: heroRadarTimingButtons,
     },
@@ -858,7 +1028,10 @@ async function buildSeoReportCard(queryClient, options = {}) {
           : 'Awaiting first validated build',
       },
     ],
-    attentionItems: attentionItems.slice(0, 5),
+    failedCheckCount: attentionItems.length,
+    unhealthyPillarCount,
+    attentionItems: enrichedAttentionItems,
+    awaitingItems: optionalDataItems,
     sections,
     automationSchedules: Object.values(schedules).map((schedule) => ({
       id: schedule.id,

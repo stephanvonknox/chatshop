@@ -325,6 +325,36 @@ CREATE TABLE IF NOT EXISTS seo_vitals_measurements (
 CREATE INDEX IF NOT EXISTS idx_seo_vitals_measurements_path_created ON seo_vitals_measurements(canonical_path, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_seo_vitals_measurements_metric_created ON seo_vitals_measurements(metric_name, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS seo_maintenance_runs (
+    id BIGSERIAL PRIMARY KEY,
+    trigger_source TEXT NOT NULL DEFAULT 'scheduled',
+    status TEXT NOT NULL DEFAULT 'running',
+    code_version TEXT,
+    deployment_version TEXT,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    finished_at TIMESTAMPTZ,
+    summary JSONB NOT NULL DEFAULT '{}'::jsonb
+);
+
+CREATE INDEX IF NOT EXISTS idx_seo_maintenance_runs_started ON seo_maintenance_runs(started_at DESC);
+
+CREATE TABLE IF NOT EXISTS seo_maintenance_steps (
+    id BIGSERIAL PRIMARY KEY,
+    run_id BIGINT NOT NULL REFERENCES seo_maintenance_runs(id) ON DELETE CASCADE,
+    step_key TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'running',
+    attempt INTEGER NOT NULL DEFAULT 1,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    finished_at TIMESTAMPTZ,
+    output_counts JSONB NOT NULL DEFAULT '{}'::jsonb,
+    error_message TEXT,
+    code_version TEXT,
+    deployment_version TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_seo_maintenance_steps_run ON seo_maintenance_steps(run_id, started_at);
+CREATE INDEX IF NOT EXISTS idx_seo_maintenance_steps_key ON seo_maintenance_steps(step_key, started_at DESC);
+
 CREATE TABLE IF NOT EXISTS pseo_generation_manifest (
     id BIGSERIAL PRIMARY KEY,
     canonical_path TEXT NOT NULL UNIQUE,

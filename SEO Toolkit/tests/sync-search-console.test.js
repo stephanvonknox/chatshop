@@ -10,6 +10,7 @@ const {
   normalizeCanonicalPath,
   normalizeSearchQuery,
 } = require('../sync-search-console');
+const { verifySearchConsoleAccess } = require('../search-console-preflight');
 
 test('normalizeCanonicalPath returns canonical pathnames', () => {
   assert.equal(normalizeCanonicalPath('https://www.thanuassociates.in/services/income-tax-advisory/'), '/services/income-tax-advisory');
@@ -23,6 +24,55 @@ test('hasSearchConsoleCredentials checks required environment fields', () => {
     GSC_PRIVATE_KEY: 'secret',
     SITE_ORIGIN: 'https://www.thanuassociates.in',
   }), true);
+});
+
+test('Search Console preflight accepts an authenticated empty response without exposing credentials', async () => {
+  const env = {
+    GSC_CLIENT_EMAIL: 'bot@example.com',
+    GSC_PRIVATE_KEY: 'private-key-value',
+    SEARCH_CONSOLE_SITE_URL: 'sc-domain:ecomom.in',
+  };
+  const result = await verifySearchConsoleAccess({
+    env,
+    getAccessTokenFn: async (email, privateKey) => {
+      assert.equal(email, env.GSC_CLIENT_EMAIL);
+      assert.equal(privateKey, env.GSC_PRIVATE_KEY);
+      return 'access-token';
+    },
+    querySearchConsoleFn: async (token, property) => {
+      assert.equal(token, 'access-token');
+      assert.equal(property, env.SEARCH_CONSOLE_SITE_URL);
+      return [];
+    },
+  });
+  assert.deepEqual(result, {
+    ok: true,
+    property: 'sc-domain:ecomom.in',
+    responseStatus: 'success_no_data',
+    rowCount: 0,
+  });
+  assert.doesNotMatch(JSON.stringify(result), /private-key-value|access-token/);
+});
+
+test('Search Console preflight returns actionable credential and access errors', async () => {
+  await assert.rejects(
+    verifySearchConsoleAccess({ env: {} }),
+    (error) => error.code === 'credentials_missing' && /GSC_CLIENT_EMAIL/.test(error.message)
+  );
+  await assert.rejects(
+    verifySearchConsoleAccess({
+      env: {
+        GSC_CLIENT_EMAIL: 'bot@example.com',
+        GSC_PRIVATE_KEY: 'private-key-value',
+        SEARCH_CONSOLE_SITE_URL: 'sc-domain:ecomom.in',
+      },
+      getAccessTokenFn: async () => {
+        throw new Error('secret provider response');
+      },
+    }),
+    (error) => error.code === 'access_failed'
+      && !/secret provider response|private-key-value/.test(error.message)
+  );
 });
 
 test('normalizeSearchQuery strips punctuation and casing noise', () => {

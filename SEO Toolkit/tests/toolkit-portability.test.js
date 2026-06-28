@@ -122,10 +122,10 @@ test('systemd renderer emits portable units rooted in the toolkit folder', () =>
   });
 
   assert.match(units['example-blog-api.service'], /WorkingDirectory=\/opt\/example\/SEO Toolkit/);
-  assert.match(units['example-blog-api.service'], /Environment=SITE_ROOT=\/srv\/www\/example-site/);
+  assert.match(units['example-blog-api.service'], /Environment="SITE_ROOT=\/srv\/www\/example-site"/);
   assert.match(units['example-blog-api.service'], /ExecStart=\/usr\/bin\/env node server\.js/);
   assert.match(units['example-auto-article-generator.service'], /ExecStart=\/usr\/bin\/env bash run-auto-article-generator\.sh/);
-  assert.match(units['example-seo-maintenance.service'], /ReadWritePaths=\/opt\/example\/SEO Toolkit \/srv\/www\/example-site \/var\/log\/nginx/);
+  assert.match(units['example-seo-maintenance.service'], /ReadWritePaths=\/opt\/example\/SEO\\ Toolkit \/srv\/www\/example-site \/var\/log\/nginx/);
   assert.match(units['example-search-console-sync.timer'], /OnCalendar=\*-\*-\* 03:20:00 UTC/);
 });
 

@@ -24,6 +24,10 @@ function mergeOptions(options = {}) {
   };
 }
 
+function quoteUnitValue(value) {
+  return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
 function renderServiceUnit({
   after = ['network.target'],
   description,
@@ -41,7 +45,13 @@ function renderServiceUnit({
 }) {
   const apiServiceName = apiServiceUnit || `${servicePrefix}.service`;
   const afterUnits = requireApi ? after.concat(apiServiceName) : after;
-  const readWriteValue = Array.from(new Set([toolkitRoot, siteRoot, ...readWritePaths])).join(' ');
+  const readWriteValue = Array.from(new Set([toolkitRoot, siteRoot, ...readWritePaths]))
+    .map((value) => value.replace(/\s/g, '\\ '))
+    .join(' ');
+  const toolkitIsUnderHome = toolkitRoot === '/root'
+    || toolkitRoot.startsWith('/root/')
+    || toolkitRoot.startsWith('/home/')
+    || toolkitRoot.startsWith('/run/user/');
 
   return [
     '[Unit]',
@@ -56,13 +66,13 @@ function renderServiceUnit({
     `WorkingDirectory=${toolkitRoot}`,
     `EnvironmentFile=${path.join(toolkitRoot, '.env')}`,
     `Environment=NODE_ENV=${nodeEnv}`,
-    `Environment=SITE_ROOT=${siteRoot}`,
+    `Environment=${quoteUnitValue(`SITE_ROOT=${siteRoot}`)}`,
     `ExecStart=${execStart}`,
     'NoNewPrivileges=true',
     'PrivateTmp=true',
-    'ProtectSystem=full',
-    'ProtectHome=true',
-    `ReadWritePaths=${readWriteValue}`,
+    `ProtectSystem=${toolkitIsUnderHome ? 'false' : 'full'}`,
+    `ProtectHome=${toolkitIsUnderHome ? 'false' : 'true'}`,
+    toolkitIsUnderHome ? null : `ReadWritePaths=${readWriteValue}`,
     '',
     '[Install]',
     type === 'simple' ? 'WantedBy=multi-user.target' : 'WantedBy=multi-user.target',

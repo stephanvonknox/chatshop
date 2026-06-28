@@ -9,12 +9,11 @@ Group=root
 WorkingDirectory=/root/honey/SEO Toolkit
 EnvironmentFile=/root/honey/SEO Toolkit/.env
 Environment=NODE_ENV=production
-Environment=SITE_ROOT=/root/honey/SEO Toolkit/site-root
+Environment="SITE_ROOT=/root/honey/SEO Toolkit/site-root"
 ExecStart=/usr/bin/env node auto-publish-article-backlog.js
 NoNewPrivileges=true
 PrivateTmp=true
-ProtectSystem=full
-ProtectHome=true
-ReadWritePaths=/root/honey/SEO Toolkit /root/honey/SEO Toolkit/site-root
+ProtectSystem=false
+ProtectHome=false
 [Install]
 WantedBy=multi-user.target

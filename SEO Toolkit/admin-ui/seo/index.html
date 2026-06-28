@@ -2543,7 +2543,7 @@
             });
         }
 
-        function renderAttention(attentionItems) {
+        function renderAttention(attentionItems, awaitingItems) {
             if (!attentionItems.length) {
                 return `
                     <section class="panel">
@@ -2556,8 +2556,19 @@
                             </div>
                             <div class="empty-panel">
                                 <div class="empty-title">All checklist items are complete.</div>
-                                <p class="empty-copy">Keep refreshing this page to confirm the live SEO, AEO, and GEO signals continue to stay healthy.</p>
+                                <p class="empty-copy">No operational failures require attention.</p>
                             </div>
+                            ${awaitingItems.length ? `
+                                <div class="attention-list" style="margin-top:14px">
+                                    ${awaitingItems.map((item) => `
+                                        <article class="attention-item">
+                                            <div class="attention-section">Awaiting optional data · ${escapeHtml(item.sectionTitle)}</div>
+                                            <div class="attention-title">${escapeHtml(item.label)}</div>
+                                            <div class="attention-copy">${escapeHtml(item.detail)}</div>
+                                        </article>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
                         </div>
                     </section>
                 `;
@@ -2578,6 +2589,11 @@
                                     <div class="attention-section">${escapeHtml(item.sectionTitle)}</div>
                                     <div class="attention-title">${escapeHtml(item.label)}</div>
                                     <div class="attention-copy">${escapeHtml(item.detail)}</div>
+                                    ${item.ownerSubsystem ? `<div class="attention-copy"><strong>Owner:</strong> ${escapeHtml(item.ownerSubsystem)}</div>` : ''}
+                                    ${item.execution ? `<div class="attention-copy"><strong>Latest execution:</strong> ${escapeHtml(item.execution.status || 'unknown')}${item.execution.lastAttemptAt ? ` · ${escapeHtml(formatDateTime(item.execution.lastAttemptAt))}` : ''}</div>` : ''}
+                                    ${item.cause && item.cause !== item.detail ? `<div class="attention-copy"><strong>Cause:</strong> ${escapeHtml(item.cause)}</div>` : ''}
+                                    ${item.recommendedAction ? `<div class="attention-copy"><strong>Next action:</strong> ${escapeHtml(item.recommendedAction)}</div>` : ''}
+                                    ${item.nextRetryAt ? `<div class="attention-copy"><strong>Next retry:</strong> ${escapeHtml(formatDateTime(item.nextRetryAt))}</div>` : ''}
                                 </article>
                             `).join('')}
                         </div>
@@ -2775,7 +2791,7 @@
                     </div>
                     <aside class="side-stack">
                         ${renderSchedules(data.automationSchedules || [])}
-                        ${renderAttention(data.attentionItems || [])}
+                        ${renderAttention(data.attentionItems || [], data.awaitingItems || [])}
                         ${renderGeoScore(data)}
                         ${renderFacts(data)}
                     </aside>

@@ -120,7 +120,7 @@ test('buildSeoReportCard summarizes completed and pending SEO Toolkit checks', a
   assert.equal(report.summary.nextMaintenanceRunAt, '2026-03-16T02:35:00.000Z');
   assert.ok(report.heroRadar);
   assert.equal(report.heroRadar.title, 'SEO performance globe');
-  assert.equal(report.heroRadar.score, 98);
+  assert.equal(report.heroRadar.score, 99);
   assert.equal(report.heroRadar.timingButtons.length, 2);
   assert.equal(report.heroRadar.points.length, 7);
   assert.deepEqual(
@@ -129,7 +129,7 @@ test('buildSeoReportCard summarizes completed and pending SEO Toolkit checks', a
   );
   assert.deepEqual(
     report.heroRadar.points.map((point) => point.value),
-    [100, 100, 100, 100, 100, 100, 89]
+    [100, 100, 100, 100, 100, 100, 96]
   );
 
   const foundationSection = report.sections.find((section) => section.id === 'foundation');
@@ -162,6 +162,12 @@ test('buildSeoReportCard summarizes completed and pending SEO Toolkit checks', a
   assert.equal(geoAuditItem.checked, true);
   assert.equal(geoAuditItem.value, '10 / 10');
   assert.equal(report.attentionItems.length, 0);
+  assert.equal(report.failedCheckCount, 0);
+  assert.equal(report.unhealthyPillarCount, 0);
+  assert.equal(report.summary.failedCheckCount, 0);
+  assert.equal(report.visibility.dataAvailability, 'available');
+  assert.equal(report.telemetry.ingestionStatus, 'healthy');
+  assert.equal(report.telemetry.fieldDataStatus, 'available');
   assert.equal(report.automationSchedules.length, 4);
   assert.match(metricsItem.detail, new RegExp(`verified through ${TEST_PREFIX}-search-console-sync\\.timer`, 'i'));
   assert.equal(Array.isArray(metricsItem.timingButtons), true);
@@ -214,4 +220,7 @@ test('buildSeoReportCard reports validation failures instead of rejecting the AP
   assert.equal(report.ok, true);
   assert.equal(validationItem.checked, false);
   assert.match(validationItem.detail, /Privacy page: Meta description too short/);
+  assert.equal(report.attentionItems.length, report.failedCheckCount);
+  assert.ok(report.attentionItems.length > 5, 'all failed checks are returned without truncation');
+  assert.match(report.heroRadar.statusCopy, /check\(s\).*pillar\(s\)/i);
 });

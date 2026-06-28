@@ -233,6 +233,16 @@ async function runPerformanceAudits(options = {}) {
         }
       } catch (error) {
         hasRegression = true;
+        await recordPerformanceAudit(queryClient, {
+          auditedUrl: url,
+          strategy: 'unavailable',
+          performanceScore: 0,
+          accessibilityScore: 0,
+          bestPracticesScore: 0,
+          seoScore: 0,
+          payload: { auditSource: 'unavailable', error: error.message },
+        });
+        completedAudits += 1;
         await createSeoAlert(queryClient, {
           severity: 'critical',
           alertType: 'pagespeed_unavailable',

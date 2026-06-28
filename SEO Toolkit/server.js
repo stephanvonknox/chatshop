@@ -523,7 +523,10 @@ app.post('/api/seo/vitals', async (req, res) => {
       userAgent: req.get('user-agent') || '',
       metadata: req.body.metadata || {},
     });
-    return res.status(202).json({ ok: true });
+    return res.status(202).json({
+      ok: true,
+      synthetic: req.body.metadata?.synthetic === true,
+    });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to record vitals metric', error: error.message });
   }

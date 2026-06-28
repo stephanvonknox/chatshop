@@ -85,6 +85,7 @@ async function buildAutonomousObservabilityRows(queryClient, days = 7) {
                COUNT(*) FILTER (WHERE metric_rating = 'good')::int AS vitals_good_count
         FROM seo_vitals_measurements
         WHERE created_at >= NOW() - ($1::int * INTERVAL '1 day')
+          AND COALESCE(metadata->>'synthetic', 'false') <> 'true'
           AND canonical_path IN (SELECT canonical_path FROM relevant_paths)
         GROUP BY canonical_path, DATE(created_at AT TIME ZONE 'UTC')
      )
