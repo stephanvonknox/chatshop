@@ -58,6 +58,11 @@ instance/
 # Logs
 *.log
 logs/
+*.out
+*.bak
+*.bak-*
+*.backup-*
+backups/
 
 # Build outputs
 dist/

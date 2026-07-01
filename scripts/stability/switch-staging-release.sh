@@ -20,7 +20,7 @@ fi
 [[ "$TARGET" == "${ROOT}/releases/"* && -d "$TARGET" ]] ||
   { echo "Target is not an isolated staging release" >&2; exit 1; }
 
-bash "$TARGET/scripts/stability/verify-release.sh" "$TARGET"
+bash "$(dirname "$0")/verify-release.sh" "$TARGET"
 previous="$(readlink -f "$CURRENT" 2>/dev/null || true)"
 temporary="${ROOT}/.current.$RANDOM"
 ln -s "$TARGET" "$temporary"

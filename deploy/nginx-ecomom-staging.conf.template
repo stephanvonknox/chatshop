@@ -6,7 +6,7 @@ server {
     auth_basic "Ecomom staging";
     auth_basic_user_file /etc/nginx/ecomom-staging.htpasswd;
 
-    root /srv/ecomom-staging/current;
+    root /srv/ecomom-staging/current/web;
     index landingPage.html;
 
     location /api/ {
