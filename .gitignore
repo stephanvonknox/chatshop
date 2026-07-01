@@ -63,6 +63,9 @@ logs/
 *.bak-*
 *.backup-*
 backups/
+staging-evidence/
+playwright-report/
+test-results/
 
 # Build outputs
 dist/

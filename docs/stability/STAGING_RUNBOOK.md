@@ -33,6 +33,22 @@ must reconstruct dependencies from `package-lock.json` and record the resulting
 Preflight must reject production database paths, upload paths, SMTP, payment
 environment, origin, placeholders, and execution on the production host.
 
+After DNS and TLS are ready, install the restricted edge and loopback SMTP
+capture:
+
+```bash
+export STAGING_HOST=staging.ecomom.in
+export STAGING_CERTIFICATE=/absolute/path/to/staging/fullchain.pem
+export STAGING_CERTIFICATE_KEY=/absolute/path/to/staging/privkey.pem
+export STAGING_BASIC_USER=...
+export STAGING_BASIC_PASSWORD=...
+export CONFIRM_STAGING_SERVICE_INSTALL=INSTALL_ISOLATED_STAGING_SERVICES
+./scripts/stability/install-staging-services.sh
+```
+
+The installer starts only the SMTP capture. It deliberately leaves the backend
+stopped until immutable control and candidate releases are verified.
+
 ## Candidate checks
 
 ```bash

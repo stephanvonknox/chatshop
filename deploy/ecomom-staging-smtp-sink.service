@@ -1,0 +1,19 @@
+[Unit]
+Description=Ecomom Staging Loopback SMTP Capture
+After=network.target
+
+[Service]
+Type=simple
+User=ecomom-staging
+Group=ecomom-staging
+ExecStart=/usr/bin/python3.10 /srv/ecomom-operator/scripts/stability/smtp_sink.py --host 127.0.0.1 --port 1025 --output /srv/ecomom-staging/mail
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/ecomom-staging/mail
+
+[Install]
+WantedBy=multi-user.target
