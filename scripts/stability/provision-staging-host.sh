@@ -17,6 +17,8 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y \
 
 id ecomom-staging >/dev/null 2>&1 ||
   useradd --system --create-home --shell /usr/sbin/nologin ecomom-staging
+id ecomom-deploy >/dev/null 2>&1 ||
+  useradd --create-home --shell /bin/bash ecomom-deploy
 install -d -o ecomom-staging -g ecomom-staging -m 0750 \
   /srv/ecomom-staging/releases \
   /srv/ecomom-staging/data \
@@ -24,7 +26,14 @@ install -d -o ecomom-staging -g ecomom-staging -m 0750 \
   /srv/ecomom-staging/logs \
   /srv/ecomom-staging/mail \
   /srv/ecomom-staging/dependencies
+install -d -o root -g ecomom-deploy -m 0750 \
+  /srv/ecomom-staging/evidence \
+  /srv/ecomom-staging/approvals
 install -d -o root -g ecomom-staging -m 0750 /etc/ecomom
+install -o root -g root -m 0440 \
+  "$(git rev-parse --show-toplevel)/deploy/ecomom-staging-sudoers" \
+  /etc/sudoers.d/ecomom-staging-deploy
+visudo -cf /etc/sudoers.d/ecomom-staging-deploy
 
 python3.10 -m venv /srv/ecomom-staging/venv
 /srv/ecomom-staging/venv/bin/pip install --upgrade pip

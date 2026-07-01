@@ -5,16 +5,59 @@ to run its preflight on the current production host.
 
 ## External prerequisites
 
-1. Provision a separate Ubuntu VM and an `ecomom-staging` Unix user.
-2. Point a restricted staging hostname at that VM.
-3. Obtain PhonePe sandbox and Google staging OAuth credentials.
-4. Install a loopback-only Mailpit/MailHog SMTP sink.
-5. Create `/srv/ecomom-staging/{releases,data,uploads,logs}`.
-6. Store completed commerce and SEO environments at
+1. Provision a separate Ubuntu 22.04 VM and clone the repository at
+   `/srv/ecomom-operator` as a root-owned operational checkout.
+2. Run `provision-staging-host.sh` once. It creates the unprivileged runtime
+   and deploy identities and installs a four-command-only sudo policy.
+3. Point a restricted staging hostname at that VM.
+4. Obtain PhonePe sandbox and Google staging OAuth credentials.
+5. Install a loopback-only Mailpit/MailHog SMTP sink.
+6. Create `/srv/ecomom-staging/{releases,data,uploads,logs}`.
+7. Store completed commerce and SEO environments at
    `/etc/ecomom/staging.env` and `/etc/ecomom/seo-staging.env`, mode `0600`.
-7. Restrict ingress with IP allowlisting or Nginx basic authentication.
-8. Install customer frontend dependencies cleanly with `npm ci`; do not copy
+8. Restrict ingress with IP allowlisting or Nginx basic authentication.
+9. Install customer frontend dependencies cleanly with `npm ci`; do not copy
    `node_modules` from production.
+
+## GitHub environments
+
+Create two protected GitHub Environments:
+
+- `staging`, with at least one required reviewer, for deployment and five-cycle
+  validation;
+- `staging-approval`, with a required reviewer who is authorized to approve a
+  production canary.
+
+Configure these secrets in both environments:
+
+- `STAGING_HOST` (the dedicated VM only);
+- `STAGING_SSH_USER` (`ecomom-deploy`);
+- `STAGING_SSH_PRIVATE_KEY`;
+- `STAGING_SSH_KNOWN_HOSTS` (a pinned host key, never `StrictHostKeyChecking=no`);
+- `STAGING_BASIC_USER`; and
+- `STAGING_BASIC_PASSWORD`.
+
+The VM's deploy public key belongs only in
+`/home/ecomom-deploy/.ssh/authorized_keys`. Do not give this identity general
+sudo, production SSH keys, or write access outside `/tmp` and the staging
+approval outputs. The installed sudo policy permits only artifact receipt,
+validation acceptance, rollback drill, and protected sign-off.
+
+The permanent workflow is:
+
+```text
+CI → Build immutable release → Deploy protected staging
+   → real sandbox/OAuth/SMTP evidence → Validate protected staging
+   → Prove rollback and approve canary
+```
+
+The deploy workflow deliberately stops at `CANDIDATE_HEALTHY`. Before
+validation, an operator must exercise the configured PhonePe sandbox, Google
+staging OAuth callback, and loopback SMTP capture and place the resulting
+machine-readable files in
+`/srv/ecomom-staging/evidence/CANDIDATE_SHA/`. Required exact assertions are
+enforced by `advance-approval-state.sh`; empty files or a manual state edit do
+not satisfy the gate. Production credentials are forbidden by preflight.
 
 Never copy the production environment file. Prefer synthetic fixtures over
 customer data; a production snapshot requires a separate reviewed sanitizer.
@@ -24,6 +67,11 @@ acceptable staging artifact: its Playwright CLI contains corrupted template
 syntax and cannot start. The immutable release excludes `node_modules`; staging
 must reconstruct dependencies from `package-lock.json` and record the resulting
 `npm ci` output before browser approval.
+
+`customer-frontend` is used only as the Playwright test harness and its legacy
+Next.js application is excluded from every release artifact. Production
+dependency auditing therefore covers the Flask and SEO runtime locks; promoting
+the Next.js application would require a separate upgrade and security gate.
 
 ## Preflight
 
@@ -114,7 +162,12 @@ SMTP sink, and PhonePe sandbox are verified.
 11. record start/end timestamps and require total recovery under five minutes.
 
 No rollback drill passes if it requires database restoration; the candidate
-must remain schema-compatible.
+must remain schema-compatible. The automated drill hashes both staging SQLite
+and staging PostgreSQL data before and after switching back to control.
+
+The `staging-approval` workflow creates the operator sign-off from the GitHub
+actor who passed the protected Environment review. Approval means only
+“eligible for guarded production canary”; it never deploys to production.
 
 ## Approval artifacts
 

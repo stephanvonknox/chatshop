@@ -1,0 +1,8 @@
+# Install as /etc/sudoers.d/ecomom-staging-deploy, owner root, mode 0440.
+# The GitHub deploy identity can invoke only the four audited staging gates.
+Cmnd_Alias ECOMOM_STAGING_GATES = \
+  /srv/ecomom-operator/scripts/stability/receive-staging-artifacts.sh *, \
+  /srv/ecomom-operator/scripts/stability/accept-staging-validation.sh *, \
+  /srv/ecomom-operator/scripts/stability/run-staging-rollback-drill.sh *, \
+  /srv/ecomom-operator/scripts/stability/finalize-staging-approval.sh *
+ecomom-deploy ALL=(root) NOPASSWD:SETENV: ECOMOM_STAGING_GATES

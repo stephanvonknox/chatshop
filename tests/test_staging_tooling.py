@@ -48,7 +48,7 @@ def test_approval_bundle_requires_every_artifact(tmp_path):
     )
 
     assert result.returncode != 0
-    assert "missing approval artifact" in result.stderr
+    assert "approval state must be OPERATOR_SIGNED" in result.stderr
 
 
 @pytest.mark.unit
@@ -72,6 +72,7 @@ def test_approval_bundle_accepts_complete_five_cycle_evidence(tmp_path):
         cycle_dir = evidence / f"cycle-{cycle}"
         cycle_dir.mkdir()
         (cycle_dir / "result").write_text("PASS\n")
+    (evidence / "approval-state").write_text("OPERATOR_SIGNED\n")
 
     output = tmp_path / "approval.tar.gz"
     subprocess.run(
@@ -86,6 +87,103 @@ def test_approval_bundle_accepts_complete_five_cycle_evidence(tmp_path):
 
     assert output.is_file()
     assert Path(f"{output}.sha256").is_file()
+
+
+@pytest.mark.unit
+def test_approval_state_cannot_skip_gates(tmp_path):
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+
+    result = subprocess.run(
+        [
+            "bash",
+            str(ROOT / "scripts/stability/advance-approval-state.sh"),
+            str(evidence),
+            "CANDIDATE_HEALTHY",
+        ],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "expected BUILT" in result.stderr
+
+
+@pytest.mark.unit
+def test_approval_state_requires_state_specific_evidence(tmp_path):
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+
+    result = subprocess.run(
+        [
+            "bash",
+            str(ROOT / "scripts/stability/advance-approval-state.sh"),
+            str(evidence),
+            "BUILT",
+        ],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "release-candidate.sha256" in result.stderr
+
+
+@pytest.mark.unit
+def test_integration_gate_rejects_incomplete_manual_claims(tmp_path):
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    (evidence / "approval-state").write_text("CANDIDATE_HEALTHY\n")
+    (evidence / "phonepe-sandbox-reconciliation.txt").write_text(
+        "environment=sandbox\nsuccess=PASS\n"
+    )
+    (evidence / "google-oauth-staging.txt").write_text("result=PASS\n")
+    (evidence / "smtp-capture.txt").write_text("result=PASS\n")
+
+    result = subprocess.run(
+        [
+            "bash",
+            str(ROOT / "scripts/stability/advance-approval-state.sh"),
+            str(evidence),
+            "INTEGRATIONS_PASSED",
+        ],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "pending=PASS" in result.stderr
+
+
+@pytest.mark.unit
+def test_rollback_gate_rejects_more_than_five_minutes(tmp_path):
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    (evidence / "approval-state").write_text("FIVE_CYCLES_PASSED\n")
+    (evidence / "rollback-drill.log").write_text(
+        "result=PASS\n"
+        "duration_seconds=301\n"
+        "database_restore=false\n"
+        "state_loss=false\n"
+    )
+
+    result = subprocess.run(
+        [
+            "bash",
+            str(ROOT / "scripts/stability/advance-approval-state.sh"),
+            str(evidence),
+            "ROLLBACK_PROVEN",
+        ],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "exceeds 300 seconds" in result.stderr
 
 
 @pytest.mark.unit

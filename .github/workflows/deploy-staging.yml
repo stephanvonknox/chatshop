@@ -1,0 +1,91 @@
+name: Deploy protected staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful Build immutable release workflow run ID
+        required: true
+        type: string
+      candidate_sha:
+        description: Full candidate commit SHA
+        required: true
+        type: string
+      control_sha:
+        description: Full control commit SHA
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: ecomom-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-22.04
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.candidate_sha }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ecomom-release-${{ inputs.candidate_sha }}
+          path: ${{ runner.temp }}/package
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run_id }}
+
+      - name: Validate artifact and target
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$STAGING_HOST" ]]
+          [[ "$STAGING_HOST" != ecomom.in && "$STAGING_HOST" != www.ecomom.in ]]
+          grep -qx "candidate=${{ inputs.candidate_sha }}" \
+            "$RUNNER_TEMP/package/release-shas.txt"
+          grep -qx "control=${{ inputs.control_sha }}" \
+            "$RUNNER_TEMP/package/release-shas.txt"
+          (cd "$RUNNER_TEMP/package" && sha256sum --check candidate.tar.gz.sha256)
+          (cd "$RUNNER_TEMP/package" && sha256sum --check control.tar.gz.sha256)
+
+      - name: Configure restricted SSH
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -d -m 0700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" >"$HOME/.ssh/id_ed25519"
+          chmod 0600 "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" >"$HOME/.ssh/known_hosts"
+          chmod 0600 "$HOME/.ssh/known_hosts"
+
+      - name: Transfer and activate candidate
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_SSH_USER }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          remote="/tmp/ecomom-${{ inputs.candidate_sha }}"
+          ssh "$STAGING_USER@$STAGING_HOST" "install -d -m 0700 '$remote'"
+          scp "$RUNNER_TEMP/package/"{candidate.tar.gz,candidate.tar.gz.sha256,control.tar.gz,control.tar.gz.sha256} \
+            "$STAGING_USER@$STAGING_HOST:$remote/"
+          ssh "$STAGING_USER@$STAGING_HOST" \
+            "sudo CONFIRM_STAGING_RECEIVE=RECEIVE_VERIFIED_STAGING_ARTIFACTS \
+             /srv/ecomom-operator/scripts/stability/receive-staging-artifacts.sh \
+             '$remote' '${{ inputs.candidate_sha }}' '${{ inputs.control_sha }}'"
+
+      - name: Confirm production was not targeted
+        run: |
+          test "${{ secrets.STAGING_HOST }}" != "ecomom.in"
+          test "${{ secrets.STAGING_HOST }}" != "www.ecomom.in"

@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commerce:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: npm
+          cache-dependency-path: customer-frontend/package-lock.json
+      - run: python -m pip install -r backend/requirements.txt
+      - run: npm ci --prefix customer-frontend --ignore-scripts
+      - run: bash -n scripts/stability/*.sh
+      - run: python -m py_compile backend/app.py backend/runtime_safety.py backend/api_client.py backend/seed_staging.py scripts/stability/smtp_sink.py
+      - run: python -m pytest -q
+      - run: node --check static/js/ecomom-api.js
+      - run: node --check static/js/alpine-api.js
+      - run: node --test tests/test_ecomom_compatibility.js
+      - run: customer-frontend/node_modules/.bin/playwright test --list --config customer-frontend/playwright.config.ts
+      - run: scripts/stability/brand-audit.sh
+      - run: scripts/stability/secret-audit.sh
+      - run: git diff --check
+      - run: test -z "$(git status --porcelain)"
+
+  seo-runtime:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: npm
+          cache-dependency-path: SEO Toolkit/package-lock.json
+      - run: npm ci --prefix "SEO Toolkit"
+      - run: npm --prefix "SEO Toolkit" run test:staging
+      - run: test -z "$(git status --porcelain)"
+
+  dependency-audit:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+      - run: python -m pip install pip-audit
+      - run: pip-audit --requirement backend/requirements.txt
+      - run: npm audit --prefix "SEO Toolkit" --omit=dev --audit-level=high

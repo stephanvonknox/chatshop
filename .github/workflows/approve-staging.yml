@@ -1,0 +1,76 @@
+name: Prove rollback and approve canary
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Full validated candidate commit SHA
+        required: true
+        type: string
+      control_sha:
+        description: Full healthy control commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecomom-staging
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    runs-on: ubuntu-22.04
+    environment: staging-approval
+    steps:
+      - name: Configure restricted SSH
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 0700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" >"$HOME/.ssh/id_ed25519"
+          chmod 0600 "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" >"$HOME/.ssh/known_hosts"
+          chmod 0600 "$HOME/.ssh/known_hosts"
+
+      - name: Run rollback drill and sign protected approval
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_SSH_USER }}
+        run: |
+          set -euo pipefail
+          [[ "$STAGING_HOST" != ecomom.in && "$STAGING_HOST" != www.ecomom.in ]]
+          evidence="/srv/ecomom-staging/evidence/${{ inputs.candidate_sha }}"
+          ssh "$STAGING_USER@$STAGING_HOST" \
+            "sudo CONFIRM_STAGING_ROLLBACK=DRILL_ISOLATED_STAGING_ROLLBACK \
+             /srv/ecomom-operator/scripts/stability/run-staging-rollback-drill.sh \
+             '${{ inputs.candidate_sha }}' '${{ inputs.control_sha }}' '$evidence'"
+          ssh "$STAGING_USER@$STAGING_HOST" \
+            "sudo CONFIRM_STAGING_APPROVAL=SIGN_CANARY_APPROVAL_FROM_PROTECTED_ENVIRONMENT \
+             /srv/ecomom-operator/scripts/stability/finalize-staging-approval.sh \
+             '${{ inputs.candidate_sha }}' '${{ inputs.control_sha }}' \
+             '${{ github.actor }}' '/srv/ecomom-staging/approvals'"
+
+      - name: Fetch signed approval package
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_SSH_USER }}
+        run: |
+          set -euo pipefail
+          base="/srv/ecomom-staging/approvals/ecomom-final-approval.${{ inputs.candidate_sha }}.tar.gz"
+          scp "$STAGING_USER@$STAGING_HOST:$base" "$RUNNER_TEMP/"
+          scp "$STAGING_USER@$STAGING_HOST:$base.sha256" "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          sha256sum --check "ecomom-final-approval.${{ inputs.candidate_sha }}.tar.gz.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: canary-approval-${{ inputs.candidate_sha }}
+          path: |
+            ${{ runner.temp }}/ecomom-final-approval.${{ inputs.candidate_sha }}.tar.gz
+            ${{ runner.temp }}/ecomom-final-approval.${{ inputs.candidate_sha }}.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 90

@@ -8,6 +8,8 @@ fi
 readonly EVIDENCE="$(readlink -f "$1")"
 readonly OUTPUT="$2"
 [[ "$OUTPUT" = /* ]] || { echo "Output must be absolute" >&2; exit 1; }
+[[ "$(cat "$EVIDENCE/approval-state" 2>/dev/null)" == OPERATOR_SIGNED ]] ||
+  { echo "REFUSED: approval state must be OPERATOR_SIGNED" >&2; exit 1; }
 
 required=(
   summary.txt
@@ -30,5 +32,8 @@ for cycle in 1 2 3 4 5; do
 done
 
 tar -C "$(dirname "$EVIDENCE")" -czf "$OUTPUT" "$(basename "$EVIDENCE")"
-sha256sum "$OUTPUT" >"${OUTPUT}.sha256"
+(
+  cd "$(dirname "$OUTPUT")"
+  sha256sum "$(basename "$OUTPUT")" >"$(basename "$OUTPUT").sha256"
+)
 echo "PASS: final-approval evidence bundle created: $OUTPUT"

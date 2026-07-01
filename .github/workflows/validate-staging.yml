@@ -1,0 +1,85 @@
+name: Validate protected staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Full deployed candidate commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecomom-staging
+  cancel-in-progress: false
+
+jobs:
+  five-cycles:
+    runs-on: ubuntu-22.04
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: npm
+          cache-dependency-path: |
+            customer-frontend/package-lock.json
+            SEO Toolkit/package-lock.json
+      - run: python -m pip install -r backend/requirements.txt
+      - run: npm ci --prefix customer-frontend
+      - run: npm ci --prefix "SEO Toolkit"
+      - run: customer-frontend/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Configure restricted SSH
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 0700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" >"$HOME/.ssh/id_ed25519"
+          chmod 0600 "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" >"$HOME/.ssh/known_hosts"
+          chmod 0600 "$HOME/.ssh/known_hosts"
+
+      - name: Run five clean cycles
+        env:
+          STAGING_BASE_URL: https://staging.ecomom.in
+          STAGING_BASIC_USER: ${{ secrets.STAGING_BASIC_USER }}
+          STAGING_BASIC_PASSWORD: ${{ secrets.STAGING_BASIC_PASSWORD }}
+          STAGING_EVIDENCE_DIR: ${{ runner.temp }}/validation
+        run: scripts/stability/run-staging-validation.sh
+
+      - name: Transfer and accept evidence
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_SSH_USER }}
+        run: |
+          set -euo pipefail
+          [[ "$STAGING_HOST" != ecomom.in && "$STAGING_HOST" != www.ecomom.in ]]
+          remote="/tmp/ecomom-validation-${{ inputs.candidate_sha }}"
+          ssh "$STAGING_USER@$STAGING_HOST" "rm -rf '$remote'; install -d -m 0700 '$remote'"
+          scp -r "$RUNNER_TEMP/validation/." "$STAGING_USER@$STAGING_HOST:$remote/"
+          ssh "$STAGING_USER@$STAGING_HOST" \
+            "sudo CONFIRM_STAGING_VALIDATION=ACCEPT_VERIFIED_STAGING_VALIDATION \
+             /srv/ecomom-operator/scripts/stability/accept-staging-validation.sh \
+             '$remote' '${{ inputs.candidate_sha }}' \
+             '/srv/ecomom-staging/evidence/${{ inputs.candidate_sha }}'"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-five-cycles-${{ inputs.candidate_sha }}
+          path: ${{ runner.temp }}/validation
+          if-no-files-found: error
+          retention-days: 30
