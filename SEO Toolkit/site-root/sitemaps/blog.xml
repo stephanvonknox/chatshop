@@ -3,23 +3,71 @@
 
   <url>
     <loc>https://ecomom.in/blog</loc>
-    <lastmod>2026-03-23</lastmod>
+    <lastmod>2026-06-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
 
   <url>
     <loc>https://ecomom.in/blog/page/2</loc>
-    <lastmod>2026-03-23</lastmod>
+    <lastmod>2026-06-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
 
   <url>
     <loc>https://ecomom.in/blog/page/3</loc>
-    <lastmod>2026-03-23</lastmod>
+    <lastmod>2026-06-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://ecomom.in/blog/honey-wellness-guide-what-wellness-seekers-should-know</loc>
+    <lastmod>2026-06-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://ecomom.in/assets/blog/honey-wellness-guide-what-wellness-seekers-should-know-social.jpg</image:loc>
+      <image:title>Accounting Finance</image:title>
+      <image:caption>Accounting Finance. Wilfred Iven via stocksnap.</image:caption>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ecomom.in/blog/ghee-buying-guide-what-health-focused-families-should-know</loc>
+    <lastmod>2026-06-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://ecomom.in/assets/blog/ghee-buying-guide-what-health-focused-families-should-know-social.jpg</image:loc>
+      <image:title>Filefolders Business</image:title>
+      <image:caption>Filefolders Business. Michal Kulesza via stocksnap.</image:caption>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ecomom.in/blog/flavored-honey-selection-guide-what-food-enthusiasts-and-gift-buyers-should-know</loc>
+    <lastmod>2026-06-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://ecomom.in/assets/blog/flavored-honey-selection-guide-what-food-enthusiasts-and-gift-buyers-should-know-social.jpg</image:loc>
+      <image:title>Paperwork Desk</image:title>
+      <image:caption>Paperwork Desk. Matt Moloney via stocksnap.</image:caption>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://ecomom.in/blog/raw-honey-buying-guide-what-health-conscious-buyers-should-know</loc>
+    <lastmod>2026-06-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://ecomom.in/assets/blog/raw-honey-buying-guide-what-health-conscious-buyers-should-know-social.jpg</image:loc>
+      <image:title>Man Smiling</image:title>
+      <image:caption>Man Smiling. Bruce Mars via stocksnap.</image:caption>
+    </image:image>
   </url>
 
   <url>
@@ -264,7 +312,7 @@
 
   <url>
     <loc>https://ecomom.in/blog/healthy-nuts-seeds-honey-smoothie-protein-fibre-immunity-boosting-drink</loc>
-    <lastmod>2026-06-28</lastmod>
+    <lastmod>2026-07-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <image:image>
