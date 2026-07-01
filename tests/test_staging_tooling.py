@@ -1,10 +1,37 @@
 import subprocess
+import sqlite3
+import tarfile
 from pathlib import Path
 
 import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def make_backup_fixture(path: Path) -> None:
+    path.mkdir()
+    database = path / "database.sqlite"
+    connection = sqlite3.connect(database)
+    connection.execute("CREATE TABLE proof (id INTEGER PRIMARY KEY)")
+    connection.commit()
+    connection.close()
+    for directory in ("uploads", "ecomom.in"):
+        source = path.parent / directory
+        source.mkdir()
+        (source / "proof.txt").write_text("synthetic restore proof\n")
+        with tarfile.open(path / f"{directory}.tar.gz", "w:gz") as archive:
+            archive.add(source, arcname=directory)
+    subprocess.run(
+        [
+            "bash",
+            "-c",
+            "sha256sum database.sqlite uploads.tar.gz ecomom.in.tar.gz "
+            "> manifest.sha256",
+        ],
+        cwd=path,
+        check=True,
+    )
 
 
 def make_release(path: Path, prohibited: bool = False) -> None:
@@ -184,6 +211,58 @@ def test_rollback_gate_rejects_more_than_five_minutes(tmp_path):
 
     assert result.returncode != 0
     assert "exceeds 300 seconds" in result.stderr
+
+
+@pytest.mark.unit
+def test_backup_verifier_restores_checksum_valid_fixture(tmp_path):
+    backup = tmp_path / "backup"
+    make_backup_fixture(backup)
+    (backup / "ecomom.in.tar.gz").rename(backup / "storefront.tar.gz")
+    manifest = (backup / "manifest.sha256").read_text().replace(
+        "ecomom.in.tar.gz", "storefront.tar.gz"
+    )
+    (backup / "manifest.sha256").write_text(manifest)
+
+    result = subprocess.run(
+        [
+            "bash",
+            str(ROOT / "scripts/stability/verify-production-backup.sh"),
+            str(backup),
+        ],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "isolated restore verified" in result.stdout
+
+
+@pytest.mark.unit
+def test_backup_verifier_rejects_tampered_database(tmp_path):
+    backup = tmp_path / "backup"
+    make_backup_fixture(backup)
+    (backup / "ecomom.in.tar.gz").rename(backup / "storefront.tar.gz")
+    manifest = (backup / "manifest.sha256").read_text().replace(
+        "ecomom.in.tar.gz", "storefront.tar.gz"
+    )
+    (backup / "manifest.sha256").write_text(manifest)
+    with (backup / "database.sqlite").open("ab") as stream:
+        stream.write(b"tampered")
+
+    result = subprocess.run(
+        [
+            "bash",
+            str(ROOT / "scripts/stability/verify-production-backup.sh"),
+            str(backup),
+        ],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "FAILED" in result.stdout or "FAILED" in result.stderr
 
 
 @pytest.mark.unit
