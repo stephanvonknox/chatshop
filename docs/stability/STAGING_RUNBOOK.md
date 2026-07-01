@@ -32,6 +32,8 @@ must reconstruct dependencies from `package-lock.json` and record the resulting
 
 Preflight must reject production database paths, upload paths, SMTP, payment
 environment, origin, placeholders, and execution on the production host.
+The staging host must provide Python 3.10 and Node 18; mismatched runtime
+versions block browser and backend approval.
 
 After DNS and TLS are ready, install the restricted edge and loopback SMTP
 capture:

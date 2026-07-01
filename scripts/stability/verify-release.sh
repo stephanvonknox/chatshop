@@ -14,6 +14,34 @@ readonly RELEASE_DIR="$1"
 [[ -r "$RELEASE_DIR/release-metadata.json" ]] ||
   { echo "Release metadata is missing" >&2; exit 1; }
 
+unexpected_top_level="$(
+  find "$RELEASE_DIR" -mindepth 1 -maxdepth 1 \
+    ! -name web \
+    ! -name backend \
+    ! -name release-manifest.sha256 \
+    ! -name release-metadata.json \
+    -printf '%f\n'
+)"
+[[ -z "$unexpected_top_level" ]] || {
+  echo "Unexpected top-level release content:" >&2
+  echo "$unexpected_top_level" >&2
+  exit 1
+}
+
+prohibited="$(
+  find "$RELEASE_DIR" -type f \
+    \( -name '.env*' -o -name '*.bak*' -o -name '*.backup*' \
+       -o -name '*.sql' -o -name '*.db' -o -name '*.sqlite*' \
+       -o -name '*.log' -o -name '*.out' -o -name 'test_*' \
+       -o -name 'test-*' \) \
+    -print
+)"
+[[ -z "$prohibited" ]] || {
+  echo "Prohibited release files:" >&2
+  echo "$prohibited" >&2
+  exit 1
+}
+
 (
   cd "$RELEASE_DIR"
   sha256sum --check --strict release-manifest.sha256

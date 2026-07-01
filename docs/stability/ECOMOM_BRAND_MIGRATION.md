@@ -87,7 +87,7 @@ damage rule.
 - Added canonical Ecomom browser-storage keys with legacy migration,
   canonical-first reads, temporary dual writes, and dual-generation cleanup.
 - Added canonical JavaScript and Python API names with temporary legacy aliases.
-- Verified 93 hermetic Python tests, 8 runtime-safety tests, 6 JavaScript
+- Verified 97 hermetic Python tests, 8 runtime-safety tests, 6 JavaScript
   compatibility tests, five consecutive compatibility runs, syntax checks,
   whitespace checks, and the brand audit.
 
