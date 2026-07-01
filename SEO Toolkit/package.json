@@ -31,6 +31,7 @@
     "sync:host-blog": "node sync-host-blog.js",
     "verify:portable": "node verify-portability.js",
     "test": "SEO_TOOLKIT_DISABLE_GROWTH_OVERRIDES=1 node --test --test-concurrency=1 tests/*.test.js",
+    "test:staging": "SEO_TOOLKIT_PROFILE=ecomom SITE_ORIGIN=https://staging.ecomom.in SEARCH_CONSOLE_SITE_URL=https://staging.ecomom.in/ SEO_TOOLKIT_DISABLE_GROWTH_OVERRIDES=1 node --test --test-concurrency=1 tests/aeo-audit.test.js tests/article-backlog-autopublish.test.js tests/article-backlog-rollout.test.js tests/article-image-governance.test.js tests/audit-pagespeed.test.js tests/geo-audit.test.js tests/security.test.js tests/seo-growth-loop.test.js tests/seo-maintenance.test.js tests/seo-report-card.test.js tests/sync-search-console.test.js tests/systemd-schedule.test.js tests/toolkit-portability.test.js",
     "start": "node server.js",
     "dev": "node server.js"
   },

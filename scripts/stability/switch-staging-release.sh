@@ -26,12 +26,16 @@ temporary="${ROOT}/.current.$RANDOM"
 ln -s "$TARGET" "$temporary"
 mv -Tf "$temporary" "$CURRENT"
 
-if ! nginx -t || ! systemctl restart ecomom-staging.service ||
-   ! curl --fail --silent --max-time 15 http://127.0.0.1:5100/api/health >/dev/null; then
+if ! nginx -t ||
+   ! systemctl restart ecomom-staging.service ||
+   ! systemctl restart ecomom-staging-seo.service ||
+   ! curl --fail --silent --max-time 15 http://127.0.0.1:5100/api/health >/dev/null ||
+   ! curl --fail --silent --max-time 15 http://127.0.0.1:4101/health/seo >/dev/null; then
   if [[ -n "$previous" && -d "$previous" ]]; then
     ln -s "$previous" "$temporary"
     mv -Tf "$temporary" "$CURRENT"
     systemctl restart ecomom-staging.service || true
+    systemctl restart ecomom-staging-seo.service || true
   fi
   echo "FAILED: candidate unhealthy; previous release restored" >&2
   exit 1

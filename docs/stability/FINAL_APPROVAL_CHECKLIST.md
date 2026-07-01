@@ -30,6 +30,8 @@ the separate staging VM.
 ## Validation
 
 - [ ] Five Python/Node/brand-audit cycles pass.
+- [ ] Five SEO staging-runtime cycles pass; quarantined content-generation
+      modules are unchanged and disclosed.
 - [ ] Five desktop/mobile Playwright cycles pass.
 - [ ] No unexpected console errors or 5xx responses occur.
 - [ ] No order, payment, session, or cart mismatch occurs.

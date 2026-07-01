@@ -10,7 +10,8 @@ to run its preflight on the current production host.
 3. Obtain PhonePe sandbox and Google staging OAuth credentials.
 4. Install a loopback-only Mailpit/MailHog SMTP sink.
 5. Create `/srv/ecomom-staging/{releases,data,uploads,logs}`.
-6. Store the completed environment at `/etc/ecomom/staging.env`, mode `0600`.
+6. Store completed commerce and SEO environments at
+   `/etc/ecomom/staging.env` and `/etc/ecomom/seo-staging.env`, mode `0600`.
 7. Restrict ingress with IP allowlisting or Nginx basic authentication.
 8. Install customer frontend dependencies cleanly with `npm ci`; do not copy
    `node_modules` from production.
@@ -27,13 +28,23 @@ must reconstruct dependencies from `package-lock.json` and record the resulting
 ## Preflight
 
 ```bash
-./scripts/stability/staging-preflight.sh /etc/ecomom/staging.env
+./scripts/stability/staging-preflight.sh \
+  /etc/ecomom/staging.env \
+  /etc/ecomom/seo-staging.env
 ```
 
 Preflight must reject production database paths, upload paths, SMTP, payment
 environment, origin, placeholders, and execution on the production host.
 The staging host must provide Python 3.10 and Node 18; mismatched runtime
 versions block browser and backend approval.
+
+Create the isolated local PostgreSQL database used only by the SEO API:
+
+```bash
+export SEO_DATABASE_PASSWORD=...
+export CONFIRM_STAGING_POSTGRES=CREATE_ISOLATED_STAGING_DATABASE
+./scripts/stability/setup-staging-postgres.sh
+```
 
 After DNS and TLS are ready, install the restricted edge and loopback SMTP
 capture:
@@ -66,6 +77,14 @@ Build both releases only from a clean committed tree:
   /srv/ecomom-staging/releases CANDIDATE_SHA CONTROL_SHA
 ./scripts/stability/build-release.sh \
   /srv/ecomom-staging/releases CONTROL_SHA CONTROL_SHA
+```
+
+Install dependencies from committed lockfiles after verifying the candidate:
+
+```bash
+export CONFIRM_STAGING_DEPENDENCIES=INSTALL_LOCKED_STAGING_DEPENDENCIES
+./scripts/stability/prepare-staging-dependencies.sh \
+  /srv/ecomom-staging/releases/CANDIDATE_SHA
 ```
 
 Run browser checks from `customer-frontend`:

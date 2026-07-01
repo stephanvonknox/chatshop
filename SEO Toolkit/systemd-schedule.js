@@ -79,7 +79,6 @@ function normalizeSystemdTimestamp(value) {
   const timestamp = new Date(
     normalized
       .replace(/^[A-Za-z]{3}\s+/, '')
-      .replace(/\s+([A-Z]{2,5})$/, '')
   );
   return Number.isNaN(timestamp.getTime()) ? null : timestamp.toISOString();
 }

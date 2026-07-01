@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 1 ]]; then
-  echo "Usage: $0 /absolute/path/to/staging.env" >&2
+if [[ $# -ne 2 ]]; then
+  echo "Usage: $0 /absolute/path/to/staging.env /absolute/path/to/seo-staging.env" >&2
   exit 2
 fi
 
 readonly ENV_FILE="$1"
+readonly SEO_ENV_FILE="$2"
 [[ "$ENV_FILE" = /* ]] || { echo "Environment path must be absolute" >&2; exit 1; }
 [[ -r "$ENV_FILE" ]] || { echo "Environment file is not readable" >&2; exit 1; }
+[[ "$SEO_ENV_FILE" = /* ]] ||
+  { echo "SEO environment path must be absolute" >&2; exit 1; }
+[[ -r "$SEO_ENV_FILE" ]] ||
+  { echo "SEO environment file is not readable" >&2; exit 1; }
 
 # Refuse to prepare staging on the current production host.
 if systemctl is-active --quiet alpine-honey-backend.service 2>/dev/null &&
@@ -46,5 +51,22 @@ node_major="$(node -p 'process.versions.node.split(\".\")[0]' 2>/dev/null || tru
 
 python3.10 -c \
   'from backend.runtime_safety import assert_safe_nonproduction; assert_safe_nonproduction("staging")'
+
+(
+  unset DATABASE_URL PORT SITE_ORIGIN SEARCH_CONSOLE_SITE_URL
+  set -a
+  # shellcheck disable=SC1090
+  source "$SEO_ENV_FILE"
+  set +a
+  [[ "${PORT:-}" == 4101 ]] || { echo "SEO PORT must be 4101" >&2; exit 1; }
+  [[ "${DATABASE_URL:-}" == postgresql://ecomom_staging:*@127.0.0.1:5432/ecomom_staging ]] ||
+    { echo "SEO database must be the isolated local staging database" >&2; exit 1; }
+  [[ "${SITE_ORIGIN:-}" == https://staging.* ]] ||
+    { echo "SEO SITE_ORIGIN must be an HTTPS staging hostname" >&2; exit 1; }
+  [[ "$SITE_ORIGIN" != "https://staging.ecomom.in" || "$CORS_ORIGINS" == *"https://staging.ecomom.in"* ]] ||
+    { echo "SEO and commerce staging origins do not agree" >&2; exit 1; }
+  [[ -z "${GSC_CLIENT_EMAIL:-}" && -z "${GSC_PRIVATE_KEY:-}" ]] ||
+    { echo "Search Console credentials are forbidden in staging" >&2; exit 1; }
+)
 
 echo "PASS: staging configuration is isolated from known production resources"

@@ -48,6 +48,26 @@ if git cat-file -e "${COMMIT}:SEO Toolkit/site-root" 2>/dev/null; then
   cp -a "$WORK_DIR/seo/SEO Toolkit/site-root/." "$RELEASE_DIR/web/"
 fi
 
+# SEO API payload: explicit tracked source selection, excluding environments,
+# backups, tests, generated service units, and already-published site output.
+mapfile -t seo_runtime_files < <(
+  git ls-tree -r --name-only "$COMMIT" "SEO Toolkit" |
+    awk '
+      $0 !~ /^SEO Toolkit\/site-root\// &&
+      $0 !~ /^SEO Toolkit\/tests\// &&
+      $0 !~ /^SEO Toolkit\/generated-systemd\// &&
+      $0 !~ /\/\.env/ &&
+      $0 !~ /\.bak/ &&
+      $0 ~ /\.(js|json|sql|sh|html|png|jpe?g|svg|webp)$/
+    '
+)
+if ((${#seo_runtime_files[@]})); then
+  mkdir -p "$WORK_DIR/seo-runtime"
+  git archive "$COMMIT" -- "${seo_runtime_files[@]}" |
+    tar -x -C "$WORK_DIR/seo-runtime"
+  mv "$WORK_DIR/seo-runtime/SEO Toolkit" "$RELEASE_DIR/seo-toolkit"
+fi
+
 # Backend payload is an explicit allowlist.
 backend_paths=(backend/app.py backend/config.py backend/requirements.txt)
 for optional in \

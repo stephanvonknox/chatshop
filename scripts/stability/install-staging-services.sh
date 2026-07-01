@@ -28,6 +28,8 @@ readonly SMTP_UNIT="/etc/systemd/system/ecomom-staging-smtp-sink.service"
 
 install -m 0644 "$ROOT/deploy/ecomom-staging.service" \
   /etc/systemd/system/ecomom-staging.service
+install -m 0644 "$ROOT/deploy/ecomom-staging-seo.service" \
+  /etc/systemd/system/ecomom-staging-seo.service
 sed "s|/srv/ecomom-operator|$ROOT|g" \
   "$ROOT/deploy/ecomom-staging-smtp-sink.service" >"$SMTP_UNIT"
 chmod 0644 "$SMTP_UNIT"

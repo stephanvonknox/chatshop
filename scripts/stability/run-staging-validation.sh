@@ -21,6 +21,7 @@ for cycle in 1 2 3 4 5; do
     python3 -m pytest -q | tee "$cycle_dir/pytest.log"
     node --test tests/test_ecomom_compatibility.js | tee "$cycle_dir/node.log"
     bash scripts/stability/brand-audit.sh | tee "$cycle_dir/brand-audit.log"
+    npm --prefix "SEO Toolkit" run test:staging | tee "$cycle_dir/seo-runtime.log"
   )
   (
     cd "$ROOT/customer-frontend"

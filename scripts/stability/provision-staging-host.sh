@@ -13,7 +13,7 @@ fi
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
   nginx apache2-utils gettext-base \
-  python3.10 python3.10-venv python3-pip nodejs npm sqlite3
+  python3.10 python3.10-venv python3-pip nodejs npm sqlite3 postgresql
 
 id ecomom-staging >/dev/null 2>&1 ||
   useradd --system --create-home --shell /usr/sbin/nologin ecomom-staging
@@ -22,7 +22,8 @@ install -d -o ecomom-staging -g ecomom-staging -m 0750 \
   /srv/ecomom-staging/data \
   /srv/ecomom-staging/uploads \
   /srv/ecomom-staging/logs \
-  /srv/ecomom-staging/mail
+  /srv/ecomom-staging/mail \
+  /srv/ecomom-staging/dependencies
 install -d -o root -g ecomom-staging -m 0750 /etc/ecomom
 
 python3.10 -m venv /srv/ecomom-staging/venv

@@ -18,6 +18,7 @@ unexpected_top_level="$(
   find "$RELEASE_DIR" -mindepth 1 -maxdepth 1 \
     ! -name web \
     ! -name backend \
+    ! -name seo-toolkit \
     ! -name release-manifest.sha256 \
     ! -name release-metadata.json \
     -printf '%f\n'
@@ -31,7 +32,7 @@ unexpected_top_level="$(
 prohibited="$(
   find "$RELEASE_DIR" -type f \
     \( -name '.env*' -o -name '*.bak*' -o -name '*.backup*' \
-       -o -name '*.sql' -o -name '*.db' -o -name '*.sqlite*' \
+       -o -name '*.db' -o -name '*.sqlite*' \
        -o -name '*.log' -o -name '*.out' -o -name 'test_*' \
        -o -name 'test-*' \) \
     -print
@@ -39,6 +40,18 @@ prohibited="$(
 [[ -z "$prohibited" ]] || {
   echo "Prohibited release files:" >&2
   echo "$prohibited" >&2
+  exit 1
+}
+
+unexpected_sql="$(
+  find "$RELEASE_DIR" -type f -name '*.sql' \
+    ! -path "$RELEASE_DIR/seo-toolkit/schema.sql" \
+    ! -path "$RELEASE_DIR/seo-toolkit/migrations/*" \
+    -print
+)"
+[[ -z "$unexpected_sql" ]] || {
+  echo "Unexpected SQL payload:" >&2
+  echo "$unexpected_sql" >&2
   exit 1
 }
 
