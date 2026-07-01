@@ -1,0 +1,11 @@
+# Temporary runtime compatibility identifiers.
+# Format: path|extended regular expression
+# Every entry must be removed by the milestone named in the trailing comment.
+backend/api_client.py|AlpineGoldAPIClient|Remove after Milestone 8 client-alias telemetry gate.
+frontend-integration.js|AlpineGoldAPI|Remove after Milestone 8 integration-alias telemetry gate.
+scripts/stability/brand-audit.sh|alpine.*gold|Scanner fixture required to detect forbidden branding.
+tests/test_runtime_safety.py|alpine_gold\.db|Production-path rejection fixture; never opened.
+
+# Legitimate geographic/product language; these are not legacy brand references.
+backend/app.py|alpine-squeeze-12oz|Product SKU/slug: retain unless separately renamed with redirects.
+backend/app.py|art-of-beekeeping-alpine-meadows|Published content slug: retain for URL stability.

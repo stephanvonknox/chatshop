@@ -12,7 +12,7 @@ import json
 from typing import Dict, List, Optional, Any
 from urllib.parse import urljoin
 
-class AlpineGoldAPIClient:
+class EcomomAPIClient:
     """Client for Ecomom Honey API"""
     
     def __init__(self, base_url: str = "http://localhost:5000", api_key: Optional[str] = None):
@@ -150,7 +150,7 @@ class APIError(Exception):
 # Example usage and testing functions
 def run_examples():
     """Run example API calls"""
-    client = AlpineGoldAPIClient()
+    client = EcomomAPIClient()
     
     print("Ecomom Honey API Client Examples")
     print("=" * 40)
@@ -187,3 +187,8 @@ def run_examples():
 
 if __name__ == '__main__':
     run_examples()
+
+
+# Temporary import compatibility for external clients. Remove only after the
+# documented observation window confirms there are no remaining consumers.
+AlpineGoldAPIClient = EcomomAPIClient

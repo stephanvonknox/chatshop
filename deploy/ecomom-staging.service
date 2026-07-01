@@ -1,0 +1,23 @@
+[Unit]
+Description=Ecomom Staging Backend
+After=network.target
+
+[Service]
+Type=simple
+User=ecomom-staging
+Group=ecomom-staging
+WorkingDirectory=/srv/ecomom-staging/current/backend
+EnvironmentFile=/etc/ecomom/staging.env
+ExecStart=/srv/ecomom-staging/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:5100 app:app
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/ecomom-staging/data /srv/ecomom-staging/uploads /srv/ecomom-staging/logs
+
+[Install]
+WantedBy=multi-user.target

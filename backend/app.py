@@ -32,8 +32,14 @@ import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
+try:
+    from .runtime_safety import assert_safe_nonproduction
+except ImportError:
+    from runtime_safety import assert_safe_nonproduction
+
 # Load environment variables from .env file
 load_dotenv()
+assert_safe_nonproduction()
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -44,8 +50,12 @@ app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'ecomom-honey-secret-key-2024')
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///ecomom_honey.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-# Use absolute path to web-accessible uploads folder
-app.config['UPLOAD_FOLDER'] = os.path.join('/var/www/html', 'uploads')
+# Production keeps its current default; staging/testing must provide an
+# isolated path explicitly through the environment.
+app.config['UPLOAD_FOLDER'] = os.environ.get(
+    'UPLOAD_FOLDER',
+    os.path.join('/var/www/html', 'uploads')
+)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
 
 # Initialize extensions
@@ -2262,7 +2272,7 @@ def contact_us():
                             <div class="social-grid">
                                 <div class="social-item">
                                     <span class="social-icon">📘</span>
-                                    <span>@AlpineGoldHoney</span>
+                                    <span>@EcomomHoney</span>
                                 </div>
                                 <div class="social-item">
                                     <span class="social-icon">📸</span>
