@@ -31,7 +31,11 @@ mkdir -p "$RELEASE_DIR/web" "$WORK_DIR/seo"
 # beneath the Nginx document root.
 mapfile -t root_web_files < <(
   git ls-tree -r --name-only "$COMMIT" |
-    awk 'index($0, "/") == 0 && $0 ~ /\.(html|css|js|json|xml|txt|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|eot|gz)$/'
+    awk '
+      index($0, "/") == 0 &&
+      $0 !~ /(^test[_-]|[_-]test\.|debug)/ &&
+      $0 ~ /\.(html|css|js|json|xml|txt|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|eot|gz)$/
+    '
 )
 web_paths=("${root_web_files[@]}")
 git cat-file -e "${COMMIT}:static" 2>/dev/null && web_paths+=("static")
