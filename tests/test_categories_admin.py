@@ -44,6 +44,10 @@ class TestAdminCategoriesList:
         names = {c['name'] for c in data['categories']}
         assert names == {'Active Cat', 'Inactive Cat'}
 
+        by_name = {c['name']: c['is_active'] for c in data['categories']}
+        assert by_name['Active Cat'] is True
+        assert by_name['Inactive Cat'] is False
+
     def test_public_categories_excludes_inactive(self, client):
         with app.app_context():
             db.session.add(Category(name='Active Cat', slug='active-cat', is_active=True))
@@ -56,6 +60,7 @@ class TestAdminCategoriesList:
         data = json.loads(response.data)
         names = {c['name'] for c in data['categories']}
         assert names == {'Active Cat'}
+        assert data['categories'][0]['is_active'] is True
 
 
 class TestAdminCategoryCrudNoAuth:

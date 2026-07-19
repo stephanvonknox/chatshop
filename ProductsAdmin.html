@@ -2165,7 +2165,7 @@
 
     function populateCategorySelects() {
       const options = '<option value="">No Category</option>' +
-        allCategories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        allCategories.filter(c => c.is_active).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
       const productSelect = document.getElementById('productCategory');
       const detailedSelect = document.getElementById('detailedCategory');
       if (productSelect) {
