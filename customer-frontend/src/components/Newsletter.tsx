@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Mail, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { subscribeNewsletter } from '@/lib/api';
 
 export default function Newsletter() {
   const [email, setEmail] = useState('');
@@ -23,13 +24,12 @@ export default function Newsletter() {
     setIsLoading(true);
 
     try {
-      // In a real app, this would make an API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const result = await subscribeNewsletter(email);
       setIsSubscribed(true);
-      toast.success('Successfully subscribed to our newsletter!');
+      toast.success(result.message || 'Successfully subscribed to our newsletter!');
       setEmail('');
-    } catch (error) {
-      toast.error('Failed to subscribe. Please try again.');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'Failed to subscribe. Please try again.');
     } finally {
       setIsLoading(false);
     }

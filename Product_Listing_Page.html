@@ -955,7 +955,16 @@
       
       <!-- Active Filters -->
       <div class="active-filters" id="activeFilters"></div>
-      
+
+      <!-- Category Section -->
+      <div class="filter-section">
+        <label class="filter-label">Category</label>
+        <div class="sort-radio-group" id="categoryRadioGroup">
+          <input type="radio" name="category" value="" id="category-all" class="sort-radio" checked>
+          <label for="category-all" class="sort-radio-label">All Categories</label>
+        </div>
+      </div>
+
       <!-- Sort Section -->
       <div class="filter-section">
         <label class="filter-label">Sort By</label>
@@ -1074,13 +1083,15 @@
     // State
     let allProducts = [];
     let filteredProducts = [];
+    let categories = [];
     let currentFilters = {
       search: '',
       sort: 'name-asc',
       minPrice: 0,
       maxPrice: Infinity,
       tags: [],
-      availability: []
+      availability: [],
+      categoryId: ''
     };
     
     // Elements
@@ -1128,7 +1139,41 @@
       }
       return parseInt(product.stock_quantity) || 0;
     }
-    
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Fetch categories and render the Category filter section
+    async function loadCategories() {
+      try {
+        const response = await fetch(`${API_BASE}/categories`);
+        if (!response.ok) throw new Error(`Failed to fetch categories: ${response.status}`);
+        const data = await response.json();
+        categories = data.categories || [];
+
+        const group = document.getElementById('categoryRadioGroup');
+        group.innerHTML = `
+          <input type="radio" name="category" value="" id="category-all" class="sort-radio" checked>
+          <label for="category-all" class="sort-radio-label">All Categories</label>
+        ` + categories.map(c => `
+          <input type="radio" name="category" value="${c.id}" id="category-${c.id}" class="sort-radio">
+          <label for="category-${c.id}" class="sort-radio-label">${escapeHtml(c.name)}</label>
+        `).join('');
+
+        group.querySelectorAll('input[name="category"]').forEach(radio => {
+          radio.addEventListener('change', (e) => {
+            currentFilters.categoryId = e.target.value;
+            applyFilters();
+          });
+        });
+      } catch (error) {
+        console.error('Error loading categories:', error);
+      }
+    }
+
     // Fetch products from API
     async function loadProducts() {
       try {
@@ -1185,6 +1230,11 @@
     // Apply all filters
     function applyFilters() {
       filteredProducts = allProducts.filter(product => {
+        // Category filter
+        if (currentFilters.categoryId && String(product.category_id) !== String(currentFilters.categoryId)) {
+          return false;
+        }
+
         // Search filter
         if (currentFilters.search) {
           const term = currentFilters.search.toLowerCase();
@@ -1252,7 +1302,12 @@
     // Update active filters display
     function updateActiveFilters() {
       const chips = [];
-      
+
+      if (currentFilters.categoryId) {
+        const category = categories.find(c => String(c.id) === String(currentFilters.categoryId));
+        chips.push({type: 'category', label: category ? category.name : 'Category', value: currentFilters.categoryId});
+      }
+
       if (currentFilters.search) {
         chips.push({type: 'search', label: `Search: "${currentFilters.search}"`, value: 'search'});
       }
@@ -1281,7 +1336,10 @@
     
     // Remove individual filter
     window.removeFilter = function(type, value) {
-      if (type === 'search') {
+      if (type === 'category') {
+        currentFilters.categoryId = '';
+        document.getElementById('category-all').checked = true;
+      } else if (type === 'search') {
         currentFilters.search = '';
         searchInput.value = '';
       } else if (type === 'price') {
@@ -1519,19 +1577,21 @@
         minPrice: 0,
         maxPrice: Infinity,
         tags: [],
-        availability: []
+        availability: [],
+        categoryId: ''
       };
-      
+
       searchInput.value = '';
       minPriceInput.value = '';
       maxPriceInput.value = '';
       const maxPrice = Math.max(...allProducts.map(p => getDisplayPrice(p)));
       priceRange.value = Math.ceil(maxPrice);
       rangeMax.textContent = Math.ceil(maxPrice);
-      
+
       document.querySelectorAll('.tag-checkbox').forEach(cb => cb.checked = false);
       document.querySelectorAll('.sort-radio').forEach(radio => radio.checked = false);
       document.getElementById('sort-name-asc').checked = true;
+      document.getElementById('category-all').checked = true;
       
       applyFilters();
     });
@@ -1753,6 +1813,7 @@
     }
     
     // Initialize
+    loadCategories();
     loadProducts();
     initCartCount();
   </script>

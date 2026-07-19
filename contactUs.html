@@ -361,6 +361,70 @@
             flex: 1;
         }
 
+        /* Contact Form */
+        .contact-form-card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            max-width: 700px;
+            margin: 3rem auto 0;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: var(--forest-green);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            border: 2px solid rgba(212, 165, 116, 0.3);
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            color: #333;
+            background: var(--cream);
+            transition: 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--honey-amber);
+            background: #fff;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 140px;
+        }
+
+        .contact-submit-btn {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 1.05rem;
+            cursor: pointer;
+        }
+
+        .contact-submit-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
         /* Hours Table */
         .hours-table {
             width: 100%;
@@ -588,6 +652,29 @@
                     </div>
                 </div>
             </section>
+
+            <section class="section">
+                <h2 class="section-title">Send Us a Message</h2>
+                <form id="contact-form" class="contact-form-card">
+                    <div class="form-group">
+                        <label for="contact-name">Name</label>
+                        <input type="text" id="contact-name" name="name" placeholder="Your name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contact-email">Email</label>
+                        <input type="email" id="contact-email" name="email" placeholder="your@email.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contact-subject">Subject</label>
+                        <input type="text" id="contact-subject" name="subject" placeholder="What is this about?">
+                    </div>
+                    <div class="form-group">
+                        <label for="contact-message">Message</label>
+                        <textarea id="contact-message" name="message" placeholder="How can we help you?" required></textarea>
+                    </div>
+                    <button type="submit" class="contact-submit-btn">Send Message</button>
+                </form>
+            </section>
         </div>
     </main>
     <!-- Ecomom Honey API Integration -->
@@ -760,10 +847,10 @@
             var contactForm = event.target.closest('.contact-form, #contact-form');
             if (contactForm) {
                 event.preventDefault();
-                
+
                 var submitBtn = contactForm.querySelector('button[type="submit"], input[type="submit"]');
                 var originalText = submitBtn ? (submitBtn.textContent || submitBtn.value) : '';
-                
+
                 if (submitBtn) {
                     submitBtn.disabled = true;
                     if (submitBtn.textContent !== undefined) {
@@ -772,19 +859,31 @@
                         submitBtn.value = 'Sending...';
                     }
                 }
-                
-                // Simulate contact form submission
-                setTimeout(function() {
+
+                var nameInput = contactForm.querySelector('[name="name"]');
+                var emailInput = contactForm.querySelector('[name="email"]');
+                var subjectInput = contactForm.querySelector('[name="subject"]');
+                var messageInput = contactForm.querySelector('[name="message"]');
+
+                window.alpineAPI.request('/contact', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        name: nameInput ? nameInput.value : '',
+                        email: emailInput ? emailInput.value : '',
+                        subject: subjectInput ? subjectInput.value : '',
+                        message: messageInput ? messageInput.value : ''
+                    })
+                }).then(function() {
                     window.alpineAPI.showNotification('Thank you for your message! We will get back to you soon. 🍯', 'success');
                     contactForm.reset();
-                    
+
                     if (submitBtn) {
                         if (submitBtn.textContent !== undefined) {
                             submitBtn.textContent = 'Message Sent!';
                         } else {
                             submitBtn.value = 'Message Sent!';
                         }
-                        
+
                         setTimeout(function() {
                             if (submitBtn.textContent !== undefined) {
                                 submitBtn.textContent = originalText;
@@ -794,7 +893,18 @@
                             submitBtn.disabled = false;
                         }, 3000);
                     }
-                }, 1000);
+                }).catch(function(error) {
+                    window.alpineAPI.showNotification(error.message || 'Failed to send message. Please try again.', 'error');
+
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = originalText;
+                        } else {
+                            submitBtn.value = originalText;
+                        }
+                        submitBtn.disabled = false;
+                    }
+                });
             }
         });
         

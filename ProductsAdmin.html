@@ -1029,6 +1029,9 @@
         <button class="btn btn-secondary" onclick="refreshProducts()">
           🔄 Refresh
         </button>
+        <button class="btn btn-secondary" onclick="openCategoriesModal()">
+          📁 Categories
+        </button>
         <button class="btn btn-primary" onclick="openDetailedAddProductModal()">
           ➕ Add Product
         </button>
@@ -1097,6 +1100,13 @@
               <input type="text" id="productSku">
               <span class="help-text">Auto-generated if left empty</span>
             </div>
+          </div>
+
+          <div class="form-group">
+            <label for="productCategory">Category</label>
+            <select id="productCategory">
+              <option value="">No Category</option>
+            </select>
           </div>
 
           <div class="form-row">
@@ -1245,6 +1255,12 @@
             <input type="text" id="detailedPrice" name="price" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
           </div>
           <div class="form-group">
+            <label for="detailedCategory">Category</label>
+            <select id="detailedCategory" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+              <option value="">No Category</option>
+            </select>
+          </div>
+          <div class="form-group">
             <label for="detailedShortDescription">Short Description</label>
             <textarea id="detailedShortDescription" name="shortDescription" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box; height: 100px; resize: vertical;"></textarea>
           </div>
@@ -1373,6 +1389,44 @@
     </div>
   </div>
 
+  <!-- Categories Modal -->
+  <div class="modal" id="categoriesModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Manage Categories</h2>
+        <button class="modal-close" onclick="closeCategoriesModal()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="newCategoryName">New Category Name</label>
+            <input type="text" id="newCategoryName" placeholder="e.g. Hair care">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addCategory()" style="margin-bottom: 1.5rem;">➕ Add Category</button>
+
+        <table class="products-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th style="width: 100px;">Products</th>
+              <th style="width: 100px;">Status</th>
+              <th style="width: 160px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="categoriesTableBody">
+            <tr><td colspan="4" class="loading">Loading categories...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeCategoriesModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- JavaScript -->
   <script>
     // ============================================================================
@@ -1390,6 +1444,7 @@
     // State
     let allProducts = [];
     let filteredProducts = [];
+    let allCategories = [];
     let currentPage = 1;
     let editingProductId = null;
     let editingDetailedProductId = null;
@@ -1399,6 +1454,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       console.log('✅ DOM Content Loaded - Initializing...');
       loadProducts();
+      loadCategories();
       setupEventListeners();
     });
 
@@ -1884,6 +1940,7 @@
       // Populate basic fields
       document.getElementById('detailedTitle').value = product.name || '';
       document.getElementById('detailedPrice').value = product.price || '';
+      document.getElementById('detailedCategory').value = product.category_id || '';
       document.getElementById('detailedShortDescription').value = product.short_description || '';
       document.getElementById('detailedDescription').value = product.description || '';
       document.getElementById('detailedIngredients').value = product.ingredients || '';
@@ -1985,6 +2042,7 @@
         sku: document.getElementById('productSku').value.trim(),
         price: parseFloat(price),
         compare_at_price: document.getElementById('productComparePrice').value ? parseFloat(document.getElementById('productComparePrice').value) : null,
+        category_id: document.getElementById('productCategory').value || null,
         description: document.getElementById('productDescription').value.trim(),
         short_description: document.getElementById('productShortDescription').value.trim(),
         stock_quantity: parseInt(document.getElementById('productStock').value) || 0,
@@ -2086,10 +2144,138 @@
         
         showToast('Product deleted successfully', 'success');
         await loadProducts();
-        
+
       } catch (error) {
         console.error('Error deleting product:', error);
         showToast(`Failed to delete product: ${error.message}`, 'error');
+      }
+    }
+
+    // Categories
+    async function loadCategories() {
+      try {
+        const response = await fetch(`${API_BASE}/admin/categories`, { credentials: 'include' });
+        const data = await response.json();
+        allCategories = data.categories || [];
+        populateCategorySelects();
+      } catch (error) {
+        console.error('Error loading categories:', error);
+      }
+    }
+
+    function populateCategorySelects() {
+      const options = '<option value="">No Category</option>' +
+        allCategories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      const productSelect = document.getElementById('productCategory');
+      const detailedSelect = document.getElementById('detailedCategory');
+      if (productSelect) {
+        const current = productSelect.value;
+        productSelect.innerHTML = options;
+        productSelect.value = current;
+      }
+      if (detailedSelect) {
+        const current = detailedSelect.value;
+        detailedSelect.innerHTML = options;
+        detailedSelect.value = current;
+      }
+    }
+
+    window.openCategoriesModal = function openCategoriesModal() {
+      renderCategoriesTable();
+      document.getElementById('categoriesModal').classList.add('active');
+    }
+
+    window.closeCategoriesModal = function closeCategoriesModal() {
+      document.getElementById('categoriesModal').classList.remove('active');
+    }
+
+    function renderCategoriesTable() {
+      const tbody = document.getElementById('categoriesTableBody');
+      if (!allCategories.length) {
+        tbody.innerHTML = '<tr><td colspan="4">No categories yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = allCategories.map(c => `
+        <tr>
+          <td>${escapeHtml(c.name)}</td>
+          <td>${c.product_count}</td>
+          <td>${c.is_active ? 'Active' : 'Inactive'}</td>
+          <td>
+            <button class="btn btn-secondary" onclick="renameCategory(${c.id})">✏️ Rename</button>
+            <button class="btn btn-danger" onclick="deleteCategory(${c.id})">🗑️ Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.addCategory = async function addCategory() {
+      const input = document.getElementById('newCategoryName');
+      const name = input.value.trim();
+      if (!name) return;
+
+      try {
+        const response = await fetch(`${API_BASE}/admin/categories`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ name })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Failed to create category');
+
+        input.value = '';
+        showToast('Category created', 'success');
+        await loadCategories();
+        renderCategoriesTable();
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
+    }
+
+    window.renameCategory = async function renameCategory(categoryId) {
+      const category = allCategories.find(c => c.id === categoryId);
+      if (!category) return;
+
+      const name = prompt('Category name:', category.name);
+      if (!name || !name.trim() || name.trim() === category.name) return;
+
+      try {
+        const response = await fetch(`${API_BASE}/admin/categories/${categoryId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ name: name.trim() })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Failed to update category');
+
+        showToast('Category updated', 'success');
+        await loadCategories();
+        renderCategoriesTable();
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
+    }
+
+    window.deleteCategory = async function deleteCategory(categoryId) {
+      const category = allCategories.find(c => c.id === categoryId);
+      if (!category) return;
+
+      if (!confirm(`Delete category "${category.name}"? Products must be moved out of it first.`)) return;
+
+      try {
+        const response = await fetch(`${API_BASE}/admin/categories/${categoryId}`, {
+          method: 'DELETE',
+          credentials: 'include'
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Failed to delete category');
+
+        showToast('Category deleted', 'success');
+        await loadCategories();
+        renderCategoriesTable();
+      } catch (error) {
+        showToast(error.message, 'error');
       }
     }
 
@@ -2110,6 +2296,7 @@
           sku: '', // Will auto-generate
           price: product.price,
           compare_at_price: product.compare_at_price,
+          category_id: product.category_id || null,
           description: product.description,
           short_description: product.short_description,
           stock_quantity: 0, // Reset stock for duplicate
@@ -2404,6 +2591,7 @@
         const productData = {
           name: nameVal,
           price: parseFloat(document.getElementById('detailedPrice').value) || 0,
+          category_id: document.getElementById('detailedCategory').value || null,
           short_description: shortDescVal,
           description: document.getElementById('detailedDescription').value.trim(),
           ingredients: document.getElementById('detailedIngredients').value.trim(),
