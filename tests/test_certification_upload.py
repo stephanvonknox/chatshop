@@ -33,7 +33,7 @@ def client():
 
 
 def create_user():
-    user = User(email='admin@example.com', first_name='Admin', last_name='User')
+    user = User(email='admin@example.com', first_name='Admin', last_name='User', is_admin=True)
     user.set_password('password123')
     db.session.add(user)
     db.session.commit()

@@ -1,12 +1,22 @@
+import os
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(__file__))
 
 
 class ShippingSettingsApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from backend.app import app
+        from backend.app import app, db, User
+        from conftest import login_as_admin
+        app.config['TESTING'] = True
+        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
         cls.app = app
         cls.client = app.test_client()
+        with app.app_context():
+            db.create_all()
+            login_as_admin(cls.client, db, User)
 
     def test_get_shipping_settings_default(self):
         resp = self.client.get('/api/shipping-settings')

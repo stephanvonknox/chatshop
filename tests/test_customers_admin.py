@@ -20,10 +20,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'backend'))
 
 from app import app, db, Order, User
 
+sys.path.insert(0, os.path.dirname(__file__))
+from conftest import login_as_admin
+
 
 @pytest.fixture
 def client():
-    """Create test client"""
+    """Create test client, authenticated as an admin"""
     app.config['TESTING'] = True
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
 
@@ -31,6 +34,7 @@ def client():
         with app.app_context():
             db.drop_all()
             db.create_all()
+            login_as_admin(client, db, User)
             yield client
 
 
@@ -161,7 +165,7 @@ class TestAdminCustomersList:
         customer = json.loads(response.data)['customers'][0]
         assert customer['display_name'] == 'Jane Doe'
 
-    def test_no_auth_required(self, client):
+    def test_admin_can_list_customers(self, client):
         with app.app_context():
             db.session.add(make_order('a@x.com', 'confirmed', 10))
             db.session.commit()
@@ -216,7 +220,7 @@ class TestAdminCustomerDetail:
         response = client.get('/api/admin/customers/detail?email=mixed@x.com')
         assert response.status_code == 200
 
-    def test_no_auth_required(self, client):
+    def test_admin_can_view_customer_detail(self, client):
         with app.app_context():
             db.session.add(make_order('a@x.com', 'confirmed', 10))
             db.session.commit()

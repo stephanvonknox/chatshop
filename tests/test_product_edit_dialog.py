@@ -15,18 +15,22 @@ import os
 # Add parent directory to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'backend'))
 
-from app import app, db, Product, Category
+from app import app, db, Product, Category, User
+
+sys.path.insert(0, os.path.dirname(__file__))
+from conftest import login_as_admin
 
 @pytest.fixture
 def client():
-    """Create test client"""
+    """Create test client, authenticated as an admin"""
     app.config['TESTING'] = True
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
-    
+
     with app.test_client() as client:
         with app.app_context():
             db.drop_all()
             db.create_all()
+            login_as_admin(client, db, User)
             yield client
 
 @pytest.fixture

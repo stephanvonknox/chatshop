@@ -14,12 +14,15 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'backend'))
 
-from app import app, db, Product, Category
+from app import app, db, Product, Category, User
+
+sys.path.insert(0, os.path.dirname(__file__))
+from conftest import login_as_admin
 
 
 @pytest.fixture
 def client():
-    """Create test client"""
+    """Create test client, authenticated as an admin"""
     app.config['TESTING'] = True
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
 
@@ -27,6 +30,7 @@ def client():
         with app.app_context():
             db.drop_all()
             db.create_all()
+            login_as_admin(client, db, User)
             yield client
 
 
@@ -63,12 +67,11 @@ class TestAdminCategoriesList:
         assert data['categories'][0]['is_active'] is True
 
 
-class TestAdminCategoryCrudNoAuth:
-    """Category create/update/delete must not require a login session, matching
-    the no-auth behavior of /api/admin/products (see ProductsAdmin.html - the
-    page has no login gate)."""
+class TestAdminCategoryCrud:
+    """Category create/update/delete, authenticated as an admin (see
+    admin_required in backend/app.py)."""
 
-    def test_create_category_without_session(self, client):
+    def test_create_category_as_admin(self, client):
         response = client.post(
             '/api/admin/categories',
             data=json.dumps({'name': 'Hair care'}),
@@ -79,7 +82,7 @@ class TestAdminCategoryCrudNoAuth:
         assert data['category']['name'] == 'Hair care'
         assert data['category']['slug'] == 'hair-care'
 
-    def test_update_category_without_session(self, client):
+    def test_update_category_as_admin(self, client):
         with app.app_context():
             category = Category(name='Skin care', slug='skin-care')
             db.session.add(category)
@@ -95,7 +98,7 @@ class TestAdminCategoryCrudNoAuth:
         data = json.loads(response.data)
         assert data['category']['description'] == 'Updated description'
 
-    def test_delete_category_without_session(self, client):
+    def test_delete_category_as_admin(self, client):
         with app.app_context():
             category = Category(name='Empty Category', slug='empty-category')
             db.session.add(category)

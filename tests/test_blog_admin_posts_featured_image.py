@@ -5,11 +5,15 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent / 'backend'))
 
-from app import app, db
+from app import app, db, User
+
+sys.path.insert(0, str(Path(__file__).parent))
+from conftest import login_as_admin
 
 
 @pytest.fixture
 def client():
+    """Create test client, authenticated as an admin"""
     app.config['TESTING'] = True
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
 
@@ -17,6 +21,7 @@ def client():
         with app.app_context():
             db.drop_all()
             db.create_all()
+            login_as_admin(client, db, User)
             yield client
 
 
