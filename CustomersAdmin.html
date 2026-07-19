@@ -477,7 +477,8 @@
           search: searchTerm
         });
         const response = await fetch(`${API_BASE}/admin/customers?${params.toString()}`, {
-          cache: 'no-store'
+          cache: 'no-store',
+          credentials: 'include'
         });
         if (!response.ok) throw new Error(`Failed to fetch customers: ${response.status}`);
 
@@ -538,7 +539,8 @@
     window.viewCustomer = async function(encodedEmail) {
       try {
         const response = await fetch(`${API_BASE}/admin/customers/detail?email=${encodedEmail}`, {
-          cache: 'no-store'
+          cache: 'no-store',
+          credentials: 'include'
         });
         if (!response.ok) throw new Error(`Failed to fetch customer: ${response.status}`);
 

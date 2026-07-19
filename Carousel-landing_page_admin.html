@@ -284,7 +284,8 @@
                 showStatus('Deleting image...', 'loading');
                 
                 const response = await fetch(`/api/carousel/${imageId}`, {
-                    method: 'DELETE'
+                    method: 'DELETE',
+                    credentials: 'include'
                 });
                 
                 if (!response.ok) throw new Error(`Delete failed: ${response.status}`);
@@ -332,6 +333,7 @@
                 
                 const uploadResponse = await fetch('/api/carousel/upload', {
                     method: 'POST',
+                    credentials: 'include',
                     body: formData
                 });
                 
@@ -343,6 +345,7 @@
                 // Now add the image to carousel via POST /api/carousel
                 const addResponse = await fetch('/api/carousel', {
                     method: 'POST',
+                    credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         image_url: imageUrl,

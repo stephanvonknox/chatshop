@@ -7,14 +7,17 @@ A comprehensive Flask backend for the Ecomom Honey e-commerce website.
 Supports product catalog, shopping cart, user management, blog, and order processing.
 """
 
-from flask import Flask, request, jsonify, session, render_template_string, send_from_directory, redirect
+from flask import Flask, request, jsonify, session, render_template_string, send_from_directory, redirect, g
 from werkzeug.utils import secure_filename
 import io
 import uuid
 import pathlib
+from functools import wraps
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from itsdangerous import URLSafeTimedSerializer
@@ -42,7 +45,18 @@ logger = logging.getLogger(__name__)
 
 # Initialize Flask app
 app = Flask(__name__)
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'ecomom-honey-secret-key-2024')
+
+_is_production = os.environ.get('FLASK_ENV') != 'development'
+_secret_key = os.environ.get('SECRET_KEY')
+if not _secret_key:
+    if _is_production:
+        raise RuntimeError(
+            'SECRET_KEY environment variable is not set. Refusing to start with an '
+            'insecure default in production (set FLASK_ENV=development to bypass locally).'
+        )
+    _secret_key = 'ecomom-honey-secret-key-2024'  # dev-only fallback
+app.config['SECRET_KEY'] = _secret_key
+
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///ecomom_honey.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 # Use absolute path to web-accessible uploads folder
@@ -53,6 +67,12 @@ app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 CORS(app, supports_credentials=True)
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=[],
+    storage_uri='memory://'
+)
 
 # Email Configuration
 EMAIL_SENDER = os.environ.get('EMAIL_SENDER', 'noreply@ecomom.in')
@@ -540,6 +560,7 @@ class User(db.Model):
     phone = db.Column(db.String(20))
     google_id = db.Column(db.String(255), unique=True, nullable=True, index=True)
     is_active = db.Column(db.Boolean, default=True)
+    is_admin = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
@@ -564,6 +585,7 @@ class User(db.Model):
             'first_name': self.first_name,
             'last_name': self.last_name,
             'phone': self.phone,
+            'is_admin': self.is_admin,
             'created_at': self.created_at.isoformat()
         }
 
@@ -1278,6 +1300,73 @@ def set_site_setting(key: str, value: str) -> SiteSetting:
         setting.value = value
     db.session.commit()
     return setting
+
+# =============================================================================
+# AUTH HELPERS
+# =============================================================================
+
+def generate_auth_token(user_id: int) -> str:
+    """Generate a signed auth token"""
+    s = URLSafeTimedSerializer(app.config['SECRET_KEY'])
+    return s.dumps({'user_id': user_id})
+
+def verify_token(token: str) -> Optional[int]:
+    """Verify a signed auth token"""
+    s = URLSafeTimedSerializer(app.config['SECRET_KEY'])
+    try:
+        data = s.loads(token, max_age=86400*30) # 30 days
+        return data['user_id']
+    except:
+        return None
+
+def _resolve_authenticated_user():
+    """Resolve the current user from session cookie or Bearer token, without redirecting."""
+    user_id = session.get('user_id')
+
+    if not user_id:
+        auth_header = request.headers.get('Authorization')
+        if auth_header and auth_header.startswith('Bearer '):
+            token = auth_header.split(' ', 1)[1]
+            user_id = verify_token(token)
+
+    if not user_id:
+        return None
+
+    user = User.query.get(user_id)
+    if not user or not user.is_active:
+        return None
+
+    return user
+
+
+def login_required(f):
+    """Require a valid, active, logged-in user (session cookie or Bearer token)."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        user = _resolve_authenticated_user()
+        if not user:
+            return jsonify({'error': 'Authentication required'}), 401
+
+        request.current_user = user
+        g.current_user = user
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def admin_required(f):
+    """Require a valid, active, logged-in user who also has admin privileges."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        user = _resolve_authenticated_user()
+        if not user:
+            return jsonify({'error': 'Authentication required'}), 401
+        if not user.is_admin:
+            return jsonify({'error': 'Admin privileges required'}), 403
+
+        request.current_user = user
+        g.current_user = user
+        return f(*args, **kwargs)
+    return decorated_function
 
 # =============================================================================
 # ROOT ROUTE
@@ -2532,6 +2621,7 @@ def health_check():
 # -----------------------------------------------------------------------------
 
 @app.route('/api/auth/register', methods=['POST'])
+@limiter.limit("5 per minute")
 def register_user():
     """Register a new user"""
     try:
@@ -2582,6 +2672,7 @@ def register_user():
         return jsonify({'error': 'Registration failed'}), 500
 
 @app.route('/api/auth/login', methods=['POST'])
+@limiter.limit("10 per minute")
 def login_user():
     """Login user"""
     try:
@@ -2663,6 +2754,7 @@ def verify_auth():
 
 # Certification upload endpoint
 @app.route('/api/certification/upload', methods=['POST'])
+@admin_required
 def upload_certification():
     """Upload a certification PDF (admin-only/signed-in users)"""
     try:
@@ -2785,6 +2877,7 @@ def get_latest_certification():
         return jsonify({'found': False, 'error': 'Failed to fetch certification'}), 500
 
 @app.route('/api/auth/google', methods=['POST'])
+@limiter.limit("10 per minute")
 def google_oauth_login():
     """Handle Google OAuth login"""
     try:
@@ -2846,39 +2939,6 @@ def google_oauth_login():
         db.session.rollback()
         logger.error(f"Google OAuth error: {str(e)}")
         return jsonify({'error': 'Google authentication failed'}), 500
-
-def generate_auth_token(user_id: int) -> str:
-    """Generate a signed auth token"""
-    s = URLSafeTimedSerializer(app.config['SECRET_KEY'])
-    return s.dumps({'user_id': user_id})
-
-def verify_token(token: str) -> Optional[int]:
-    """Verify a signed auth token"""
-    s = URLSafeTimedSerializer(app.config['SECRET_KEY'])
-    try:
-        data = s.loads(token, max_age=86400*30) # 30 days
-        return data['user_id']
-    except:
-        return None
-
-def require_auth():
-    """Decorator to require authentication"""
-    def decorator(f):
-        def decorated_function(*args, **kwargs):
-            user_id = session.get('user_id')
-            if not user_id:
-                return jsonify({'error': 'Authentication required'}), 401
-            
-            user = User.query.get(user_id)
-            if not user or not user.is_active:
-                session.clear()
-                return jsonify({'error': 'Invalid authentication'}), 401
-            
-            # Add user to request context
-            request.current_user = user
-            return f(*args, **kwargs)
-        return decorated_function
-    return decorator
 
 # -----------------------------------------------------------------------------
 # Product Routes
@@ -3020,6 +3080,67 @@ def add_product_review(product_id):
     except Exception as e:
         logger.error(f"Error adding review: {str(e)}")
         return jsonify({'error': 'Failed to add review'}), 500
+
+# -----------------------------------------------------------------------------
+# Wishlist Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/wishlist', methods=['GET'])
+@login_required
+def get_wishlist():
+    """Get the current user's wishlist"""
+    try:
+        items = WishlistItem.query.filter_by(user_id=g.current_user.id).order_by(WishlistItem.created_at.desc()).all()
+        return jsonify({'wishlist': [item.to_dict() for item in items]})
+    except Exception as e:
+        logger.error(f"Error fetching wishlist: {str(e)}")
+        return jsonify({'error': 'Failed to fetch wishlist'}), 500
+
+@app.route('/api/wishlist/add', methods=['POST'])
+@login_required
+def add_to_wishlist():
+    """Add a product to the current user's wishlist"""
+    try:
+        data = request.get_json() or {}
+        product_id = data.get('product_id')
+        if not product_id:
+            return jsonify({'error': 'product_id is required'}), 400
+
+        product = Product.query.get(product_id)
+        if not product:
+            return jsonify({'error': 'Product not found'}), 404
+
+        existing = WishlistItem.query.filter_by(user_id=g.current_user.id, product_id=product_id).first()
+        if existing:
+            return jsonify({'message': 'Product already in wishlist', 'item': existing.to_dict()}), 200
+
+        item = WishlistItem(user_id=g.current_user.id, product_id=product_id)
+        db.session.add(item)
+        db.session.commit()
+
+        return jsonify({'message': 'Added to wishlist', 'item': item.to_dict()}), 201
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error adding to wishlist: {str(e)}")
+        return jsonify({'error': 'Failed to add to wishlist'}), 500
+
+@app.route('/api/wishlist/remove/<int:item_id>', methods=['DELETE'])
+@login_required
+def remove_from_wishlist(item_id):
+    """Remove an item from the current user's wishlist"""
+    try:
+        item = WishlistItem.query.filter_by(id=item_id, user_id=g.current_user.id).first()
+        if not item:
+            return jsonify({'error': 'Wishlist item not found'}), 404
+
+        db.session.delete(item)
+        db.session.commit()
+
+        return jsonify({'message': 'Removed from wishlist'})
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error removing from wishlist: {str(e)}")
+        return jsonify({'error': 'Failed to remove from wishlist'}), 500
 
 # -----------------------------------------------------------------------------
 # Category Routes
@@ -3358,6 +3479,7 @@ def get_carousel_images():
         return jsonify({'error': 'Failed to get carousel images'}), 500
 
 @app.route('/api/carousel', methods=['POST'])
+@admin_required
 def add_carousel_image():
     """Add new carousel image"""
     try:
@@ -3390,6 +3512,7 @@ def add_carousel_image():
         return jsonify({'error': 'Failed to add carousel image'}), 500
 
 @app.route('/api/carousel/<int:image_id>', methods=['DELETE'])
+@admin_required
 def delete_carousel_image(image_id):
     """Delete carousel image"""
     try:
@@ -3412,6 +3535,7 @@ def delete_carousel_image(image_id):
         return jsonify({'error': 'Failed to delete carousel image'}), 500
 
 @app.route('/api/carousel/<int:image_id>', methods=['PUT'])
+@admin_required
 def update_carousel_image(image_id):
     """Update carousel image"""
     try:
@@ -3445,6 +3569,7 @@ def update_carousel_image(image_id):
         return jsonify({'error': 'Failed to update carousel image'}), 500
 
 @app.route('/api/carousel/upload', methods=['POST'])
+@admin_required
 def upload_carousel_image():
     """Upload carousel image file"""
     try:
@@ -3483,6 +3608,7 @@ def upload_carousel_image():
         return jsonify({'error': 'Failed to upload image'}), 500
 
 @app.route('/api/blog/upload', methods=['POST'])
+@admin_required
 def upload_blog_image():
     """Upload blog post image file"""
     try:
@@ -3522,6 +3648,7 @@ def upload_blog_image():
 
 @app.route('/api/product/upload', methods=['POST'])
 @app.route('/api/admin/upload-image', methods=['POST'])
+@admin_required
 def upload_product_image():
     """Upload product image file"""
     try:
@@ -3764,10 +3891,10 @@ def get_blog_post(slug):
 # -----------------------------------------------------------------------------
 
 @app.route('/api/admin/blog/posts', methods=['GET'])
+@admin_required
 def get_admin_blog_posts():
     """Get all blog posts for admin (including drafts)"""
     try:
-        # Simplified for blog admin - no auth required for now
         page = request.args.get('page', 1, type=int)
         per_page = min(request.args.get('per_page', 20, type=int), 100)
         status = request.args.get('status', 'all')  # 'all', 'published', 'draft'
@@ -3807,10 +3934,10 @@ def get_admin_blog_posts():
         return jsonify({'error': 'Failed to fetch blog posts'}), 500
 
 @app.route('/api/admin/blog/posts', methods=['POST'])
+@admin_required
 def create_blog_post():
     """Create a new blog post"""
     try:
-        # Simplified for blog admin - no auth required for now
         data = request.get_json()
         
         # Validate required fields
@@ -3859,10 +3986,10 @@ def create_blog_post():
         return jsonify({'error': 'Failed to create blog post'}), 500
 
 @app.route('/api/admin/blog/posts/<slug>', methods=['PUT'])
+@admin_required
 def update_blog_post(slug):
     """Update an existing blog post"""
     try:
-        # Simplified for blog admin - no auth required for now
         post = BlogPost.query.filter_by(slug=slug).first()
         if not post:
             return jsonify({'error': 'Blog post not found'}), 404
@@ -3916,10 +4043,10 @@ def update_blog_post(slug):
         return jsonify({'error': 'Failed to update blog post'}), 500
 
 @app.route('/api/admin/blog/posts/<slug>', methods=['DELETE'])
+@admin_required
 def delete_blog_post(slug):
     """Delete a blog post"""
     try:
-        # Simplified for blog admin - no auth required for now
         post = BlogPost.query.filter_by(slug=slug).first()
         if not post:
             return jsonify({'error': 'Blog post not found'}), 404
@@ -3941,12 +4068,10 @@ def delete_blog_post(slug):
 # -----------------------------------------------------------------------------
 
 @app.route('/api/admin/stats', methods=['GET'])
+@admin_required
 def get_admin_stats():
     """Get admin dashboard statistics"""
     try:
-        user_id = session.get('user_id')
-        # if not user_id:
-        #     return jsonify({'error': 'Authentication required'}), 401
         
         # Calculate statistics
         total_products = Product.query.filter_by(is_active=True).count()
@@ -3999,21 +4124,9 @@ def get_admin_stats():
         return jsonify({'error': 'Failed to fetch admin statistics'}), 500
 
 @app.route('/api/transactions', methods=['GET', 'POST'])
+@admin_required
 def handle_transactions():
     """Handle transactions (orders) for admin dashboard"""
-    # Check authentication
-    # For now, we'll allow access if the user is logged in OR if it's a local request
-    # This is to support the current frontend which might not be fully integrated with backend auth
-    user_id = session.get('user_id')
-    
-    # TEMPORARY FIX: If no session, check for a special header or just allow it for now
-    # The frontend 'superadmin.html' does client-side auth only.
-    # To make this work without rewriting the frontend auth, we will relax the check.
-    # Ideally, we should fix the frontend to log in to the backend.
-    
-    # if not user_id:
-    #    return jsonify({'error': 'Authentication required'}), 401
-
     if request.method == 'GET':
         try:
             start_date_str = request.args.get('start_date')
@@ -4254,13 +4367,10 @@ def handle_transactions():
             return jsonify({'error': str(e)}), 500
 
 @app.route('/api/transactions/<order_id>/attend', methods=['PUT'])
+@admin_required
 def mark_transaction_attended(order_id):
     """Mark a transaction as attended"""
     try:
-        # Check authentication (relaxed for now)
-        # user_id = session.get('user_id')
-        # if not user_id:
-        #     return jsonify({'error': 'Authentication required'}), 401
             
         order = Order.query.filter_by(order_number=order_id).first()
         if not order:
@@ -4279,6 +4389,7 @@ def mark_transaction_attended(order_id):
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/transactions/<order_id>/status', methods=['PUT'])
+@admin_required
 def update_transaction_status(order_id):
     """Update a transaction between pending and attended for the admin dashboard."""
     try:
@@ -4309,13 +4420,10 @@ def update_transaction_status(order_id):
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/transactions/<order_id>', methods=['DELETE'])
+@admin_required
 def delete_transaction(order_id):
     """Delete a transaction by order ID"""
     try:
-        # Check authentication (relaxed for now)
-        # user_id = session.get('user_id')
-        # if not user_id:
-        #     return jsonify({'error': 'Authentication required'}), 401
             
         order = Order.query.filter_by(order_number=order_id).first()
         if not order:
@@ -4338,13 +4446,10 @@ def delete_transaction(order_id):
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/transactions/stats', methods=['GET'])
+@admin_required
 def get_transaction_stats():
     """Get transaction statistics for date range"""
     try:
-        # Check authentication (relaxed for now)
-        # user_id = session.get('user_id')
-        # if not user_id:
-        #     return jsonify({'error': 'Authentication required'}), 401
             
         start_date_str = request.args.get('start_date')
         end_date_str = request.args.get('end_date')
@@ -4386,6 +4491,7 @@ def get_transaction_stats():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/transactions/send-unattended-notification', methods=['POST'])
+@admin_required
 def send_unattended_notification():
     """Send email notification for unattended orders"""
     try:
@@ -4491,12 +4597,10 @@ def get_email_health():
 
 
 @app.route('/api/admin/orders', methods=['GET'])
+@admin_required
 def get_admin_orders():
     """Get orders for admin management"""
     try:
-        user_id = session.get('user_id')
-        if not user_id:
-            return jsonify({'error': 'Authentication required'}), 401
         
         page = request.args.get('page', 1, type=int)
         per_page = min(request.args.get('per_page', 20, type=int), 100)
@@ -4546,12 +4650,10 @@ def get_admin_orders():
         return jsonify({'error': 'Failed to fetch orders'}), 500
 
 @app.route('/api/admin/orders/<int:order_id>/status', methods=['PUT'])
+@admin_required
 def update_order_status(order_id):
     """Update order status"""
     try:
-        user_id = session.get('user_id')
-        if not user_id:
-            return jsonify({'error': 'Authentication required'}), 401
         
         data = request.get_json()
         status = data.get('status')
@@ -4579,6 +4681,87 @@ def update_order_status(order_id):
         logger.error(f"Order status update error: {str(e)}")
         return jsonify({'error': 'Failed to update order status'}), 500
 
+@app.route('/api/admin/orders/<int:order_id>/refund', methods=['POST'])
+@admin_required
+def refund_order(order_id):
+    """Initiate a refund for a paid PhonePe order (admin only)."""
+    try:
+        order = Order.query.get(order_id)
+        if not order:
+            return jsonify({'error': 'Order not found'}), 404
+
+        if order.payment_status != 'paid':
+            return jsonify({'error': 'Only paid orders can be refunded'}), 400
+
+        if order.payment_method != 'PhonePe':
+            return jsonify({'error': 'Refunds are only supported for PhonePe payments'}), 400
+
+        data = request.get_json(silent=True) or {}
+        raw_amount = data.get('amount')
+        try:
+            refund_amount = float(raw_amount) if raw_amount is not None else float(order.total_amount)
+        except (TypeError, ValueError):
+            return jsonify({'error': 'Invalid refund amount'}), 400
+
+        if refund_amount <= 0 or refund_amount > float(order.total_amount):
+            return jsonify({'error': 'Refund amount must be greater than 0 and at most the order total'}), 400
+
+        oauth_token = get_phonepe_oauth_token()
+        if not oauth_token:
+            return jsonify({'error': 'Payment gateway authentication failed'}), 502
+
+        refund_id = f"RFD{uuid.uuid4().hex[:12].upper()}"
+        payload = {
+            'merchantRefundId': refund_id,
+            'originalMerchantOrderId': order.order_number,
+            'amount': int(round(refund_amount * 100))
+        }
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'O-Bearer {oauth_token}'
+        }
+        url = f"{PHONEPE_BASE_URL}/payments/v2/refund"
+
+        response = requests.post(url, json=payload, headers=headers, timeout=30)
+        try:
+            resp_data = response.json()
+        except ValueError:
+            resp_data = {}
+
+        logger.info(f"PhonePe refund response for order {order.order_number}: {resp_data}")
+
+        if response.status_code not in (200, 201):
+            return jsonify({
+                'success': False,
+                'error': resp_data.get('message', 'Refund request failed'),
+                'details': resp_data
+            }), 502
+
+        is_full_refund = refund_amount >= float(order.total_amount)
+        order.status = 'refunded' if is_full_refund else order.status
+        order.payment_status = 'refunded' if is_full_refund else 'partially_refunded'
+        order.updated_at = datetime.utcnow()
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Refund initiated successfully',
+            'refund_id': refund_id,
+            'phonepe_response': resp_data,
+            'order': order.to_dict()
+        })
+
+    except requests.exceptions.Timeout:
+        logger.error("PhonePe refund API timeout")
+        return jsonify({'success': False, 'error': 'Payment gateway timeout'}), 504
+    except requests.exceptions.RequestException as e:
+        logger.error(f"PhonePe refund API error: {str(e)}")
+        return jsonify({'success': False, 'error': 'Payment gateway error'}), 502
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Refund error: {str(e)}")
+        return jsonify({'success': False, 'error': 'Failed to process refund'}), 500
+
 def _derive_customer_name(order):
     """Determine a display name for an order's customer (same logic as /api/transactions)"""
     if order.shipping_address and isinstance(order.shipping_address, dict):
@@ -4594,8 +4777,9 @@ def _derive_customer_name(order):
     return "Guest"
 
 @app.route('/api/admin/customers', methods=['GET'])
+@admin_required
 def get_admin_customers():
-    """Get customer purchase history aggregated by email (no auth required)"""
+    """Get customer purchase history aggregated by email"""
     try:
         page = request.args.get('page', 1, type=int)
         per_page = min(request.args.get('per_page', 20, type=int), 100)
@@ -4676,8 +4860,9 @@ def get_admin_customers():
         return jsonify({'error': 'Failed to fetch customers'}), 500
 
 @app.route('/api/admin/customers/detail', methods=['GET'])
+@admin_required
 def get_admin_customer_detail():
-    """Get one customer's full purchase history by email (no auth required)"""
+    """Get one customer's full purchase history by email"""
     try:
         email = request.args.get('email', '').strip()
         if not email:
@@ -4718,8 +4903,9 @@ def get_admin_customer_detail():
         return jsonify({'error': 'Failed to fetch customer detail'}), 500
 
 @app.route('/api/admin/products', methods=['GET'])
+@admin_required
 def get_admin_products():
-    """Get products for admin management (no auth required)"""
+    """Get products for admin management"""
     try:
         page = request.args.get('page', 1, type=int)
         per_page = min(request.args.get('per_page', 20, type=int), 100)
@@ -4764,13 +4950,10 @@ def get_admin_products():
         return jsonify({'error': 'Failed to fetch products'}), 500
 
 @app.route('/api/admin/promo-codes/stats', methods=['GET'])
+@admin_required
 def get_promo_code_stats():
     """Get promo code statistics"""
     try:
-        # Temporarily disable auth check
-        # user_id = session.get('user_id')
-        # if not user_id:
-        #     return jsonify({'error': 'Authentication required'}), 401
         
         # Get all promo codes with usage stats
         promo_codes = PromoCode.query.all()
@@ -4806,13 +4989,10 @@ def get_promo_code_stats():
         return jsonify({'error': 'Failed to fetch promo code statistics'}), 500
 
 @app.route('/api/admin/promo-codes', methods=['POST'])
+@admin_required
 def create_promo_code():
     """Create new promo code"""
     try:
-        # Temporarily disable auth check for debugging
-        # user_id = session.get('user_id')
-        # if not user_id:
-        #     return jsonify({'error': 'Authentication required'}), 401
         
         data = request.get_json()
         
@@ -4854,13 +5034,10 @@ def create_promo_code():
         return jsonify({'error': 'Failed to create promo code'}), 500
 
 @app.route('/api/admin/promo-codes/<int:promo_id>', methods=['PUT'])
+@admin_required
 def update_promo_code(promo_id):
     """Update existing promo code"""
     try:
-        # Temporarily disable auth check for debugging
-        # user_id = session.get('user_id')
-        # if not user_id:
-        #     return jsonify({'error': 'Authentication required'}), 401
         
         promo = PromoCode.query.get(promo_id)
         if not promo:
@@ -4907,13 +5084,10 @@ def update_promo_code(promo_id):
         return jsonify({'error': 'Failed to update promo code'}), 500
 
 @app.route('/api/admin/promo-codes/<int:promo_id>', methods=['DELETE'])
+@admin_required
 def delete_promo_code(promo_id):
     """Delete promo code"""
     try:
-        # Temporarily disable auth check for debugging
-        # user_id = session.get('user_id')
-        # if not user_id:
-        #     return jsonify({'error': 'Authentication required'}), 401
         
         promo = PromoCode.query.get(promo_id)
         if not promo:
@@ -4933,13 +5107,10 @@ def delete_promo_code(promo_id):
         return jsonify({'error': 'Failed to delete promo code'}), 500
 
 @app.route('/api/admin/promo-codes', methods=['GET'])
+@admin_required
 def get_promo_codes():
     """Get all promo codes"""
     try:
-        # Temporarily disable auth check for debugging
-        # user_id = session.get('user_id')
-        # if not user_id:
-        #     return jsonify({'error': 'Authentication required'}), 401
         
         promo_codes = PromoCode.query.order_by(PromoCode.created_at.desc()).all()
         return jsonify({
@@ -4977,6 +5148,7 @@ def get_gst_rate_api():
 
 
 @app.route('/api/admin/gst', methods=['PUT'])
+@admin_required
 def update_gst_rate_api():
     """Update the GST rate (percentage)."""
     try:
@@ -5086,6 +5258,7 @@ def get_shipping_settings_api():
 
 
 @app.route('/api/admin/shipping-settings', methods=['PUT'])
+@admin_required
 def update_shipping_settings_api():
     """Update shipping settings: enabled regions and weight slab costs."""
     try:
@@ -5140,8 +5313,9 @@ def update_shipping_settings_api():
         return jsonify({'error': 'Failed to update shipping settings'}), 500
 
 @app.route('/api/admin/products', methods=['POST'])
+@admin_required
 def create_admin_product():
-    """Create a new product (no auth required)"""
+    """Create a new product"""
     try:
         data = request.get_json()
         app.logger.info(f"Received product data: {data}")
@@ -5231,8 +5405,9 @@ def create_admin_product():
         return jsonify({'error': f'Failed to create product: {str(e)}'}), 500
 
 @app.route('/api/admin/products/<int:product_id>', methods=['PUT'])
+@admin_required
 def update_admin_product(product_id):
-    """Update an existing product (no auth required)"""
+    """Update an existing product"""
     try:
         product = Product.query.get(product_id)
         if not product:
@@ -5308,8 +5483,9 @@ def update_admin_product(product_id):
         return jsonify({'error': f'Failed to update product: {str(e)}'}), 500
 
 @app.route('/api/admin/products/<int:product_id>', methods=['DELETE'])
+@admin_required
 def delete_admin_product(product_id):
-    """Delete a product (no auth required)"""
+    """Delete a product"""
     try:
         logger.info(f"DELETE request for product {product_id}")
         
@@ -5335,9 +5511,6 @@ def delete_admin_product(product_id):
         return jsonify({'error': f'Failed to delete product: {str(e)}'}), 500
     """Adjust product stock quantity (admin only)"""
     try:
-        user_id = session.get('user_id')
-        if not user_id:
-            return jsonify({'error': 'Authentication required'}), 401
         
         product = Product.query.get(product_id)
         if not product:
@@ -5370,8 +5543,9 @@ def delete_admin_product(product_id):
         return jsonify({'error': f'Failed to adjust stock: {str(e)}'}), 500
 
 @app.route('/api/admin/categories', methods=['GET'])
+@admin_required
 def get_admin_categories():
-    """Get all categories for admin management, including inactive ones (no auth required)"""
+    """Get all categories for admin management, including inactive ones"""
     try:
         categories = Category.query.order_by(Category.sort_order, Category.name).all()
 
@@ -5384,8 +5558,9 @@ def get_admin_categories():
         return jsonify({'error': 'Failed to fetch categories'}), 500
 
 @app.route('/api/admin/categories', methods=['POST'])
+@admin_required
 def create_admin_category():
-    """Create a new category (no auth required)"""
+    """Create a new category"""
     try:
         data = request.get_json()
         
@@ -5424,8 +5599,9 @@ def create_admin_category():
         return jsonify({'error': f'Failed to create category: {str(e)}'}), 500
 
 @app.route('/api/admin/categories/<int:category_id>', methods=['PUT'])
+@admin_required
 def update_admin_category(category_id):
-    """Update an existing category (no auth required)"""
+    """Update an existing category"""
     try:
         category = Category.query.get(category_id)
         if not category:
@@ -5457,8 +5633,9 @@ def update_admin_category(category_id):
         return jsonify({'error': f'Failed to update category: {str(e)}'}), 500
 
 @app.route('/api/admin/categories/<int:category_id>', methods=['DELETE'])
+@admin_required
 def delete_admin_category(category_id):
-    """Delete a category (no auth required)"""
+    """Delete a category"""
     try:
         category = Category.query.get(category_id)
         if not category:
@@ -5488,6 +5665,7 @@ def delete_admin_category(category_id):
 # -----------------------------------------------------------------------------
 
 @app.route('/api/contact', methods=['POST'])
+@limiter.limit("5 per minute")
 def submit_contact_message():
     """Handle contact form submissions by emailing the admin inbox"""
     try:
@@ -5524,6 +5702,7 @@ def submit_contact_message():
 # -----------------------------------------------------------------------------
 
 @app.route('/api/newsletter/subscribe', methods=['POST'])
+@limiter.limit("5 per minute")
 def subscribe_newsletter():
     """Subscribe to newsletter"""
     try:
@@ -6099,6 +6278,7 @@ def create_cod_order():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/api/payment/initiate', methods=['POST'])
+@limiter.limit("20 per minute")
 def initiate_phonepe_payment():
     'Initiate a PhonePe payment (V2 OAuth with V1 fallback).'
     # Expects JSON: { amount: number (INR), mobile?, user_id?, order_id?, payment_method? }
@@ -6516,24 +6696,21 @@ def phonepe_webhook():
     # Called by PhonePe to notify about payment status changes.
     # Protected by Basic Authentication configured in PhonePe dashboard.
     try:
-        # Verify Basic Authentication
+        # Verify Basic Authentication (primary mechanism configured in PhonePe dashboard)
         auth = request.authorization
-        if auth:
-            if not (auth.username == PHONEPE_WEBHOOK_USER and auth.password == PHONEPE_WEBHOOK_PASS):
+        basic_auth_ok = False
+        if auth and PHONEPE_WEBHOOK_PASS:
+            if auth.username == PHONEPE_WEBHOOK_USER and auth.password == PHONEPE_WEBHOOK_PASS:
+                basic_auth_ok = True
+            else:
                 logger.warning(f"Webhook auth failed for user: {auth.username}")
                 return jsonify({'error': 'Unauthorized'}), 401
-        else:
-            # Check for X-VERIFY header if no basic auth
-            x_verify = request.headers.get('X-VERIFY')
-            if not x_verify:
-                logger.warning("Webhook received without authentication")
-                # Allow for now but log it - PhonePe may not always send auth
-                pass
 
         # Parse the response
         data = request.get_json() or {}
         response_base64 = data.get('response')
-        
+
+        checksum_ok = False
         if response_base64:
             # Verify checksum if X-VERIFY header is present
             x_verify = request.headers.get('X-VERIFY')
@@ -6541,7 +6718,18 @@ def phonepe_webhook():
                 if not verify_phonepe_callback(response_base64, x_verify):
                     logger.warning("Webhook checksum verification failed")
                     return jsonify({'error': 'Invalid checksum'}), 400
-            
+                checksum_ok = True
+
+        # Reject unauthenticated webhook calls once at least one verification
+        # mechanism is actually configured. If neither is configured, we can't
+        # verify the caller at all, so we still process but log loudly.
+        if not basic_auth_ok and not checksum_ok:
+            if PHONEPE_WEBHOOK_PASS or PHONEPE_SALT_KEY:
+                logger.warning("Webhook rejected: no valid Basic Auth or X-VERIFY checksum provided")
+                return jsonify({'error': 'Unauthorized'}), 401
+            logger.warning("Webhook received with no verification configured (PHONEPE_WEBHOOK_PASS/PHONEPE_SALT_KEY unset) - processing unverified")
+
+        if response_base64:
             # Decode the response
             response_json = base64.b64decode(response_base64).decode('utf-8')
             response_data = json.loads(response_json)

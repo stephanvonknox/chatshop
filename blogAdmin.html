@@ -355,7 +355,7 @@
     async function loadStats() {
         try {
             const [flaskRes, backlogRes] = await Promise.all([
-                fetch('/api/admin/blog/posts').then(r => r.json()).catch(() => ({ posts: [] })),
+                fetch('/api/admin/blog/posts', { credentials: 'include' }).then(r => r.json()).catch(() => ({ posts: [] })),
                 fetch('/api/article-backlog/stats').then(r => r.json()).catch(() => ({ ok: false }))
             ]);
             const published = (flaskRes.posts || []).filter(p => p.is_published);
@@ -383,7 +383,7 @@
     // ── Published Posts ──
     async function loadPublishedPosts() {
         try {
-            const r = await fetch('/api/admin/blog/posts');
+            const r = await fetch('/api/admin/blog/posts', { credentials: 'include' });
             const d = await r.json();
             allPosts = d.posts || [];
             applyPostsFilter();
