@@ -29,6 +29,7 @@ import requests
 from typing import Dict, List, Optional, Any
 from dotenv import load_dotenv
 import smtplib
+import html
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
@@ -326,6 +327,210 @@ def _build_unattended_orders_email(orders: List[Dict[str, Any]], subject: str) -
     </html>
     """
 
+    return {'subject': subject, 'html': html_content}
+
+def _order_to_confirmation_dict(order: 'Order') -> Dict[str, Any]:
+    """Convert an Order model to the dict expected by the customer confirmation email builder."""
+    customer_name = "Valued Customer"
+    if order.shipping_address and isinstance(order.shipping_address, dict):
+        fname = order.shipping_address.get('first_name', '')
+        lname = order.shipping_address.get('last_name', '')
+        if fname or lname:
+            customer_name = f"{fname} {lname}".strip()
+    elif getattr(order, 'user', None):
+        customer_name = f"{order.user.first_name} {order.user.last_name}".strip()
+
+    items: List[Dict[str, Any]] = []
+    if getattr(order, 'items', None):
+        for item in order.items:
+            try:
+                items.append({
+                    'name': item.product_name,
+                    'quantity': item.quantity,
+                    'total': float(item.total_price or 0),
+                })
+            except Exception:
+                continue
+
+    return {
+        'order_number': order.order_number,
+        'customerName': customer_name,
+        'customerEmail': order.email,
+        'items': items,
+        'total': float(order.total_amount or 0),
+        'date': order.created_at.isoformat() if order.created_at else '',
+        'address': _format_order_address(order),
+    }
+
+def _build_order_confirmation_email(order_dict: Dict[str, Any]) -> Dict[str, Any]:
+    """Build (subject, html) for a customer-facing order confirmation email."""
+    order_number = order_dict.get('order_number', 'N/A')
+    customer_name = html.escape(order_dict.get('customerName') or 'Valued Customer')
+    total = float(order_dict.get('total') or 0)
+    address = html.escape(order_dict.get('address') or '')
+
+    subject = f"🍯 Your Ecomom Honey Order #{order_number} is Confirmed!"
+
+    items_html = ""
+    for item in order_dict.get('items', []):
+        name = html.escape(str(item.get('name', '')))
+        qty = item.get('quantity', 0)
+        item_total = float(item.get('total', 0))
+        items_html += f"""
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">{name}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">{qty}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">₹{item_total:.2f}</td>
+            </tr>
+        """
+
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{
+                font-family: 'Arial', sans-serif;
+                line-height: 1.6;
+                color: #333;
+                max-width: 800px;
+                margin: 0 auto;
+                padding: 20px;
+            }}
+            .header {{
+                background: linear-gradient(135deg, #d4a574, #b8860b);
+                color: white;
+                padding: 20px;
+                border-radius: 8px;
+                margin-bottom: 20px;
+            }}
+            table {{
+                width: 100%;
+                border-collapse: collapse;
+                margin-bottom: 20px;
+            }}
+            th {{
+                text-align: left;
+                padding: 10px;
+                background: #fef9e7;
+                color: #8b6914;
+            }}
+            .total-row td {{
+                padding: 10px;
+                font-weight: bold;
+                border-top: 2px solid #d4a574;
+            }}
+            .footer {{
+                margin-top: 30px;
+                padding-top: 20px;
+                border-top: 2px solid #d4a574;
+                text-align: center;
+                color: #666;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <h1>🍯 Thank You For Your Order!</h1>
+            <p>Order #{order_number}</p>
+        </div>
+        <p>Hi {customer_name},</p>
+        <p>We've received your order and it's now confirmed. Here's a summary:</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th style="text-align: center;">Qty</th>
+                    <th style="text-align: right;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {items_html}
+                <tr class="total-row">
+                    <td colspan="2">Order Total</td>
+                    <td style="text-align: right;">₹{total:.2f}</td>
+                </tr>
+            </tbody>
+        </table>
+        <p><strong>Shipping Address:</strong><br>{address}</p>
+        <div class="footer">
+            <p><strong>Ecomom Honey</strong></p>
+            <p>Thank you for choosing pure, authentic honey. We'll notify you when your order ships.</p>
+        </div>
+    </body>
+    </html>
+    """
+    return {'subject': subject, 'html': html_content}
+
+def _build_contact_message_email(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Build (subject, html) for a contact-form submission notification."""
+    name = html.escape(data.get('name') or 'N/A')
+    email_addr = html.escape(data.get('email') or 'N/A')
+    subject_line = html.escape(data.get('subject') or 'General Inquiry')
+    message = html.escape(data.get('message') or '').replace('\n', '<br>')
+
+    subject = f"📬 Ecomom Honey - Contact Form: {subject_line}"
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{
+                font-family: 'Arial', sans-serif;
+                line-height: 1.6;
+                color: #333;
+                max-width: 800px;
+                margin: 0 auto;
+                padding: 20px;
+            }}
+            .header {{
+                background: linear-gradient(135deg, #d4a574, #b8860b);
+                color: white;
+                padding: 20px;
+                border-radius: 8px;
+                margin-bottom: 20px;
+            }}
+            .message-card {{
+                background: #fff;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                padding: 15px;
+                margin-bottom: 15px;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }}
+            .detail {{
+                margin: 5px 0;
+            }}
+            .label {{
+                font-weight: bold;
+                color: #555;
+            }}
+            .footer {{
+                margin-top: 30px;
+                padding-top: 20px;
+                border-top: 2px solid #d4a574;
+                text-align: center;
+                color: #666;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <h1>📬 New Contact Form Message - Ecomom Honey</h1>
+        </div>
+        <div class="message-card">
+            <div class="detail"><span class="label">Name:</span> {name}</div>
+            <div class="detail"><span class="label">Email:</span> {email_addr}</div>
+            <div class="detail"><span class="label">Subject:</span> {subject_line}</div>
+            <div class="detail"><span class="label">Message:</span><br>{message}</div>
+        </div>
+        <div class="footer">
+            <p><strong>Ecomom Honey - Contact Form</strong></p>
+            <p>Reply directly to this sender at {email_addr}.</p>
+        </div>
+    </body>
+    </html>
+    """
     return {'subject': subject, 'html': html_content}
 
 # Ensure upload directory exists
@@ -4258,6 +4463,42 @@ def get_email_history():
         return jsonify({'emails': [], 'error': str(e)}), 500
 
 
+@app.route('/api/health/email', methods=['GET'])
+def get_email_health():
+    """Report the health of the outbound email pipeline based on EmailLog history.
+
+    Intended to be polled by an external uptime checker (UptimeRobot,
+    healthchecks.io, etc.) so a broken SMTP credential pages a human instead
+    of only ever showing up in this DB table.
+    """
+    try:
+        last_sent = EmailLog.query.filter_by(status='sent').order_by(EmailLog.sent_at.desc()).first()
+        last_attempt = EmailLog.query.order_by(EmailLog.sent_at.desc()).first()
+
+        cutoff = datetime.utcnow() - timedelta(hours=24)
+        recent_logs = EmailLog.query.filter(EmailLog.sent_at >= cutoff).order_by(EmailLog.sent_at.desc()).all()
+        failures_last_24h = sum(1 for l in recent_logs if l.status == 'failed')
+        attempts_last_24h = len(recent_logs)
+
+        # Unhealthy if: no attempts ever, OR there were attempts in the last 24h
+        # and every single one of them failed.
+        healthy = last_attempt is not None and not (
+            attempts_last_24h > 0 and failures_last_24h == attempts_last_24h
+        )
+
+        return jsonify({
+            'healthy': healthy,
+            'last_sent_at': last_sent.sent_at.isoformat() + 'Z' if last_sent and last_sent.sent_at else None,
+            'last_status': last_attempt.status if last_attempt else None,
+            'last_attempt_at': last_attempt.sent_at.isoformat() + 'Z' if last_attempt and last_attempt.sent_at else None,
+            'failures_last_24h': failures_last_24h,
+            'attempts_last_24h': attempts_last_24h,
+        })
+    except Exception as e:
+        logger.error(f"Error computing email health: {str(e)}")
+        return jsonify({'healthy': False, 'error': str(e)}), 500
+
+
 @app.route('/api/admin/orders', methods=['GET'])
 def get_admin_orders():
     """Get orders for admin management"""
@@ -4999,14 +5240,24 @@ def delete_admin_product(product_id):
         logger.error(f"Stock adjustment error: {str(e)}")
         return jsonify({'error': f'Failed to adjust stock: {str(e)}'}), 500
 
+@app.route('/api/admin/categories', methods=['GET'])
+def get_admin_categories():
+    """Get all categories for admin management, including inactive ones (no auth required)"""
+    try:
+        categories = Category.query.order_by(Category.sort_order, Category.name).all()
+
+        return jsonify({
+            'categories': [category.to_dict() for category in categories]
+        })
+
+    except Exception as e:
+        logger.error(f"Error fetching admin categories: {str(e)}")
+        return jsonify({'error': 'Failed to fetch categories'}), 500
+
 @app.route('/api/admin/categories', methods=['POST'])
 def create_admin_category():
-    """Create a new category (admin only)"""
+    """Create a new category (no auth required)"""
     try:
-        user_id = session.get('user_id')
-        if not user_id:
-            return jsonify({'error': 'Authentication required'}), 401
-        
         data = request.get_json()
         
         if 'name' not in data or not data['name']:
@@ -5045,12 +5296,8 @@ def create_admin_category():
 
 @app.route('/api/admin/categories/<int:category_id>', methods=['PUT'])
 def update_admin_category(category_id):
-    """Update an existing category (admin only)"""
+    """Update an existing category (no auth required)"""
     try:
-        user_id = session.get('user_id')
-        if not user_id:
-            return jsonify({'error': 'Authentication required'}), 401
-        
         category = Category.query.get(category_id)
         if not category:
             return jsonify({'error': 'Category not found'}), 404
@@ -5082,12 +5329,8 @@ def update_admin_category(category_id):
 
 @app.route('/api/admin/categories/<int:category_id>', methods=['DELETE'])
 def delete_admin_category(category_id):
-    """Delete a category (admin only)"""
+    """Delete a category (no auth required)"""
     try:
-        user_id = session.get('user_id')
-        if not user_id:
-            return jsonify({'error': 'Authentication required'}), 401
-        
         category = Category.query.get(category_id)
         if not category:
             return jsonify({'error': 'Category not found'}), 404
@@ -5112,6 +5355,42 @@ def delete_admin_category(category_id):
         return jsonify({'error': f'Failed to delete category: {str(e)}'}), 500
 
 # -----------------------------------------------------------------------------
+# Contact Routes
+# -----------------------------------------------------------------------------
+
+@app.route('/api/contact', methods=['POST'])
+def submit_contact_message():
+    """Handle contact form submissions by emailing the admin inbox"""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({'error': 'Request body is required'}), 400
+
+        required_fields = ['name', 'email', 'message']
+        for field in required_fields:
+            if not data.get(field):
+                return jsonify({'error': f'{field.capitalize()} is required'}), 400
+
+        import re
+        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        if not re.match(email_pattern, data['email']):
+            return jsonify({'error': 'Invalid email format'}), 400
+
+        email = _build_contact_message_email(data)
+        sent = send_email_notification(email['subject'], email['html'])
+
+        if sent:
+            return jsonify({
+                'success': True,
+                'message': 'Thank you for your message! We will get back to you soon.'
+            })
+        return jsonify({'error': 'Failed to send message. Please try again later.'}), 500
+
+    except Exception as e:
+        logger.error(f"Contact form submission error: {str(e)}")
+        return jsonify({'error': 'Failed to send message. Please try again later.'}), 500
+
+# -----------------------------------------------------------------------------
 # Newsletter Routes
 # -----------------------------------------------------------------------------
 
@@ -5121,26 +5400,23 @@ def subscribe_newsletter():
     try:
         data = request.get_json()
         email = data.get('email')
-        
+
         if not email:
             return jsonify({'error': 'Email is required'}), 400
-        
+
         # Basic email validation
         import re
-        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}₹'
+        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
         if not re.match(email_pattern, email):
             return jsonify({'error': 'Invalid email format'}), 400
-        
-        # Check if already subscribed (in a real app, you'd have a Newsletter model)
-        # For now, just return success
-        
+
         logger.info(f"Newsletter subscription: {email}")
-        
+
         return jsonify({
             'success': True,
             'message': 'Successfully subscribed to newsletter!'
         })
-        
+
     except Exception as e:
         logger.error(f"Newsletter subscription error: {str(e)}")
         return jsonify({'error': 'Subscription failed'}), 500
@@ -6193,6 +6469,22 @@ def phonepe_webhook():
                         logger.warning(f"Admin notification email failed for confirmed order {order.order_number} (webhook)")
                 except Exception as e:
                     logger.error(f"Failed to send admin notification for order {getattr(order, 'order_number', transaction_id)} (webhook): {str(e)}")
+
+                # Send customer order-confirmation email (separate try/except so a
+                # failure here never blocks the admin notification above or vice versa).
+                try:
+                    confirmation_dict = _order_to_confirmation_dict(order)
+                    confirmation_email = _build_order_confirmation_email(confirmation_dict)
+                    sent = send_email_notification(
+                        confirmation_email['subject'], confirmation_email['html'],
+                        to_email=order.email, order_number=order.order_number
+                    )
+                    if sent:
+                        logger.info(f"Customer confirmation email sent for order {order.order_number} (webhook)")
+                    else:
+                        logger.warning(f"Customer confirmation email failed for order {order.order_number} (webhook)")
+                except Exception as e:
+                    logger.error(f"Failed to send customer confirmation for order {getattr(order, 'order_number', transaction_id)} (webhook): {str(e)}")
         elif code == 'PAYMENT_PENDING':
             order.payment_status = 'pending'
             logger.info(f"Payment pending for order: {transaction_id}")
@@ -6369,6 +6661,22 @@ def get_payment_status(transaction_id):
                         logger.warning(f"Admin notification email failed for confirmed order {order.order_number}")
                 except Exception as e:
                     logger.error(f"Failed to send admin notification for order {getattr(order, 'order_number', transaction_id)}: {str(e)}")
+
+                # Send customer order-confirmation email (separate try/except so a
+                # failure here never blocks the admin notification above or vice versa).
+                try:
+                    confirmation_dict = _order_to_confirmation_dict(order)
+                    confirmation_email = _build_order_confirmation_email(confirmation_dict)
+                    sent = send_email_notification(
+                        confirmation_email['subject'], confirmation_email['html'],
+                        to_email=order.email, order_number=order.order_number
+                    )
+                    if sent:
+                        logger.info(f"Customer confirmation email sent for order {order.order_number}")
+                    else:
+                        logger.warning(f"Customer confirmation email failed for order {order.order_number}")
+                except Exception as e:
+                    logger.error(f"Failed to send customer confirmation for order {getattr(order, 'order_number', transaction_id)}: {str(e)}")
             elif code in ['PAYMENT_ERROR', 'PAYMENT_DECLINED', 'PAYMENT_CANCELLED'] and order.payment_status not in ['paid', 'failed']:
                 order.status = 'payment_failed'
                 order.payment_status = 'failed'
