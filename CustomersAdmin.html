@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customers Administration - Ecomom Honey</title>
+  <link rel="icon" type="image/png" href="Logo.png" sizes="64x64">
+
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --honey-gold: #d4a574;
+      --honey-amber: #b8860b;
+      --honey-dark: #8b6914;
+      --forest-green: #2d5016;
+      --forest-light: #4a7c59;
+      --cream: #fef9e7;
+      --danger: #dc3545;
+      --success: #28a745;
+      --warning: #ffc107;
+      --info: #17a2b8;
+      --gray-100: #f8f9fa;
+      --gray-200: #e9ecef;
+      --gray-300: #dee2e6;
+      --gray-600: #6c757d;
+      --gray-700: #495057;
+      --gray-800: #343a40;
+      --gray-900: #212529;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--gray-100);
+      color: var(--gray-900);
+      line-height: 1.6;
+    }
+
+    .admin-header {
+      background: linear-gradient(135deg, var(--honey-dark), var(--honey-amber));
+      color: white;
+      padding: 1.5rem 2rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .admin-header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .admin-header h1::before { content: "👥"; font-size: 2.2rem; }
+
+    .admin-header .subtitle { font-size: 0.9rem; opacity: 0.9; margin-top: 0.25rem; }
+
+    .container { max-width: 1600px; margin: 0 auto; padding: 2rem; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      border-left: 4px solid var(--honey-amber);
+    }
+
+    .stat-card .label {
+      font-size: 0.875rem;
+      color: var(--gray-600);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .stat-card .value {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--honey-dark);
+      margin: 0.5rem 0;
+    }
+
+    .stat-card .trend { font-size: 0.875rem; color: var(--success); font-weight: 600; }
+
+    .toolbar {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toolbar-left { display: flex; gap: 1rem; flex: 1; align-items: center; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 0.75rem; align-items: center; }
+
+    .search-box { position: relative; flex: 1; min-width: 250px; max-width: 400px; }
+
+    .search-box input {
+      width: 100%;
+      padding: 0.75rem 1rem 0.75rem 2.75rem;
+      border: 2px solid var(--gray-300);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus { outline: none; border-color: var(--honey-amber); }
+
+    .search-box::before {
+      content: "🔍";
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.2rem;
+    }
+
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+      color: white;
+      box-shadow: 0 4px 12px rgba(212,165,116,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(212,165,116,0.4); }
+
+    .btn-secondary { background: var(--gray-600); color: white; }
+    .btn-secondary:hover { background: var(--gray-800); }
+
+    .customers-table-container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+
+    .customers-table { width: 100%; border-collapse: collapse; }
+    .customers-table thead { background: var(--gray-100); }
+
+    .customers-table th {
+      padding: 1rem;
+      text-align: left;
+      font-weight: 700;
+      font-size: 0.875rem;
+      color: var(--gray-700);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 2px solid var(--gray-300);
+    }
+
+    .customers-table td { padding: 1rem; border-bottom: 1px solid var(--gray-200); vertical-align: middle; }
+    .customers-table tbody tr:hover { background: var(--gray-100); }
+
+    .customer-name { font-weight: 600; color: var(--gray-900); }
+    .customer-email { font-size: 0.875rem; color: var(--gray-600); }
+
+    .badge {
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: inline-block;
+    }
+
+    .badge-success { background: #d4edda; color: #155724; }
+    .badge-danger { background: #f8d7da; color: #721c24; }
+    .badge-warning { background: #fff3cd; color: #856404; }
+    .badge-secondary { background: var(--gray-300); color: var(--gray-700); }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal.active { display: flex; }
+
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      max-width: 800px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+
+    .modal-header {
+      padding: 2rem;
+      border-bottom: 2px solid var(--gray-200);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(135deg, var(--honey-gold), var(--honey-amber));
+      color: white;
+      border-radius: 16px 16px 0 0;
+    }
+
+    .modal-header h2 { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; }
+
+    .modal-close {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      font-size: 1.5rem;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover { background: rgba(255,255,255,0.3); }
+
+    .modal-body { padding: 2rem; }
+
+    .detail-section { margin-bottom: 1.5rem; }
+    .detail-section h3 {
+      font-size: 1.1rem;
+      color: var(--forest-green);
+      margin-bottom: 0.75rem;
+      border-bottom: 1px solid var(--gray-200);
+      padding-bottom: 0.5rem;
+    }
+
+    .detail-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .detail-table th {
+      text-align: left;
+      padding: 0.5rem;
+      color: var(--gray-600);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--gray-300);
+    }
+    .detail-table td { padding: 0.5rem; border-bottom: 1px solid var(--gray-200); }
+
+    .muted-line { color: var(--gray-600); font-size: 0.9rem; font-style: italic; }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .pagination button {
+      padding: 0.5rem 1rem;
+      border: 2px solid var(--gray-300);
+      background: white;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .pagination button:hover:not(:disabled) {
+      background: var(--honey-amber);
+      color: white;
+      border-color: var(--honey-amber);
+    }
+
+    .pagination button:disabled { opacity: 0.3; cursor: not-allowed; }
+    .pagination .page-info { padding: 0 1rem; font-weight: 600; color: var(--gray-700); }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: white;
+      padding: 1rem 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 6px 30px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      min-width: 300px;
+      z-index: 2000;
+      border-left: 4px solid var(--success);
+    }
+
+    .toast.error { border-left-color: var(--danger); }
+    .toast .toast-icon { font-size: 1.5rem; }
+    .toast .toast-message { flex: 1; font-weight: 600; }
+    .toast .toast-close {
+      background: none;
+      border: none;
+      font-size: 1.25rem;
+      cursor: pointer;
+      color: var(--gray-600);
+    }
+
+    .loading { text-align: center; padding: 4rem 2rem; color: var(--gray-600); }
+
+    .spinner {
+      display: inline-block;
+      width: 50px;
+      height: 50px;
+      border: 4px solid var(--gray-300);
+      border-top-color: var(--honey-amber);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state { text-align: center; padding: 3rem 2rem; color: var(--gray-600); }
+  </style>
+</head>
+<body>
+  <div class="admin-header">
+    <h1>Customers Administration</h1>
+    <div class="subtitle">Purchase history and incomplete purchases, per customer</div>
+  </div>
+
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="label">Total Customers</div>
+        <div class="value" id="stat-total">0</div>
+        <div class="trend">Distinct order emails</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total Revenue</div>
+        <div class="value" id="stat-revenue">₹0</div>
+        <div class="trend">From completed orders only</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">With Incomplete Purchases</div>
+        <div class="value" id="stat-incomplete">0</div>
+        <div class="trend">Payment started, never completed</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Avg Orders / Customer</div>
+        <div class="value" id="stat-avg">0</div>
+        <div class="trend">All orders, all statuses</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Search customers by email...">
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <button class="btn btn-secondary" onclick="loadCustomers(1)">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <div class="customers-table-container">
+      <table class="customers-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th style="width: 130px;">Completed Orders</th>
+            <th style="width: 110px;">Incomplete</th>
+            <th style="width: 120px;">Total Spent</th>
+            <th style="width: 140px;">Last Order</th>
+            <th style="width: 100px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="customersTableBody">
+          <tr>
+            <td colspan="7" class="loading">
+              <div class="spinner"></div>
+              <p style="margin-top: 1rem;">Loading customers...</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <button id="prevPage" onclick="changePage(-1)">← Previous</button>
+      <span class="page-info">
+        Page <strong id="currentPage">1</strong> of <strong id="totalPages">1</strong>
+      </span>
+      <button id="nextPage" onclick="changePage(1)">Next →</button>
+    </div>
+  </div>
+
+  <!-- Customer Detail Modal -->
+  <div class="modal" id="customerDetailModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="detailModalTitle">Customer Details</h2>
+        <button class="modal-close" onclick="closeCustomerDetailModal()">×</button>
+      </div>
+      <div class="modal-body" id="detailModalBody">
+        <!-- Populated by viewCustomer() -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '/api';
+    const ITEMS_PER_PAGE = 20;
+
+    let currentPage = 1;
+    let totalPages = 1;
+    let searchTerm = '';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadCustomers(1);
+      document.getElementById('searchInput').addEventListener('input', debounce(() => {
+        searchTerm = document.getElementById('searchInput').value.trim();
+        loadCustomers(1);
+      }, 300));
+    });
+
+    function debounce(func, wait) {
+      let timeout;
+      return function(...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func(...args), wait);
+      };
+    }
+
+    async function loadCustomers(page) {
+      currentPage = page;
+      try {
+        const params = new URLSearchParams({
+          page: page,
+          per_page: ITEMS_PER_PAGE,
+          search: searchTerm
+        });
+        const response = await fetch(`${API_BASE}/admin/customers?${params.toString()}`, {
+          cache: 'no-store'
+        });
+        if (!response.ok) throw new Error(`Failed to fetch customers: ${response.status}`);
+
+        const data = await response.json();
+        renderStats(data.stats);
+        renderTable(data.customers);
+        renderPagination(data.pagination);
+
+      } catch (error) {
+        console.error('Error loading customers:', error);
+        showToast('Failed to load customers', 'error');
+        document.getElementById('customersTableBody').innerHTML =
+          '<tr><td colspan="7" class="empty-state">Failed to load customers.</td></tr>';
+      }
+    }
+
+    function renderStats(stats) {
+      document.getElementById('stat-total').textContent = stats.total_customers;
+      document.getElementById('stat-revenue').textContent = `₹${stats.total_revenue.toFixed(2)}`;
+      document.getElementById('stat-incomplete').textContent = stats.customers_with_incomplete;
+      document.getElementById('stat-avg').textContent = stats.avg_orders_per_customer;
+    }
+
+    function renderTable(customers) {
+      const tbody = document.getElementById('customersTableBody');
+      if (!customers.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No customers found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = customers.map(c => `
+        <tr>
+          <td class="customer-name">${escapeHtml(c.display_name)}</td>
+          <td class="customer-email">${escapeHtml(c.email)}</td>
+          <td>${c.completed_orders}</td>
+          <td>${c.incomplete_count > 0 ? `<span class="badge badge-warning">⚠ ${c.incomplete_count}</span>` : '—'}</td>
+          <td>₹${c.total_spent.toFixed(2)}</td>
+          <td>${formatDate(c.last_order_at)}</td>
+          <td><button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;" onclick="viewCustomer('${encodeURIComponent(c.email)}')">View</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPagination(pagination) {
+      totalPages = pagination.pages || 1;
+      document.getElementById('currentPage').textContent = pagination.page;
+      document.getElementById('totalPages').textContent = totalPages;
+      document.getElementById('prevPage').disabled = !pagination.has_prev;
+      document.getElementById('nextPage').disabled = !pagination.has_next;
+    }
+
+    function changePage(delta) {
+      const newPage = currentPage + delta;
+      if (newPage < 1 || newPage > totalPages) return;
+      loadCustomers(newPage);
+    }
+
+    window.viewCustomer = async function(encodedEmail) {
+      try {
+        const response = await fetch(`${API_BASE}/admin/customers/detail?email=${encodedEmail}`, {
+          cache: 'no-store'
+        });
+        if (!response.ok) throw new Error(`Failed to fetch customer: ${response.status}`);
+
+        const data = await response.json();
+        renderCustomerDetail(data);
+        document.getElementById('customerDetailModal').classList.add('active');
+
+      } catch (error) {
+        console.error('Error loading customer detail:', error);
+        showToast('Failed to load customer details', 'error');
+      }
+    }
+
+    function renderCustomerDetail(data) {
+      document.getElementById('detailModalTitle').textContent = data.display_name;
+
+      const s = data.summary;
+      let html = `
+        <div class="detail-section">
+          <p><strong>${escapeHtml(data.email)}</strong> · Customer since ${formatDate(s.first_order_at)}</p>
+          <p>Total spent: <strong>₹${s.total_spent.toFixed(2)}</strong> across ${s.completed_count} completed order(s)</p>
+        </div>
+
+        <div class="detail-section">
+          <h3>Completed Purchases (${data.completed_orders.length})</h3>
+          ${renderOrderTable(data.completed_orders, 'success')}
+        </div>
+      `;
+
+      const incompleteAndFailed = data.incomplete_orders.length + data.failed_orders.length;
+      if (incompleteAndFailed > 0) {
+        html += `
+          <div class="detail-section">
+            <h3>Incomplete Purchases (${incompleteAndFailed})</h3>
+            ${renderOrderTable(data.incomplete_orders, 'warning', 'Payment Pending')}
+            ${renderOrderTable(data.failed_orders, 'danger', 'Payment Failed')}
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="detail-section">
+            <h3>Incomplete Purchases</h3>
+            <p class="muted-line">No incomplete purchases.</p>
+          </div>
+        `;
+      }
+
+      document.getElementById('detailModalBody').innerHTML = html;
+    }
+
+    function renderOrderTable(orders, badgeType, labelOverride) {
+      if (!orders.length) return '';
+      return `
+        <table class="detail-table">
+          <thead>
+            <tr><th>Order #</th><th>Date</th><th>Total</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            ${orders.map(o => `
+              <tr>
+                <td>${escapeHtml(o.order_number)}</td>
+                <td>${formatDate(o.created_at)}</td>
+                <td>₹${o.total_amount.toFixed(2)}</td>
+                <td><span class="badge badge-${badgeType}">${escapeHtml(labelOverride || o.status)}</span></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.closeCustomerDetailModal = function() {
+      document.getElementById('customerDetailModal').classList.remove('active');
+    }
+
+    function formatDate(isoString) {
+      if (!isoString) return '—';
+      const d = new Date(isoString);
+      return d.toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text == null ? '' : text;
+      return div.innerHTML;
+    }
+
+    function showToast(message, type = 'success') {
+      const existingToast = document.querySelector('.toast');
+      if (existingToast) existingToast.remove();
+
+      const toast = document.createElement('div');
+      toast.className = `toast ${type === 'error' ? 'error' : ''}`;
+      toast.innerHTML = `
+        <span class="toast-icon">${type === 'error' ? '❌' : '✅'}</span>
+        <span class="toast-message">${message}</span>
+        <button class="toast-close" onclick="this.parentElement.remove()">×</button>
+      `;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 5000);
+    }
+  </script>
+</body>
+</html>

@@ -4579,6 +4579,144 @@ def update_order_status(order_id):
         logger.error(f"Order status update error: {str(e)}")
         return jsonify({'error': 'Failed to update order status'}), 500
 
+def _derive_customer_name(order):
+    """Determine a display name for an order's customer (same logic as /api/transactions)"""
+    if order.shipping_address and isinstance(order.shipping_address, dict):
+        full_name = order.shipping_address.get('name', '')
+        if full_name:
+            return full_name.strip()
+        fname = order.shipping_address.get('first_name', '')
+        lname = order.shipping_address.get('last_name', '')
+        if fname or lname:
+            return f"{fname} {lname}".strip()
+    if order.user:
+        return f"{order.user.first_name} {order.user.last_name}"
+    return "Guest"
+
+@app.route('/api/admin/customers', methods=['GET'])
+def get_admin_customers():
+    """Get customer purchase history aggregated by email (no auth required)"""
+    try:
+        page = request.args.get('page', 1, type=int)
+        per_page = min(request.args.get('per_page', 20, type=int), 100)
+        search = request.args.get('search', '').strip().lower()
+
+        orders = Order.query.order_by(Order.created_at.desc()).all()
+
+        customers = {}
+        for order in orders:
+            key = (order.email or '').strip().lower()
+            if not key:
+                continue
+            if search and search not in key:
+                continue
+            if key not in customers:
+                customers[key] = {
+                    'email': order.email,
+                    'display_name': _derive_customer_name(order),
+                    'total_orders': 0,
+                    'completed_orders': 0,
+                    'total_spent': 0.0,
+                    'incomplete_count': 0,
+                    'failed_count': 0,
+                    'first_order_at': order.created_at,
+                    'last_order_at': order.created_at,
+                }
+            c = customers[key]
+            c['total_orders'] += 1
+            if order.status == 'payment_pending':
+                c['incomplete_count'] += 1
+            elif order.status == 'payment_failed':
+                c['failed_count'] += 1
+            else:
+                c['completed_orders'] += 1
+                c['total_spent'] += float(order.total_amount)
+            if order.created_at < c['first_order_at']:
+                c['first_order_at'] = order.created_at
+            if order.created_at > c['last_order_at']:
+                c['last_order_at'] = order.created_at
+
+        result = sorted(customers.values(), key=lambda c: c['last_order_at'], reverse=True)
+
+        total = len(result)
+        start = (page - 1) * per_page
+        page_items = result[start:start + per_page]
+
+        total_orders_all = sum(c['total_orders'] for c in result)
+        stats = {
+            'total_customers': total,
+            'total_revenue': round(sum(c['total_spent'] for c in result), 2),
+            'customers_with_incomplete': sum(1 for c in result if c['incomplete_count'] > 0),
+            'avg_orders_per_customer': round(total_orders_all / total, 2) if total else 0
+        }
+
+        return jsonify({
+            'stats': stats,
+            'customers': [
+                {
+                    **c,
+                    'total_spent': round(c['total_spent'], 2),
+                    'first_order_at': c['first_order_at'].isoformat(),
+                    'last_order_at': c['last_order_at'].isoformat()
+                }
+                for c in page_items
+            ],
+            'pagination': {
+                'page': page,
+                'per_page': per_page,
+                'total': total,
+                'pages': (total + per_page - 1) // per_page if total else 0,
+                'has_next': start + per_page < total,
+                'has_prev': page > 1
+            }
+        })
+
+    except Exception as e:
+        logger.error(f"Admin customers error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch customers'}), 500
+
+@app.route('/api/admin/customers/detail', methods=['GET'])
+def get_admin_customer_detail():
+    """Get one customer's full purchase history by email (no auth required)"""
+    try:
+        email = request.args.get('email', '').strip()
+        if not email:
+            return jsonify({'error': 'email query parameter is required'}), 400
+
+        orders = Order.query.filter(
+            db.func.lower(Order.email) == email.lower()
+        ).order_by(Order.created_at.desc()).all()
+
+        if not orders:
+            return jsonify({'error': 'Customer not found'}), 404
+
+        completed_orders = [o for o in orders if o.status not in ('payment_pending', 'payment_failed')]
+        incomplete_orders = [o for o in orders if o.status == 'payment_pending']
+        failed_orders = [o for o in orders if o.status == 'payment_failed']
+
+        total_spent = sum(float(o.total_amount) for o in completed_orders)
+
+        return jsonify({
+            'email': orders[0].email,
+            'display_name': _derive_customer_name(orders[0]),
+            'summary': {
+                'total_orders': len(orders),
+                'completed_count': len(completed_orders),
+                'incomplete_count': len(incomplete_orders),
+                'failed_count': len(failed_orders),
+                'total_spent': round(total_spent, 2),
+                'first_order_at': orders[-1].created_at.isoformat(),
+                'last_order_at': orders[0].created_at.isoformat()
+            },
+            'completed_orders': [o.to_dict() for o in completed_orders],
+            'incomplete_orders': [o.to_dict() for o in incomplete_orders],
+            'failed_orders': [o.to_dict() for o in failed_orders]
+        })
+
+    except Exception as e:
+        logger.error(f"Admin customer detail error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch customer detail'}), 500
+
 @app.route('/api/admin/products', methods=['GET'])
 def get_admin_products():
     """Get products for admin management (no auth required)"""
