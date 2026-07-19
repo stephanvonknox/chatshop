@@ -622,6 +622,7 @@ class Category(db.Model):
             'description': self.description,
             'image_url': self.image_url,
             'sort_order': self.sort_order,
+            'is_active': self.is_active,
             'product_count': len(self.products) if self.products else 0
         }
 
