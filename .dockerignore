@@ -1,0 +1,34 @@
+# Used by the docker/nginx/Dockerfile build (context: repo root).
+# Without this, the *entire* repo - including real .env files - gets
+# sent to the Docker daemon as build context, even though the Dockerfile
+# only COPYs *.html and static/. Keep this restrictive.
+
+.git/
+.gitignore
+
+.env
+.env.*
+!.env.example
+
+venv/
+**/venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+
+node_modules/
+**/node_modules/
+
+# Not needed by the nginx image build
+backend/
+tests/
+docs/
+deploy/
+SEO Toolkit/
+*.md
+*.db
+*.sqlite
+*.sqlite3
+instance/
+uploads/

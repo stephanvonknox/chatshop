@@ -1,0 +1,40 @@
+services:
+  app:
+    build:
+      context: ./backend
+    env_file:
+      - ./backend/.env
+    environment:
+      # Overridden regardless of what's in .env: DATABASE_URL there
+      # points at a Windows/host path that doesn't exist inside the
+      # container. Match the app's own default resolution instead
+      # (Flask-SQLAlchemy resolves this relative URI against the
+      # instance folder, i.e. /app/instance/ecomom_honey.db).
+      DATABASE_URL: sqlite:///ecomom_honey.db
+    volumes:
+      # Persist the SQLite database across container restarts/rebuilds.
+      - ./backend/instance:/app/instance
+      # Shared with nginx below, since app.py hardcodes uploads to this
+      # path and nginx serves /uploads/ directly rather than proxying it.
+      - uploads_data:/var/www/html/uploads
+    ports:
+      # Optional direct access for local debugging - the intended public
+      # entrypoint is nginx on 8080, not this.
+      - "5000:5000"
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    ports:
+      - "8080:80"
+    volumes:
+      - uploads_data:/usr/share/nginx/html/uploads:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  uploads_data:
