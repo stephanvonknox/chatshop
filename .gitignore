@@ -48,6 +48,11 @@ Thumbs.db
 .env
 .env.local
 .env.production
+.env.*
+*.env.bak
+*.env.*.bak
+!.env.example
+!**/.env.example
 
 # Database
 *.db
