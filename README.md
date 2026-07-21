@@ -17,32 +17,56 @@ Frontend (HTML/CSS/JS)          Backend (Python Flask)
 ## 📁 Project Structure
 
 ```
-h/
-├── Frontend Files:
-│   ├── honey Website.html      # Main landing page
-│   ├── Product_Listing_Page.html
-│   ├── Product_Detail_Page.html
-│   ├── honeyCart.html         # Shopping cart page
-│   ├── honeyBlog.html         # Blog/journal page
-│   ├── landingPage.html       # Alternative landing
-│   ├── landingNew.html        # New landing design
-│   ├── Logo.png               # Company logo
-│   ├── 1st.png, 2nd.png      # Product images
-│   └── notes.txt              # Design notes
+chatshop/                          ← monorepo root
 │
-├── Backend System:
-│   ├── backend/
-│   │   ├── app.py             # Main Flask application
-│   │   ├── config.py          # Configuration settings
-│   │   ├── requirements.txt   # Python dependencies
-│   │   ├── run.py             # Production startup script
-│   │   ├── api_client.py      # Python API client
-│   │   ├── test_api.py        # Comprehensive tests
-│   │   ├── README.md          # Backend documentation
-│   │   └── .env.example       # Environment template
-│   │
-│   ├── frontend-integration.js # API integration for frontend
-│   └── setup.sh               # Complete setup script
+├── backend/                       ← Python/Flask API server
+│   ├── app.py                     # Main Flask application (281 KB)
+│   ├── run.py / wsgi.py           # Server entry points
+│   ├── api_client.py              # Python API client helper
+│   ├── requirements.txt           # Python dependencies
+│   ├── .env.example               # Environment template
+│   ├── instance/                  # SQLite database files
+│   ├── migrations/                # DB migration scripts
+│   ├── services/                  # google_auth.py etc.
+│   ├── scripts/                   # Utility & migration scripts
+│   ├── tests/                     # All test_*.py files
+│   ├── logs/                      # App log files
+│   └── uploads/                   # User-uploaded files
+│
+├── frontend/                      ← Admin + public HTML/CSS/JS site
+│   ├── *.html                     # 38 pages (admin, shop, blog…)
+│   └── static/                    # CSS, JS, images
+│       └── js/
+│           └── frontend-integration.js
+│
+├── customer-frontend/             ← Next.js customer-facing app
+│   └── src/
+│
+├── seo-toolkit/                   ← SEO automation tooling (Node.js)
+│   └── server.js, *.js …
+│
+├── services/                      ← Standalone microservices
+│   ├── honey/                     # Honey service (Python)
+│   └── reel-creators/             # Reel creators service
+│
+├── infra/                         ← All infrastructure configuration
+│   ├── docker/                    # Dockerfiles & nginx configs
+│   ├── deploy/                    # Deployment scripts & nginx .conf
+│   └── scripts/                   # Server setup shell scripts
+│
+├── assets/                        ← Shared project-level images
+│   └── corossol/                  # Product reference images
+│
+├── docs/                          ← Documentation
+│   └── archive/                   # Backup/archived files
+│
+├── tests/                         ← Root integration/E2E tests
+│
+├── docker-compose.yml             ← Docker orchestration
+├── .env.example                   ← Root env template
+├── .gitignore
+├── robots.txt / sitemap.xml
+└── README.md
 ```
 
 ## 🚀 Quick Start
@@ -51,8 +75,8 @@ h/
 
 ```bash
 # Make setup script executable and run
-chmod +x setup.sh
-./setup.sh
+chmod +x infra/scripts/setup.sh
+./infra/scripts/setup.sh
 ```
 
 ### Option 2: Manual Setup
@@ -82,7 +106,7 @@ The backend will start at `http://localhost:5000`
 2. Include the frontend integration script:
 
 ```html
-<script src="frontend-integration.js"></script>
+<script src="frontend/static/js/frontend-integration.js"></script>
 ```
 
 3. The frontend will automatically connect to the backend API

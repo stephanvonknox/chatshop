@@ -222,7 +222,7 @@ class TestLandingPageHTML:
     
     def test_dynamic_products_grid_exists(self):
         """Test that dynamic-products-grid element exists in HTML"""
-        landing_page_path = Path(__file__).parent.parent / 'landingPage.html'
+        landing_page_path = Path(__file__).parent.parent / 'frontend' / 'landingPage.html'
         
         if landing_page_path.exists():
             content = landing_page_path.read_text()
@@ -231,7 +231,7 @@ class TestLandingPageHTML:
     
     def test_product_loading_script_exists(self):
         """Test that product loading script is present"""
-        landing_page_path = Path(__file__).parent.parent / 'landingPage.html'
+        landing_page_path = Path(__file__).parent.parent / 'frontend' / 'landingPage.html'
         
         if landing_page_path.exists():
             content = landing_page_path.read_text()
@@ -241,7 +241,7 @@ class TestLandingPageHTML:
     
     def test_fallback_content_exists(self):
         """Test that fallback content is present for API failures"""
-        landing_page_path = Path(__file__).parent.parent / 'landingPage.html'
+        landing_page_path = Path(__file__).parent.parent / 'frontend' / 'landingPage.html'
         
         if landing_page_path.exists():
             content = landing_page_path.read_text()

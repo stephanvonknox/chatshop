@@ -5975,7 +5975,7 @@ def serve_static_files(filename):
 def serve_landing_page():
     """Serve the landing page"""
     try:
-        return send_from_directory('..', 'landingPage.html')
+        return send_from_directory('../frontend', 'landingPage.html')
     except Exception as e:
         logger.error(f"Error serving landing page: {str(e)}")
         return jsonify({'error': 'Landing page not found'}), 404
@@ -5984,7 +5984,7 @@ def serve_landing_page():
 def serve_about_page():
     """Serve the about us page"""
     try:
-        return send_from_directory('..', 'aboutUs.html')
+        return send_from_directory('../frontend', 'aboutUs.html')
     except Exception as e:
         logger.error(f"Error serving about page: {str(e)}")
         return jsonify({'error': 'About page not found'}), 404
@@ -5993,7 +5993,7 @@ def serve_about_page():
 def serve_contact_page():
     """Serve the contact us page"""
     try:
-        return send_from_directory('..', 'contactUs.html')
+        return send_from_directory('../frontend', 'contactUs.html')
     except Exception as e:
         logger.error(f"Error serving contact page: {str(e)}")
         return jsonify({'error': 'Contact page not found'}), 404
@@ -6002,7 +6002,7 @@ def serve_contact_page():
 def serve_transactions_page():
     """Serve the transactions page with no cache"""
     try:
-        response = send_from_directory('..', 'transactions.html')
+        response = send_from_directory('../frontend', 'transactions.html')
         response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
         response.headers['Pragma'] = 'no-cache'
         response.headers['Expires'] = '0'
@@ -6015,7 +6015,7 @@ def serve_transactions_page():
 def serve_products_page():
     """Serve the products listing page"""
     try:
-        return send_from_directory('..', 'Product_Listing_Page.html')
+        return send_from_directory('../frontend', 'Product_Listing_Page.html')
     except Exception as e:
         logger.error(f"Error serving products page: {str(e)}")
         return jsonify({'error': 'Products page not found'}), 404
@@ -6024,7 +6024,7 @@ def serve_products_page():
 def serve_product_detail_page():
     """Serve the product detail page"""
     try:
-        response = send_from_directory('..', 'Product_Detail_Page.html')
+        response = send_from_directory('../frontend', 'Product_Detail_Page.html')
         response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
         response.headers['Pragma'] = 'no-cache'
         response.headers['Expires'] = '0'
@@ -6037,7 +6037,7 @@ def serve_product_detail_page():
 def serve_cart_page_new():
     """Serve the new shopping cart page"""
     try:
-        return send_from_directory('..', 'cart.html')
+        return send_from_directory('../frontend', 'cart.html')
     except Exception as e:
         logger.error(f"Error serving cart page: {str(e)}")
         return jsonify({'error': 'Cart page not found'}), 404
@@ -6046,7 +6046,7 @@ def serve_cart_page_new():
 def serve_cart_page():
     """Serve the shopping cart page (legacy)"""
     try:
-        return send_from_directory('..', 'honeyCart.html')
+        return send_from_directory('../frontend', 'honeyCart.html')
     except Exception as e:
         logger.error(f"Error serving cart page: {str(e)}")
         return jsonify({'error': 'Cart page not found'}), 404
@@ -6055,7 +6055,7 @@ def serve_cart_page():
 def serve_blog_page():
     """Serve the blog page"""
     try:
-        return send_from_directory('..', 'honeyBlog.html')
+        return send_from_directory('../frontend', 'honeyBlog.html')
     except Exception as e:
         logger.error(f"Error serving blog page: {str(e)}")
         return jsonify({'error': 'Blog page not found'}), 404
@@ -7030,7 +7030,10 @@ def serve_project_files(filename):
         # Only serve safe file types
         safe_extensions = ['.html', '.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.txt', '.pdf']
         if any(filename.lower().endswith(ext) for ext in safe_extensions):
-            response = send_from_directory('..', filename)
+            # HTML pages live in frontend/; everything else (images, css,
+            # js) stays at the project root where it always has.
+            base_dir = '../frontend' if filename.lower().endswith('.html') else '..'
+            response = send_from_directory(base_dir, filename)
             # Disable caching for HTML files
             if filename.endswith('.html'):
                 response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'

@@ -1,0 +1,874 @@
+"""Generate isolated Docker app bundles from the Layer A feature catalog."""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import os
+import re
+import secrets
+import shutil
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterable
+
+
+CATALOG_PATH = Path(__file__).with_name("feature_catalog.json")
+GENERATED_APPS_DIR = Path(__file__).with_name("generated_apps")
+BUNDLE_SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+BACKEND_IGNORE = shutil.ignore_patterns(
+    ".env",
+    ".env.*",
+    "*.db",
+    "*.sqlite",
+    "*.sqlite3",
+    "*.log",
+    "nohup.out",
+    "instance",
+    "backups",
+    "logs",
+    "uploads",
+    "venv",
+    "__pycache__",
+    ".pytest_cache",
+    "tests",
+)
+FRONTEND_IGNORE = shutil.ignore_patterns(
+    ".env",
+    ".env.*",
+    "node_modules",
+    ".next",
+    "out",
+    "dist",
+    "__pycache__",
+)
+ZIP_EXCLUDED_PARTS = {"__pycache__", ".pytest_cache", "node_modules", ".next"}
+ZIP_EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".db", ".sqlite", ".sqlite3", ".log"}
+DEFAULT_SUBFEATURES = {
+    "core_storefront": [
+        {"id": "core_storefront.landing", "name": "Landing Page", "default_enabled": True},
+        {"id": "core_storefront.static_assets", "name": "Static Assets", "default_enabled": True},
+        {"id": "core_storefront.health", "name": "Health Check", "default_enabled": True, "required": True},
+    ],
+    "product_catalog": [
+        {"id": "product_catalog.listing", "name": "Product Listing", "default_enabled": True},
+        {"id": "product_catalog.detail", "name": "Product Detail", "default_enabled": True},
+        {"id": "product_catalog.categories", "name": "Categories", "default_enabled": True},
+        {"id": "product_catalog.search", "name": "Search", "default_enabled": True},
+        {"id": "product_catalog.reviews", "name": "Reviews", "default_enabled": False},
+    ],
+    "auth": [
+        {"id": "auth.email_login", "name": "Email Login", "default_enabled": True},
+        {"id": "auth.profile", "name": "Profile", "default_enabled": True},
+        {"id": "auth.address_book", "name": "Address Book", "default_enabled": True},
+    ],
+    "cart": [
+        {"id": "cart.drawer", "name": "Cart Drawer", "default_enabled": True},
+        {"id": "cart.page", "name": "Cart Page", "default_enabled": True},
+        {"id": "cart.add_item", "name": "Add Item", "default_enabled": True},
+        {"id": "cart.quantity_updates", "name": "Quantity Updates", "default_enabled": True},
+        {"id": "cart.persistence", "name": "Session Persistence", "default_enabled": True},
+    ],
+    "checkout": [
+        {"id": "checkout.order_creation", "name": "Order Creation", "default_enabled": True},
+        {"id": "checkout.order_confirmation", "name": "Order Confirmation", "default_enabled": True},
+        {"id": "checkout.print_bill", "name": "Print Bill", "default_enabled": True},
+    ],
+    "cod_payments": [
+        {"id": "cod_payments.order_creation", "name": "COD Order Creation", "default_enabled": True},
+    ],
+    "phonepe_payments": [
+        {"id": "phonepe_payments.initiate", "name": "Initiate Payment", "default_enabled": True},
+        {"id": "phonepe_payments.callback", "name": "Callback", "default_enabled": True},
+        {"id": "phonepe_payments.webhook", "name": "Webhook", "default_enabled": True},
+        {"id": "phonepe_payments.status", "name": "Status Check", "default_enabled": True},
+        {"id": "phonepe_payments.refunds", "name": "Refunds", "default_enabled": False},
+    ],
+    "promo_codes": [
+        {"id": "promo_codes.validate", "name": "Validate Codes", "default_enabled": True},
+        {"id": "promo_codes.admin", "name": "Promo Admin", "default_enabled": True},
+        {"id": "promo_codes.stats", "name": "Promo Stats", "default_enabled": True},
+    ],
+    "admin_products": [
+        {"id": "admin_products.list", "name": "List Products", "default_enabled": True},
+        {"id": "admin_products.create", "name": "Create Products", "default_enabled": True},
+        {"id": "admin_products.edit", "name": "Edit Products", "default_enabled": True},
+        {"id": "admin_products.delete", "name": "Delete Products", "default_enabled": True},
+        {"id": "admin_products.image_upload", "name": "Image Upload", "default_enabled": True},
+        {"id": "admin_products.categories", "name": "Category Admin", "default_enabled": True},
+    ],
+    "admin_orders": [
+        {"id": "admin_orders.list", "name": "List Orders", "default_enabled": True},
+        {"id": "admin_orders.status_update", "name": "Status Updates", "default_enabled": True},
+        {"id": "admin_orders.transactions", "name": "Transactions", "default_enabled": True},
+        {"id": "admin_orders.attendance", "name": "Attendance Workflow", "default_enabled": True},
+        {"id": "admin_orders.email_history", "name": "Email History", "default_enabled": True},
+    ],
+    "customers_admin": [
+        {"id": "customers_admin.list", "name": "Customer List", "default_enabled": True},
+        {"id": "customers_admin.detail", "name": "Customer Detail", "default_enabled": True},
+        {"id": "customers_admin.order_history", "name": "Order History", "default_enabled": True},
+    ],
+    "blog": [
+        {"id": "blog.public_posts", "name": "Public Posts", "default_enabled": True},
+        {"id": "blog.admin_posts", "name": "Admin Posts", "default_enabled": True},
+        {"id": "blog.image_upload", "name": "Image Upload", "default_enabled": True},
+        {"id": "blog.featured_image", "name": "Featured Images", "default_enabled": True},
+    ],
+    "carousel": [
+        {"id": "carousel.public_images", "name": "Public Images", "default_enabled": True},
+        {"id": "carousel.admin_upload", "name": "Admin Upload", "default_enabled": True},
+    ],
+    "gst": [
+        {"id": "gst.public_rate", "name": "Public GST Rate", "default_enabled": True},
+        {"id": "gst.admin_settings", "name": "Admin GST Settings", "default_enabled": True},
+    ],
+    "shipping_settings": [
+        {"id": "shipping_settings.public_rates", "name": "Public Shipping Rates", "default_enabled": True},
+        {"id": "shipping_settings.admin_settings", "name": "Admin Shipping Settings", "default_enabled": True},
+    ],
+    "email_notifications": [
+        {"id": "email_notifications.order_confirmation", "name": "Order Confirmation Email", "default_enabled": True},
+        {"id": "email_notifications.unattended_orders", "name": "Unattended Orders", "default_enabled": True},
+        {"id": "email_notifications.history", "name": "Email History", "default_enabled": True},
+        {"id": "email_notifications.health", "name": "SMTP Health", "default_enabled": True},
+    ],
+    "google_oauth": [
+        {"id": "google_oauth.signin", "name": "Google Sign-In", "default_enabled": True},
+    ],
+    "certification_upload": [
+        {"id": "certification_upload.admin_pdf", "name": "Admin PDF Upload", "default_enabled": True},
+        {"id": "certification_upload.latest_public", "name": "Latest Public PDF", "default_enabled": True},
+    ],
+    "seo_toolkit": [
+        {"id": "seo_toolkit.static_pages", "name": "Static SEO Pages", "default_enabled": True},
+        {"id": "seo_toolkit.article_factory", "name": "Article Factory", "default_enabled": False},
+    ],
+}
+
+
+class FeatureCatalogError(ValueError):
+    """Raised when the feature catalog or selected feature set is invalid."""
+
+
+def slugify(value: str) -> str:
+    slug = re.sub(r"[^a-zA-Z0-9]+", "-", value.strip().lower()).strip("-")
+    slug = re.sub(r"-+", "-", slug)
+    if not slug:
+        raise FeatureCatalogError("App name must contain at least one letter or number.")
+    return slug
+
+
+def validate_bundle_slug(slug: str) -> str:
+    if not BUNDLE_SLUG_PATTERN.fullmatch(slug):
+        raise FeatureCatalogError("Invalid generated app slug.")
+    return slug
+
+
+def ensure_within_directory(child: Path, parent: Path) -> None:
+    try:
+        child.resolve().relative_to(parent.resolve())
+    except ValueError as exc:
+        raise FeatureCatalogError("Generated app path escaped its output directory.") from exc
+
+
+def generated_app_dir(slug: str, output_root: Path = GENERATED_APPS_DIR) -> Path:
+    safe_slug = validate_bundle_slug(slug)
+    root = output_root.resolve()
+    app_dir = (root / safe_slug).resolve()
+    ensure_within_directory(app_dir, root)
+    if not app_dir.is_dir():
+        raise FeatureCatalogError(f"Generated app does not exist: {safe_slug}")
+    return app_dir
+
+
+def copy_runtime_sources(app_dir: Path) -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    source_pairs = [
+        (repo_root / "backend", app_dir / "backend", BACKEND_IGNORE),
+        (repo_root / "frontend", app_dir / "frontend", FRONTEND_IGNORE),
+    ]
+
+    for source, target, ignore in source_pairs:
+        ensure_within_directory(target, app_dir)
+        if target.exists():
+            shutil.rmtree(target)
+        shutil.copytree(source, target, ignore=ignore)
+
+
+def render_backend_dockerfile() -> str:
+    return """# syntax=docker/dockerfile:1
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \\
+    PYTHONUNBUFFERED=1 \\
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+COPY . .
+RUN useradd --create-home --shell /usr/sbin/nologin appuser \\
+    && mkdir -p /app/instance /var/www/html/uploads \\
+    && sed -i 's/\\r$//' /app/docker-entrypoint.sh \\
+    && chmod +x /app/docker-entrypoint.sh
+
+EXPOSE 5000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \\
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:5000/api/health', timeout=2).status == 200 else 1)"
+
+ENTRYPOINT ["/bin/sh", "/app/docker-entrypoint.sh"]
+CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
+"""
+
+
+def render_backend_entrypoint() -> str:
+    return """#!/bin/sh
+set -eu
+
+mkdir -p /app/instance /var/www/html/uploads
+chown -R appuser:appuser /app/instance /var/www/html/uploads
+
+python /app/init_generated_app.py
+chown -R appuser:appuser /app/instance /var/www/html/uploads
+
+if [ "$(id -u)" = "0" ]; then
+  exec su appuser -s /bin/sh -c "$*"
+fi
+
+exec "$@"
+"""
+
+
+def render_backend_init_script() -> str:
+    return '''"""Initialize the generated app database before gunicorn starts."""
+
+from app import app, db, init_sample_data
+
+
+def main() -> None:
+    with app.app_context():
+        db.create_all()
+        init_sample_data()
+
+
+if __name__ == "__main__":
+    main()
+'''
+
+
+def write_backend_runtime_files(app_dir: Path) -> None:
+    backend_dir = app_dir / "backend"
+    ensure_within_directory(backend_dir, app_dir)
+    backend_dir.mkdir(parents=True, exist_ok=True)
+    (backend_dir / "Dockerfile").write_text(render_backend_dockerfile(), encoding="utf-8")
+    (backend_dir / "docker-entrypoint.sh").write_text(render_backend_entrypoint(), encoding="utf-8")
+    (backend_dir / "init_generated_app.py").write_text(render_backend_init_script(), encoding="utf-8")
+
+
+def read_host_port(app_dir: Path, default: int = 18080) -> int:
+    compose_file = app_dir / "docker-compose.yml"
+    if not compose_file.is_file():
+        return default
+    content = compose_file.read_text(encoding="utf-8")
+    match = re.search(r'["\']?(\d{4,5}):80["\']?', content)
+    if not match:
+        match = re.search(r"published:\s*[\"']?(\d{4,5})[\"']?", content)
+    if not match:
+        return default
+    port = int(match.group(1))
+    return port if 1024 <= port <= 65535 else default
+
+
+def ensure_self_contained_scaffold(app_dir: Path, slug: str) -> None:
+    host_port = read_host_port(app_dir)
+    project_name = f"tailored-{slug}"
+    ensure_generated_app_config(app_dir, slug)
+    write_backend_runtime_files(app_dir)
+    (app_dir / "docker-compose.yml").write_text(
+        render_compose(slug, host_port, project_name),
+        encoding="utf-8",
+    )
+    (app_dir / "nginx.Dockerfile").write_text(
+        render_nginx_dockerfile(),
+        encoding="utf-8",
+    )
+    (app_dir / "smoke-test.py").write_text(
+        render_smoke_test(host_port),
+        encoding="utf-8",
+    )
+
+
+def ensure_generated_app_config(app_dir: Path, slug: str) -> None:
+    config_path = app_dir / "app.config.json"
+    if not config_path.is_file():
+        return
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return
+    if "subfeatures" in config and "enabled_subfeatures" in config:
+        return
+
+    catalog = load_catalog()
+    selected = config.get("enabled_features") or [
+        feature_id
+        for feature_id, enabled in (config.get("features") or {}).items()
+        if enabled
+    ]
+    resolved = resolve_features(catalog, selected)
+    app_name = config.get("app_name") or slug
+    upgraded = build_app_config(app_name, slug, resolved, catalog)
+    upgraded["generated_at"] = config.get("generated_at") or upgraded["generated_at"]
+    config_path.write_text(json.dumps(upgraded, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def should_skip_zip_file(path: Path) -> bool:
+    if any(part in ZIP_EXCLUDED_PARTS for part in path.parts):
+        return True
+    if path.name in {".DS_Store", "Thumbs.db", "nohup.out"}:
+        return True
+    return path.suffix.lower() in ZIP_EXCLUDED_SUFFIXES
+
+
+def create_bundle_zip(slug: str, output_root: Path = GENERATED_APPS_DIR) -> tuple[str, bytes]:
+    app_dir = generated_app_dir(slug, output_root)
+    root = output_root.resolve()
+    if not (app_dir / "backend").is_dir() or not (app_dir / "frontend").is_dir():
+        copy_runtime_sources(app_dir)
+    ensure_self_contained_scaffold(app_dir, slug)
+    buffer = io.BytesIO()
+
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(app_dir.rglob("*")):
+            if not path.is_file():
+                continue
+            if should_skip_zip_file(path):
+                continue
+            ensure_within_directory(path, root)
+            arcname = Path(slug) / path.relative_to(app_dir)
+            archive.write(path, arcname.as_posix())
+
+    return f"{slug}-docker-bundle.zip", buffer.getvalue()
+
+
+def load_catalog(path: Path = CATALOG_PATH) -> dict:
+    with path.open("r", encoding="utf-8") as handle:
+        catalog = json.load(handle)
+    enrich_catalog(catalog)
+    validate_catalog(catalog)
+    return catalog
+
+
+def enrich_catalog(catalog: dict) -> None:
+    for feature in catalog.get("features", []):
+        if "subfeatures" not in feature:
+            feature["subfeatures"] = DEFAULT_SUBFEATURES.get(feature.get("id"), [])
+
+
+def feature_map(catalog: dict) -> dict[str, dict]:
+    return {feature["id"]: feature for feature in catalog.get("features", [])}
+
+
+def subfeature_map(catalog: dict) -> dict[str, tuple[str, dict]]:
+    subfeatures: dict[str, tuple[str, dict]] = {}
+    for feature in catalog.get("features", []):
+        for subfeature in feature.get("subfeatures", []):
+            subfeatures[subfeature["id"]] = (feature["id"], subfeature)
+    return subfeatures
+
+
+def validate_catalog(catalog: dict) -> None:
+    features = catalog.get("features")
+    if not isinstance(features, list) or not features:
+        raise FeatureCatalogError("Catalog must contain a non-empty features list.")
+
+    seen: set[str] = set()
+    seen_subfeatures: set[str] = set()
+    for feature in features:
+        feature_id = feature.get("id")
+        if not feature_id or not isinstance(feature_id, str):
+            raise FeatureCatalogError("Every feature needs a string id.")
+        if feature_id in seen:
+            raise FeatureCatalogError(f"Duplicate feature id: {feature_id}")
+        seen.add(feature_id)
+        for subfeature in feature.get("subfeatures", []):
+            subfeature_id = subfeature.get("id")
+            if not subfeature_id or not isinstance(subfeature_id, str):
+                raise FeatureCatalogError(f"Every subfeature under {feature_id} needs a string id.")
+            if subfeature_id in seen_subfeatures or subfeature_id in seen:
+                raise FeatureCatalogError(f"Duplicate subfeature id: {subfeature_id}")
+            if not subfeature_id.startswith(f"{feature_id}."):
+                raise FeatureCatalogError(f"Subfeature {subfeature_id} must be namespaced under {feature_id}.")
+            seen_subfeatures.add(subfeature_id)
+
+    for feature in features:
+        feature_id = feature["id"]
+        for dependency in feature.get("depends_on", []):
+            if dependency not in seen:
+                raise FeatureCatalogError(f"{feature_id} depends on unknown feature {dependency}.")
+        for conflict in feature.get("conflicts_with", []):
+            if conflict not in seen:
+                raise FeatureCatalogError(f"{feature_id} conflicts with unknown feature {conflict}.")
+        known_ids = seen | seen_subfeatures
+        for subfeature in feature.get("subfeatures", []):
+            subfeature_id = subfeature["id"]
+            for dependency in subfeature.get("depends_on", []):
+                if dependency not in known_ids:
+                    raise FeatureCatalogError(f"{subfeature_id} depends on unknown item {dependency}.")
+
+
+def resolve_features(catalog: dict, selected_ids: Iterable[str]) -> dict:
+    features_by_id = feature_map(catalog)
+    subfeatures_by_id = subfeature_map(catalog)
+    selected = {item_id for item_id in selected_ids if item_id}
+    selected_features = selected & set(features_by_id)
+    selected_subfeatures = selected & set(subfeatures_by_id)
+    unknown = selected - set(features_by_id) - set(subfeatures_by_id)
+    if unknown:
+        raise FeatureCatalogError(f"Unknown feature(s): {', '.join(sorted(unknown))}")
+
+    enabled = set(selected_features)
+    enabled.update(
+        feature["id"]
+        for feature in features_by_id.values()
+        if feature.get("required")
+    )
+    enabled_subfeatures = set(selected_subfeatures)
+
+    for subfeature_id in list(enabled_subfeatures):
+        parent_id, _subfeature = subfeatures_by_id[subfeature_id]
+        enabled.add(parent_id)
+
+    changed = True
+    while changed:
+        changed = False
+        for feature_id in list(enabled):
+            for dependency in features_by_id[feature_id].get("depends_on", []):
+                if dependency not in enabled:
+                    enabled.add(dependency)
+                    changed = True
+            for subfeature in features_by_id[feature_id].get("subfeatures", []):
+                if subfeature.get("default_enabled") or subfeature.get("required"):
+                    subfeature_id = subfeature["id"]
+                    if subfeature_id not in enabled_subfeatures:
+                        enabled_subfeatures.add(subfeature_id)
+                        changed = True
+        for subfeature_id in list(enabled_subfeatures):
+            parent_id, subfeature = subfeatures_by_id[subfeature_id]
+            if parent_id not in enabled:
+                enabled.add(parent_id)
+                changed = True
+            for dependency in subfeature.get("depends_on", []):
+                if dependency in features_by_id and dependency not in enabled:
+                    enabled.add(dependency)
+                    changed = True
+                elif dependency in subfeatures_by_id and dependency not in enabled_subfeatures:
+                    enabled_subfeatures.add(dependency)
+                    changed = True
+
+    for feature_id in enabled:
+        conflicts = set(features_by_id[feature_id].get("conflicts_with", []))
+        active_conflicts = conflicts & enabled
+        if active_conflicts:
+            raise FeatureCatalogError(
+                f"{feature_id} conflicts with {', '.join(sorted(active_conflicts))}."
+            )
+
+    return {
+        "enabled": sorted(enabled),
+        "enabled_subfeatures": sorted(enabled_subfeatures),
+        "auto_enabled": sorted(enabled - selected_features),
+        "auto_enabled_subfeatures": sorted(enabled_subfeatures - selected_subfeatures),
+        "selected": sorted(selected_features),
+        "selected_subfeatures": sorted(selected_subfeatures),
+        "features": [features_by_id[feature_id] for feature_id in sorted(enabled)],
+        "subfeatures": [
+            subfeatures_by_id[subfeature_id][1]
+            for subfeature_id in sorted(enabled_subfeatures)
+        ],
+    }
+
+
+def collect_required_env_vars(resolved_features: dict) -> list[str]:
+    env_vars: set[str] = set()
+    for feature in resolved_features["features"]:
+        env_vars.update(feature.get("env_vars", []))
+    for subfeature in resolved_features.get("subfeatures", []):
+        env_vars.update(subfeature.get("env_vars", []))
+    return sorted(env_vars)
+
+
+def build_app_config(app_name: str, slug: str, resolved_features: dict, catalog: dict) -> dict:
+    enabled = set(resolved_features["enabled"])
+    enabled_subfeatures = set(resolved_features.get("enabled_subfeatures", []))
+    return {
+        "app_name": app_name,
+        "app_slug": slug,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "source_layer": catalog.get("layer", "A"),
+        "catalog_version": catalog.get("catalog_version"),
+        "features": {
+            feature["id"]: feature["id"] in enabled
+            for feature in catalog.get("features", [])
+        },
+        "subfeatures": {
+            subfeature["id"]: subfeature["id"] in enabled_subfeatures
+            for feature in catalog.get("features", [])
+            for subfeature in feature.get("subfeatures", [])
+        },
+        "enabled_features": resolved_features["enabled"],
+        "enabled_subfeatures": resolved_features.get("enabled_subfeatures", []),
+        "required_env_vars": collect_required_env_vars(resolved_features),
+        "notes": [
+            "Layer A remains the golden source.",
+            "This bundle isolates env, database, uploads, network, and container project name.",
+            "Feature flags are generated now; runtime enforcement is the next gated milestone."
+        ]
+    }
+
+
+def render_env(app_name: str, slug: str) -> str:
+    secret_key = secrets.token_urlsafe(48)
+    return "\n".join(
+        [
+            f"APP_NAME={app_name}",
+            f"APP_SLUG={slug}",
+            "FLASK_ENV=production",
+            f"SECRET_KEY=***REDACTED***
+            "DATABASE_URL=sqlite:///tailored_app.db",
+            "APP_FACTORY_FEATURE_CONFIG=/app/app.config.json",
+            "",
+            "# Optional integrations stay blank until the selected feature needs them.",
+            "PHONEPE_ENV=",
+            "PHONEPE_CLIENT_ID=",
+            "PHONEPE_CLIENT_SECRET=",
+            "PHONEPE_CLIENT_VERSION=",
+            "PHONEPE_WEBHOOK_USER=***REDACTED***
+            "PHONEPE_WEBHOOK_PASSWORD=",
+            "EMAIL_SENDER=",
+            "EMAIL_RECIPIENT=",
+            "SMTP_SERVER=smtp.gmail.com",
+            "SMTP_PORT=587",
+            "SMTP_USERNAME=",
+            "SMTP_PASSWORD=",
+            "GOOGLE_CLIENT_ID=***REDACTED***
+            "GOOGLE_CLIENT_SECRET=***REDACTED***
+            "SEO_TOOLKIT_ENABLED=false",
+            "",
+        ]
+    )
+
+
+def render_nginx_conf() -> str:
+    return """server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index landingPage.html index.html;
+
+    client_max_body_size 20M;
+
+    location /api/ {
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_pass http://app:5000/api/;
+        proxy_redirect off;
+    }
+
+    location /uploads/ {
+        alias /usr/share/nginx/html/uploads/;
+        access_log off;
+        expires 30d;
+        add_header Cache-Control "public";
+    }
+
+    location /static/ {
+        alias /usr/share/nginx/html/static/;
+        access_log off;
+        expires 30d;
+        add_header Cache-Control "public";
+    }
+
+    location /app.config.json {
+        add_header Cache-Control "no-store";
+        try_files /app.config.json =404;
+    }
+
+    location / {
+        try_files $uri $uri/ /landingPage.html;
+    }
+}
+"""
+
+
+def render_nginx_dockerfile() -> str:
+    return """# syntax=docker/dockerfile:1
+FROM nginx:1.27-alpine
+
+COPY frontend/ /usr/share/nginx/html/
+COPY app.config.json /usr/share/nginx/html/app.config.json
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+# uploads/ is runtime-written data shared from the backend container.
+"""
+
+
+def compose_path(from_dir: Path, target: Path) -> str:
+    relative = os.path.relpath(target.resolve(), from_dir.resolve())
+    return relative.replace("\\", "/")
+
+
+def render_compose(
+    slug: str,
+    host_port: int,
+    project_name: str,
+) -> str:
+    return f"""name: {project_name}
+services:
+  app:
+    build:
+      context: ./backend
+    env_file:
+      - ./.env
+    volumes:
+      - db_data:/app/instance
+      - uploads_data:/var/www/html/uploads
+      - ./app.config.json:/app/app.config.json:ro
+    expose:
+      - "5000"
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx.Dockerfile
+    ports:
+      - "{host_port}:80"
+    volumes:
+      - uploads_data:/usr/share/nginx/html/uploads:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db_data:
+    name: {slug}_db_data
+  uploads_data:
+    name: {slug}_uploads_data
+"""
+
+
+def render_feature_summary(resolved_features: dict) -> str:
+    lines = ["Enabled features", "================", ""]
+    for feature in resolved_features["features"]:
+        lines.append(f"- {feature['id']}: {feature['name']} ({feature['risk_level']})")
+    lines.append("")
+    if resolved_features.get("enabled_subfeatures"):
+        lines.append("Enabled subfeatures")
+        lines.append("===================")
+        for subfeature_id in resolved_features["enabled_subfeatures"]:
+            lines.append(f"- {subfeature_id}")
+        lines.append("")
+    if resolved_features["auto_enabled"]:
+        lines.append("Auto-enabled dependencies/defaults")
+        lines.append("===============================")
+        for feature_id in resolved_features["auto_enabled"]:
+            lines.append(f"- {feature_id}")
+        lines.append("")
+    if resolved_features.get("auto_enabled_subfeatures"):
+        lines.append("Auto-enabled subfeatures")
+        lines.append("========================")
+        for subfeature_id in resolved_features["auto_enabled_subfeatures"]:
+            lines.append(f"- {subfeature_id}")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def render_bundle_readme(app_name: str, slug: str, host_port: int) -> str:
+    return f"""# {app_name}
+
+Generated tailored Layer A app bundle.
+
+## Run
+
+```bash
+docker compose up --build -d
+```
+
+Open:
+
+```text
+http://localhost:{host_port}
+```
+
+## Stop
+
+```bash
+docker compose down
+```
+
+## Smoke Test
+
+```bash
+python smoke-test.py
+```
+
+## Safety
+
+- This bundle uses its own Docker project name.
+- Database state lives in the `{slug}_db_data` Docker volume.
+- Uploads live in the `{slug}_uploads_data` Docker volume.
+- Layer A backend and frontend source are copied into this bundle at generation time.
+- The backend image is built from `./backend`.
+- The nginx image is built from `./frontend`, `./app.config.json`, and `./nginx.conf`.
+- Feature flags are captured in `app.config.json`; runtime enforcement is the next gated milestone.
+"""
+
+
+def render_smoke_test(host_port: int) -> str:
+    return f'''"""Smoke-test this generated Docker app."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+
+BASE_URL = "http://127.0.0.1:{host_port}"
+CHECKS = [
+    ("/", 200),
+    ("/api/health", 200),
+    ("/api/products", 200),
+    ("/api/categories", 200),
+    ("/app.config.json", 200),
+]
+
+
+def fetch(path: str) -> int:
+    with urllib.request.urlopen(f"{{BASE_URL}}{{path}}", timeout=10) as response:
+        return response.status
+
+
+def wait_for_health() -> None:
+    deadline = time.time() + 90
+    last_error = None
+    while time.time() < deadline:
+        try:
+            if fetch("/api/health") == 200:
+                return
+        except (urllib.error.URLError, TimeoutError) as exc:
+            last_error = exc
+        time.sleep(2)
+    raise RuntimeError(f"Health check did not pass: {{last_error}}")
+
+
+def main() -> int:
+    subprocess.run(["docker", "compose", "config"], check=True)
+    subprocess.run(["docker", "compose", "up", "--build", "-d"], check=True)
+    try:
+        wait_for_health()
+        results = []
+        for path, expected in CHECKS:
+            status = fetch(path)
+            results.append({{"path": path, "status": status, "expected": expected}})
+            if status != expected:
+                print(json.dumps(results, indent=2))
+                return 1
+        print(json.dumps(results, indent=2))
+        return 0
+    finally:
+        subprocess.run(["docker", "compose", "down", "-v"], check=False)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+'''
+
+
+def create_app_bundle(
+    app_name: str,
+    selected_features: Iterable[str],
+    output_root: Path = GENERATED_APPS_DIR,
+    host_port: int = 18080,
+    overwrite: bool = False,
+) -> dict:
+    catalog = load_catalog()
+    slug = slugify(app_name)
+    project_name = f"tailored-{slug}"
+    resolved = resolve_features(catalog, selected_features)
+    app_config = build_app_config(app_name, slug, resolved, catalog)
+
+    app_dir = output_root / slug
+    if app_dir.exists():
+        if not overwrite:
+            raise FeatureCatalogError(f"Generated app already exists: {app_dir}")
+        root = output_root.resolve()
+        ensure_within_directory(app_dir, root)
+        shutil.rmtree(app_dir)
+
+    app_dir.mkdir(parents=True, exist_ok=True)
+    copy_runtime_sources(app_dir)
+    write_backend_runtime_files(app_dir)
+    files = {
+        "app.config.json": json.dumps(app_config, indent=2, sort_keys=True) + "\n",
+        ".env": render_env(app_name, slug),
+        "docker-compose.yml": render_compose(slug, host_port, project_name),
+        "nginx.Dockerfile": render_nginx_dockerfile(),
+        "nginx.conf": render_nginx_conf(),
+        "FEATURES.md": render_feature_summary(resolved),
+        "README.md": render_bundle_readme(app_name, slug, host_port),
+        "smoke-test.py": render_smoke_test(host_port),
+    }
+
+    for relative_path, content in files.items():
+        (app_dir / relative_path).write_text(content, encoding="utf-8")
+
+    return {
+        "app_name": app_name,
+        "slug": slug,
+        "path": str(app_dir),
+        "host_port": host_port,
+        "project_name": project_name,
+        "enabled_features": resolved["enabled"],
+        "auto_enabled": resolved["auto_enabled"],
+        "files": sorted(files),
+    }
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Generate a tailored Layer A app bundle.")
+    parser.add_argument("--app-name", required=True)
+    parser.add_argument("--features", nargs="*", default=[])
+    parser.add_argument("--host-port", type=int, default=18080)
+    parser.add_argument("--output-root", type=Path, default=GENERATED_APPS_DIR)
+    parser.add_argument("--overwrite", action="store_true")
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    result = create_app_bundle(
+        app_name=args.app_name,
+        selected_features=args.features,
+        output_root=args.output_root,
+        host_port=args.host_port,
+        overwrite=args.overwrite,
+    )
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
