@@ -11,7 +11,9 @@ import sys
 import logging
 from datetime import datetime
 from sqlalchemy import text
-from app import app, db, init_sample_data
+from app import create_app, db, init_sample_data
+
+app = create_app()
 
 # Configure logging
 def setup_logging():
@@ -111,18 +113,17 @@ def print_startup_banner():
     • Cart: GET /api/cart
     • Orders: POST /api/orders
     • Blog: GET /api/blog/posts
-    • Search: GET /api/search?q=<query>
-    
+
     Frontend Integration:
     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     Configure your frontend to use this API base URL:
     http://{host}:{port}/api
-    
+
     Documentation:
     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    See api_client.py for usage examples
-    Run test_api.py for comprehensive testing
-    
+    See docs/API.md for the full route inventory
+    Run `pytest -q` for the test suite
+
     """
     
     print(banner)
@@ -130,6 +131,13 @@ def print_startup_banner():
 
 def main():
     """Main application entry point"""
+    # Windows consoles default to a codepage (e.g. cp1252) that can't encode
+    # the emoji in print_startup_banner()'s banner, crashing startup before
+    # app.run() is ever reached. Force UTF-8 stdout so it works regardless of
+    # the host console's codepage.
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8')
+
     # Setup logging
     logger = setup_logging()
     

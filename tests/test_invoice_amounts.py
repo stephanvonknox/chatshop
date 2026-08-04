@@ -5,9 +5,14 @@ import uuid
 class InvoiceAmountsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from backend.app import app
+        from app import app, db
+        app.config['TESTING'] = True
+        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
         cls.app = app
         cls.client = app.test_client()
+        with app.app_context():
+            db.drop_all()
+            db.create_all()
 
     def test_cod_order_persists_gst_and_shipping(self):
         order_id = f"CODTEST_INVOICE_{uuid.uuid4().hex[:12].upper()}"

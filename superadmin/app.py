@@ -3,19 +3,27 @@
 from __future__ import annotations
 
 import io
+import re
 from collections import defaultdict
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, redirect, render_template_string, request, send_file, url_for
+import requests
+from flask import (
+    Flask, Response, abort, jsonify, redirect, render_template_string, request,
+    send_file, url_for,
+)
 
 from .app_factory import (
     GENERATED_APPS_DIR,
     FeatureCatalogError,
     create_app_bundle,
+    create_app_workspace,
     create_bundle_zip,
     load_catalog,
+    parse_spec_markdown,
     resolve_features,
 )
+from .process_manager import REGISTRY, is_alive, launch_generated_app
 
 
 app = Flask(__name__)
@@ -575,6 +583,28 @@ PAGE = """
       font-size: 12px;
       margin: 0;
     }
+    .spec-dropzone {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 72px;
+      padding: 12px;
+      border: 2px dashed var(--line-strong);
+      border-radius: 8px;
+      background: var(--panel-soft);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+    }
+    .spec-dropzone:hover,
+    .spec-dropzone.is-dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+    }
     @media (max-width: 980px) {
       main.workspace {
         grid-template-columns: 1fr;
@@ -624,7 +654,7 @@ PAGE = """
         </div>
         <div class="top-actions">
           <div class="status-pill">Factory <strong>local</strong></div>
-          <div class="status-pill">Output <strong>Docker</strong></div>
+          <div class="status-pill">Output <strong>Live subpath</strong></div>
           <div class="status-pill">Selected <strong id="selected-count">0</strong></div>
         </div>
       </div>
@@ -639,7 +669,8 @@ PAGE = """
       {% if created %}
         <div class="notice">
           <div class="notice-actions">
-            <span>Generated <strong>{{ created }}</strong>.</span>
+            <span>Generated <strong>{{ created }}</strong> -- live at
+              <a href="/{{ created }}/">/{{ created }}/</a>.</span>
             <a class="download-link" href="{{ url_for('download_app', slug=created) }}">Download Zip</a>
           </div>
         </div>
@@ -652,12 +683,33 @@ PAGE = """
               <label for="app_name">App name <span>required</span></label>
               <input id="app_name" name="app_name" type="text" placeholder="Client Honey Store" required>
             </div>
-            <div class="field">
-              <label for="host_port">Host port <span>1024-65535</span></label>
-              <input id="host_port" name="host_port" type="number" min="1024" max="65535" value="18080" required>
-            </div>
-            <button type="submit">Generate Bundle</button>
+            <button type="submit">Generate &amp; Launch</button>
           </form>
+          <div class="field" style="margin-top:18px">
+            <label>Or drop a spec <span>.md</span></label>
+            <form id="spec-form" method="post" action="{{ url_for('create_app_from_spec') }}" enctype="multipart/form-data">
+              <div id="spec-dropzone" class="spec-dropzone">
+                <span id="spec-dropzone-text">Drag a .md file here, or click to choose</span>
+                <input id="spec-file" name="spec" type="file" accept=".md" hidden>
+              </div>
+            </form>
+            <p class="quiet-note" style="margin-top:8px">
+              Spec must start with <strong># App Name</strong>, then a checklist:
+              <strong>- [x] cart</strong>. Only checked features are included --
+              nothing is auto-added beyond required features and dependencies.
+            </p>
+          </div>
+          {% if live_apps %}
+          <div class="field" style="margin-top:18px">
+            <label>Live apps<span>{{ live_apps|length }}</span></label>
+            {% for entry in live_apps %}
+              <div class="summary-cell" style="margin-bottom:8px">
+                <span>{{ entry.slug }} &middot; port {{ entry.port }} &middot; {{ 'healthy' if entry.healthy else 'starting' }}</span>
+                <strong><a href="/{{ entry.slug }}/">/{{ entry.slug }}/</a></strong>
+              </div>
+            {% endfor %}
+          </div>
+          {% endif %}
           <div class="summary-grid">
             <div class="summary-cell">
               <span>Parents</span>
@@ -678,7 +730,8 @@ PAGE = """
           </div>
         </div>
         <div class="panel-footer">
-          <p class="quiet-note">Bundles are written under <strong>superadmin/generated_apps</strong>.</p>
+          <p class="quiet-note">Bundles are written under <strong>superadmin/generated_apps</strong> and
+            served live under <strong>/&lt;app-name&gt;/</strong> by this factory server.</p>
         </div>
       </aside>
       <section class="feature-area">
@@ -809,6 +862,40 @@ PAGE = """
         sideForm.appendChild(hidden);
       });
     });
+
+    const specForm = document.getElementById('spec-form');
+    const specDropzone = document.getElementById('spec-dropzone');
+    const specFileInput = document.getElementById('spec-file');
+    const specDropzoneText = document.getElementById('spec-dropzone-text');
+
+    function submitSpecFile(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.md')) {
+        specDropzoneText.textContent = file.name + ' -- not a .md file';
+        return;
+      }
+      specDropzoneText.textContent = 'Generating from ' + file.name + '...';
+      specForm.submit();
+    }
+    specDropzone.addEventListener('click', () => specFileInput.click());
+    specFileInput.addEventListener('change', () => submitSpecFile(specFileInput.files[0]));
+    ['dragenter', 'dragover'].forEach((eventName) => {
+      specDropzone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        specDropzone.classList.add('is-dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach((eventName) => {
+      specDropzone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        specDropzone.classList.remove('is-dragover');
+      });
+    });
+    specDropzone.addEventListener('drop', (event) => {
+      const file = event.dataTransfer.files[0];
+      specFileInput.files = event.dataTransfer.files;
+      submitSpecFile(file);
+    });
   </script>
 </body>
 </html>
@@ -825,11 +912,16 @@ def catalog_by_category() -> dict[str, list[dict]]:
 
 @app.get("/")
 def index():
+    live_apps = [
+        {"slug": slug, "port": entry["port"], "healthy": is_alive(slug) and entry.get("healthy")}
+        for slug, entry in sorted(REGISTRY.items())
+    ]
     return render_template_string(
         PAGE,
         categories=catalog_by_category(),
         created=request.args.get("created"),
         error=request.args.get("error"),
+        live_apps=live_apps,
     )
 
 
@@ -867,21 +959,110 @@ def download_app(slug: str):
     )
 
 
-@app.post("/apps")
-def create_app():
-    selected = request.form.getlist("features") + request.form.getlist("subfeatures")
-    app_name = request.form.get("app_name", "").strip()
-    host_port = int(request.form.get("host_port", "18080"))
+def _generate_and_launch(app_name: str, selected: list[str]):
     try:
-        result = create_app_bundle(
+        result = create_app_workspace(
             app_name,
             selected,
-            host_port=host_port,
             output_root=configured_output_root(),
         )
     except FeatureCatalogError as exc:
         return redirect(url_for("index", error=str(exc)))
+
+    launch_result = launch_generated_app(result["slug"], Path(result["path"]))
+    if not launch_result["healthy"]:
+        return redirect(url_for(
+            "index",
+            error=(
+                f"{result['slug']} was generated but didn't come up healthy in time -- "
+                f"check superadmin/generated_apps/{result['slug']}/run.log."
+            ),
+        ))
     return redirect(url_for("index", created=result["slug"]))
+
+
+@app.post("/apps")
+def create_app():
+    selected = request.form.getlist("features") + request.form.getlist("subfeatures")
+    app_name = request.form.get("app_name", "").strip()
+    return _generate_and_launch(app_name, selected)
+
+
+@app.post("/apps/from-spec")
+def create_app_from_spec():
+    upload = request.files.get("spec")
+    if not upload or not upload.filename:
+        return redirect(url_for("index", error="Choose a .md spec file first."))
+    if not upload.filename.lower().endswith(".md"):
+        return redirect(url_for("index", error="Spec must be a .md file."))
+
+    raw = upload.read()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return redirect(url_for("index", error="Spec file must be UTF-8 text."))
+
+    try:
+        app_name, selected = parse_spec_markdown(text, load_catalog())
+    except FeatureCatalogError as exc:
+        return redirect(url_for("index", error=str(exc)))
+
+    return _generate_and_launch(app_name, selected)
+
+
+_HOP_BY_HOP_HEADERS = {
+    "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
+    "te", "trailers", "transfer-encoding", "upgrade", "content-encoding", "content-length",
+}
+_REWRITABLE_CONTENT_TYPES = ("text/html", "text/css", "application/javascript", "text/javascript")
+# Generated pages/JS reference their own assets and API with root-absolute
+# paths ('/static/...', '/api/...') since Layer A was never built to be
+# subpath-mounted. Rewriting every quoted "/x" to "/<slug>/x" in HTML/CSS/JS
+# responses is what makes those links resolve back through this same proxy
+# instead of 404ing against the factory server's own routes.
+_ROOT_ABSOLUTE_PATH = re.compile(r'''(["'])/(?!/)''')
+
+
+def _rewrite_root_absolute_paths(content: bytes, content_type: str, slug: str) -> bytes:
+    if not content_type.startswith(_REWRITABLE_CONTENT_TYPES):
+        return content
+    text = content.decode("utf-8", errors="replace")
+    text = _ROOT_ABSOLUTE_PATH.sub(rf"\1/{slug}/", text)
+    return text.encode("utf-8")
+
+
+@app.route("/<slug>/", defaults={"subpath": ""}, methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+@app.route("/<slug>/<path:subpath>", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+def proxy_generated_app(slug: str, subpath: str):
+    """Reverse-proxy /<slug>/... to that generated app's own subprocess,
+    so it's browsable at http://127.0.0.1:5055/<slug>/ with no Docker."""
+    entry = REGISTRY.get(slug)
+    if not entry or not is_alive(slug):
+        abort(404)
+
+    target = f"http://127.0.0.1:{entry['port']}/{subpath}"
+    forward_headers = {k: v for k, v in request.headers.items() if k.lower() != "host"}
+    upstream = requests.request(
+        method=request.method,
+        url=target,
+        headers=forward_headers,
+        params=request.args,
+        data=request.get_data(),
+        cookies=request.cookies,
+        allow_redirects=False,
+        timeout=15,
+    )
+    content_type = upstream.headers.get("Content-Type", "")
+    body = _rewrite_root_absolute_paths(upstream.content, content_type, slug)
+
+    response_headers = []
+    for name, value in upstream.headers.items():
+        if name.lower() in _HOP_BY_HOP_HEADERS:
+            continue
+        if name.lower() == "location" and value.startswith("/") and not value.startswith(f"/{slug}/"):
+            value = f"/{slug}{value}"
+        response_headers.append((name, value))
+    return Response(body, upstream.status_code, response_headers)
 
 
 if __name__ == "__main__":

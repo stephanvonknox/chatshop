@@ -9,6 +9,7 @@ hit real SMTP - send_email_notification is monkeypatched wherever an actual
 send would otherwise be attempted.
 """
 
+import dataclasses
 import pytest
 import json
 from base64 import b64encode
@@ -18,6 +19,7 @@ from app import (
     app, db, Order, OrderItem, Product, Category, EmailLog,
     _build_order_confirmation_email, _order_to_confirmation_dict,
 )
+from features.payments.usecases import payment as payment_usecase
 
 TEST_MERCHANT_ID = 'TEST_MERCHANT_ID'
 
@@ -78,7 +80,7 @@ class TestNewsletterSubscribe:
 class TestContactForm:
     """Tests for POST /api/contact"""
 
-    @patch('app.send_email_notification')
+    @patch('features.notifications.usecases.email_log.send_and_log')
     def test_contact_valid_submission(self, mock_send, client):
         mock_send.return_value = True
         payload = {
@@ -118,7 +120,7 @@ class TestContactForm:
         )
         assert response.status_code == 400
 
-    @patch('app.send_email_notification')
+    @patch('features.notifications.usecases.email_log.send_and_log')
     def test_contact_send_failure_returns_500(self, mock_send, client):
         mock_send.return_value = False
         payload = {'name': 'Jane Doe', 'email': 'jane@example.com', 'message': 'Hi'}
@@ -189,9 +191,7 @@ class TestOrderConfirmationEmail:
             assert len(confirmation_dict['items']) == 1
             assert confirmation_dict['items'][0]['name'] == 'Confirmation Test Honey'
 
-    @patch('app.send_email_notification')
-    @patch('app.PHONEPE_WEBHOOK_USER', 'testuser')
-    @patch('app.PHONEPE_WEBHOOK_PASS', 'testpass')
+    @patch('features.payments.usecases.payment._send_and_log')
     def test_webhook_sends_both_admin_and_customer_emails(self, mock_send, client):
         mock_send.return_value = True
 
@@ -216,12 +216,15 @@ class TestOrderConfirmationEmail:
             'merchantTransactionId': 'AG20260719WEBHOOK1',
             'data': {}
         }
-        response = client.post(
-            '/api/payment/webhook',
-            headers={'Authorization': f'Basic {credentials}'},
-            data=json.dumps(webhook_data),
-            content_type='application/json'
-        )
+        with patch('features.payments.usecases.payment.settings',
+                    dataclasses.replace(payment_usecase.settings,
+                                         phonepe_webhook_user='testuser', phonepe_webhook_pass='testpass')):
+            response = client.post(
+                '/api/payment/webhook',
+                headers={'Authorization': f'Basic {credentials}'},
+                data=json.dumps(webhook_data),
+                content_type='application/json'
+            )
         assert response.status_code == 200
         assert mock_send.call_count == 2
 

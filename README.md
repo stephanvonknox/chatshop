@@ -20,13 +20,18 @@ Frontend (HTML/CSS/JS)          Backend (Python Flask)
 chatshop/                          ← monorepo root
 │
 ├── backend/                       ← Python/Flask API server
-│   ├── app.py                     # Main Flask application (281 KB)
+│   ├── app.py                     # App wiring: config, blueprint registration
+│   ├── features/                  # Business logic, one folder per feature
+│   │   └── <name>/{domains,usecases,adapters}/
 │   ├── run.py / wsgi.py           # Server entry points
-│   ├── api_client.py              # Python API client helper
+│   ├── settings.py                # Centralized config
+│   ├── errors.py                  # DomainError hierarchy
+│   ├── clients/                   # External service clients (SMTP, PhonePe)
+│   ├── security/                  # Auth guards
 │   ├── requirements.txt           # Python dependencies
 │   ├── .env.example               # Environment template
 │   ├── instance/                  # SQLite database files
-│   ├── migrations/                # DB migration scripts
+│   ├── migrations/                # Alembic migration scripts
 │   ├── services/                  # google_auth.py etc.
 │   ├── scripts/                   # Utility & migration scripts
 │   ├── tests/                     # All test_*.py files
@@ -162,13 +167,15 @@ The system includes realistic sample data:
 
 ## 🔌 API Endpoints
 
+Full route inventory (all ~90 routes, auth requirements, response envelope): see
+[`docs/API.md`](docs/API.md). Quick reference for the most common ones:
+
 ### Core Operations
 ```http
 GET    /api/health                 # Health check
 GET    /api/products               # List products (with filters)
 GET    /api/products/{slug}        # Get single product
 GET    /api/categories             # List categories
-GET    /api/search?q={query}       # Search products and blog
 ```
 
 ### Shopping Cart
@@ -263,15 +270,12 @@ python -m pytest test_api.py -v
 
 ```bash
 pip install pytest-cov
-python -m pytest test_api.py --cov=app --cov-report=html
+python -m pytest -q --cov=backend --cov-report=html
 ```
 
 ### Manual Testing
 
 ```bash
-# Test API client
-python api_client.py
-
 # Test individual endpoints
 curl http://localhost:5000/api/health
 curl http://localhost:5000/api/products
@@ -356,11 +360,14 @@ CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
 
 ### Adding New Features
 
-1. **Backend**: Add new models/endpoints in `app.py`
-2. **Database**: Use `db.create_all()` to update schema
-3. **Testing**: Add tests in `test_api.py`
-4. **Frontend**: Update `frontend-integration.js`
-5. **Documentation**: Update API documentation
+1. **Backend**: business logic lives under `backend/features/<name>/{domains,usecases,adapters}/`,
+   not in `app.py` — see [`backend/README.md`](backend/README.md#adding-new-endpoints)
+   for the layering rules and [`docs/API.md`](docs/API.md) for the current route inventory.
+2. **Database**: generate a migration with `flask db migrate` rather than `db.create_all()`.
+3. **Testing**: add tests under `tests/` or `backend/tests/` (characterization
+   tests first if touching existing behavior).
+4. **Frontend**: update `frontend-integration.js`.
+5. **Documentation**: update `docs/API.md`.
 
 ### Database Changes
 
@@ -396,9 +403,8 @@ flask db upgrade
 ### Getting Help
 
 1. Check the logs in `logs/ecomom_honey.log`
-2. Run tests: `python -m pytest test_api.py -v`
-3. Test API client: `python api_client.py`
-4. Check browser console for frontend errors
+2. Run tests: `python -m pytest -q`
+3. Check browser console for frontend errors
 
 ## 🎯 Next Steps
 

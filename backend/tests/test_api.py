@@ -398,23 +398,5 @@ class TestBlogEndpoints:
         assert 'post' in data
         assert data['post']['title'] == 'Test Blog Post'
 
-class TestSearchEndpoints:
-    """Test search functionality"""
-    
-    def test_search(self, client, sample_data):
-        """Test global search"""
-        response = client.get('/api/search?q=test')
-        assert response.status_code == 200
-        
-        data = json.loads(response.data)
-        assert 'results' in data
-        assert 'products' in data['results']
-        assert 'blog_posts' in data['results']
-    
-    def test_search_no_query(self, client):
-        """Test search without query returns error"""
-        response = client.get('/api/search')
-        assert response.status_code == 400
-
 if __name__ == '__main__':
     pytest.main([__file__, '-v'])

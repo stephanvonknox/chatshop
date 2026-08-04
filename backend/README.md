@@ -70,16 +70,16 @@ The server will start on `http://localhost:5000` by default.
 
 ```bash
 # Run tests
-python -m pytest test_api.py -v
-
-# Or test with the API client
-python api_client.py
+python -m pytest -q
 
 # Check health endpoint
 curl http://localhost:5000/api/health
 ```
 
 ## API Endpoints
+
+Full route inventory (all ~90 routes, auth requirements, response envelope): see
+[`../docs/API.md`](../docs/API.md). Quick reference for the most common ones:
 
 ### Core Endpoints
 
@@ -89,7 +89,6 @@ curl http://localhost:5000/api/health
 | `GET` | `/api/products` | Get products with filtering |
 | `GET` | `/api/products/{slug}` | Get single product |
 | `GET` | `/api/categories` | Get all categories |
-| `GET` | `/api/search?q={query}` | Global search |
 
 ### Shopping Cart
 
@@ -144,36 +143,6 @@ const cartResponse = await fetch('http://localhost:5000/api/cart/add', {
     quantity: 2
   })
 });
-```
-
-### Python Client Example
-
-```python
-from api_client import AlpineGoldAPIClient
-
-# Initialize client
-client = AlpineGoldAPIClient('http://localhost:5000')
-
-# Get products
-products = client.get_products(featured=True)
-
-# Add to cart
-cart = client.add_to_cart(product_id=1, quantity=2)
-
-# Create order
-order = client.create_order(
-    email='customer@example.com',
-    shipping_address={
-        'first_name': 'John',
-        'last_name': 'Doe',
-        'address_line_1': '123 Main St',
-        'city': 'Denver',
-        'state': 'CO',
-        'postal_code': '80202',
-        'country': 'US'
-    },
-    payment_method='credit_card'
-)
 ```
 
 ## Database Schema
@@ -249,11 +218,19 @@ python -m pytest test_api.py --cov=app --cov-report=html
 
 ### Adding New Endpoints
 
-1. Define new model in `app.py` if needed
-2. Add route handler function
-3. Update database with `db.create_all()`
-4. Add tests in `test_api.py`
-5. Update API client in `api_client.py`
+Business logic lives under `backend/features/<name>/{domains,usecases,adapters}/`,
+not in `app.py` — see `architecture-new.md` for the layering rules and any
+existing feature (e.g. `backend/features/blog/`) as a template.
+
+1. New/changed row class → `domains/model.py`; generate a migration with
+   `flask db migrate` rather than `db.create_all()`.
+2. New SQL/Redis operation → `domains/<aggregate>.py` (one op per function,
+   closed verb set).
+3. Orchestration/cross-feature composition → `usecases/`.
+4. Route handler → `adapters/http.py`, registered via the feature's
+   `build_<name>_blueprint()` factory in `app.py`.
+5. Add tests (characterization first if touching existing behavior) and update
+   `docs/API.md`.
 
 ### Database Migrations
 

@@ -10,6 +10,14 @@ from app import app
 import pytest
 from unittest.mock import patch, MagicMock
 
+pytestmark = pytest.mark.skip(
+    reason="Patches app.check_payment_status_internal, which moved to "
+           "features/payments/usecases/payment.py::check_status_internal in refactor "
+           "plan feature 12 -- patches no longer intercept the live call site, so "
+           "unmocked tests would silently hit the real PhonePe API instead of failing "
+           "loudly. Superseded by backend/tests/test_phonepe_characterization.py::TestCallback, "
+           "which patches the correct (new) location.")
+
 class TestCallbackRedirect:
     """Test that callback redirects to correct URLs based on payment status"""
     

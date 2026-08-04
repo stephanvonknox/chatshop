@@ -3,14 +3,17 @@ Test cases for Product Listing Page cart button functionality
 Tests that the cart button correctly links to cart.html
 """
 
+import os
 import pytest
 import re
 from bs4 import BeautifulSoup
 
+FRONTEND_DIR = os.path.join(os.path.dirname(__file__), '..', 'frontend')
+
 
 def test_product_listing_page_has_cart_button():
     """Test that Product_Listing_Page.html has a cart button"""
-    with open('/root/honey/Product_Listing_Page.html', 'r', encoding='utf-8') as f:
+    with open(os.path.join(FRONTEND_DIR, 'Product_Listing_Page.html'), 'r', encoding='utf-8') as f:
         content = f.read()
     
     soup = BeautifulSoup(content, 'html.parser')
@@ -24,7 +27,7 @@ def test_product_listing_page_has_cart_button():
 
 def test_cart_button_links_to_correct_page():
     """Test that the cart button links to cart.html"""
-    with open('/root/honey/Product_Listing_Page.html', 'r', encoding='utf-8') as f:
+    with open(os.path.join(FRONTEND_DIR, 'Product_Listing_Page.html'), 'r', encoding='utf-8') as f:
         content = f.read()
     
     soup = BeautifulSoup(content, 'html.parser')
@@ -44,7 +47,7 @@ def test_cart_button_links_to_correct_page():
 
 def test_cart_button_is_in_header():
     """Test that the cart button is located in the header section"""
-    with open('/root/honey/Product_Listing_Page.html', 'r', encoding='utf-8') as f:
+    with open(os.path.join(FRONTEND_DIR, 'Product_Listing_Page.html'), 'r', encoding='utf-8') as f:
         content = f.read()
     
     soup = BeautifulSoup(content, 'html.parser')
@@ -61,7 +64,7 @@ def test_cart_button_is_in_header():
 
 def test_cart_button_has_proper_styling():
     """Test that the cart button has appropriate CSS classes"""
-    with open('/root/honey/Product_Listing_Page.html', 'r', encoding='utf-8') as f:
+    with open(os.path.join(FRONTEND_DIR, 'Product_Listing_Page.html'), 'r', encoding='utf-8') as f:
         content = f.read()
     
     soup = BeautifulSoup(content, 'html.parser')
@@ -77,7 +80,7 @@ def test_cart_button_has_proper_styling():
 
 def test_cart_button_not_linking_to_old_page():
     """Test that cart button does NOT link to old honeyCart.html"""
-    with open('/root/honey/Product_Listing_Page.html', 'r', encoding='utf-8') as f:
+    with open(os.path.join(FRONTEND_DIR, 'Product_Listing_Page.html'), 'r', encoding='utf-8') as f:
         content = f.read()
     
     soup = BeautifulSoup(content, 'html.parser')
@@ -95,14 +98,14 @@ def test_cart_button_not_linking_to_old_page():
 def test_cart_page_exists():
     """Test that cart.html file exists"""
     import os
-    cart_file = '/root/honey/cart.html'
+    cart_file = os.path.join(FRONTEND_DIR, 'cart.html')
     assert os.path.exists(cart_file), "cart.html file does not exist"
     print(f"✓ cart.html file exists at {cart_file}")
 
 
 def test_cart_button_accessibility():
     """Test that cart button is accessible (has proper text)"""
-    with open('/root/honey/Product_Listing_Page.html', 'r', encoding='utf-8') as f:
+    with open(os.path.join(FRONTEND_DIR, 'Product_Listing_Page.html'), 'r', encoding='utf-8') as f:
         content = f.read()
     
     soup = BeautifulSoup(content, 'html.parser')

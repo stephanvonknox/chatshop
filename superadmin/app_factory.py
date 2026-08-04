@@ -495,6 +495,75 @@ def resolve_features(catalog: dict, selected_ids: Iterable[str]) -> dict:
     }
 
 
+_SPEC_H1_PATTERN = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
+_SPEC_CHECKLIST_PATTERN = re.compile(r"^\s*-\s*\[([ xX])\]\s*(.+?)\s*$", re.MULTILINE)
+
+
+def _match_spec_feature_label(label: str, valid_ids: set[str], name_to_id: dict[str, str]) -> "str | None":
+    cleaned = label.strip().strip("`").strip()
+    if cleaned in valid_ids:
+        return cleaned
+    if cleaned.lower() in name_to_id:
+        return name_to_id[cleaned.lower()]
+    # Tolerate "id -- trailing description" / "id: trailing description".
+    head = re.split(r"\s+--\s+|:|\s-\s", cleaned, maxsplit=1)[0].strip().strip("`")
+    if head in valid_ids:
+        return head
+    if head.lower() in name_to_id:
+        return name_to_id[head.lower()]
+    return None
+
+
+def parse_spec_markdown(text: str, catalog: dict) -> tuple[str, list[str]]:
+    """Parse a strict-adherence app spec: a '# App Name' heading followed by
+    a feature checklist ('- [x] <id or name>'). Only checked items are
+    selected -- unchecked or unmentioned features are excluded even if the
+    catalog marks them default_enabled, so the generated app matches
+    exactly what the spec says and nothing else."""
+    heading_match = _SPEC_H1_PATTERN.search(text)
+    if not heading_match:
+        raise FeatureCatalogError("Spec must start with a '# App Name' heading.")
+    app_name = heading_match.group(1).strip()
+
+    features_by_id = feature_map(catalog)
+    subfeatures_by_id = subfeature_map(catalog)
+    valid_ids = set(features_by_id) | set(subfeatures_by_id)
+    name_to_id: dict[str, str] = {
+        feature["name"].strip().lower(): feature_id
+        for feature_id, feature in features_by_id.items()
+    }
+    name_to_id.update({
+        subfeature["name"].strip().lower(): subfeature_id
+        for subfeature_id, (_parent_id, subfeature) in subfeatures_by_id.items()
+    })
+
+    selected: list[str] = []
+    unmatched: list[str] = []
+    saw_unchecked = False
+    for checked_char, label in _SPEC_CHECKLIST_PATTERN.findall(text):
+        if not checked_char.strip():
+            saw_unchecked = True
+            continue
+        matched_id = _match_spec_feature_label(label, valid_ids, name_to_id)
+        if matched_id is None:
+            unmatched.append(label.strip())
+        else:
+            selected.append(matched_id)
+
+    if unmatched:
+        raise FeatureCatalogError(
+            "Spec references unknown feature(s): " + ", ".join(sorted(set(unmatched)))
+            + ". Use an id or name from /api/catalog."
+        )
+    if not selected:
+        raise FeatureCatalogError(
+            "Spec has no checked features ('- [x] ...'). "
+            + ("Found only unchecked items -- check at least one." if saw_unchecked else "Add a feature checklist.")
+        )
+
+    return app_name, selected
+
+
 def collect_required_env_vars(resolved_features: dict) -> list[str]:
     env_vars: set[str] = set()
     for feature in resolved_features["features"]:
@@ -540,7 +609,7 @@ def render_env(app_name: str, slug: str) -> str:
             f"APP_NAME={app_name}",
             f"APP_SLUG={slug}",
             "FLASK_ENV=production",
-            f"SECRET_KEY=***REDACTED***
+            f"SECRET_KEY={secret_key}",
             "DATABASE_URL=sqlite:///tailored_app.db",
             "APP_FACTORY_FEATURE_CONFIG=/app/app.config.json",
             "",
@@ -549,7 +618,7 @@ def render_env(app_name: str, slug: str) -> str:
             "PHONEPE_CLIENT_ID=",
             "PHONEPE_CLIENT_SECRET=",
             "PHONEPE_CLIENT_VERSION=",
-            "PHONEPE_WEBHOOK_USER=***REDACTED***
+            "PHONEPE_WEBHOOK_USER=ecomomadmin",
             "PHONEPE_WEBHOOK_PASSWORD=",
             "EMAIL_SENDER=",
             "EMAIL_RECIPIENT=",
@@ -557,8 +626,8 @@ def render_env(app_name: str, slug: str) -> str:
             "SMTP_PORT=587",
             "SMTP_USERNAME=",
             "SMTP_PASSWORD=",
-            "GOOGLE_CLIENT_ID=***REDACTED***
-            "GOOGLE_CLIENT_SECRET=***REDACTED***
+            "GOOGLE_CLIENT_ID=",
+            "GOOGLE_CLIENT_SECRET=",
             "SEO_TOOLKIT_ENABLED=false",
             "",
         ]
@@ -796,6 +865,73 @@ def main() -> int:
 if __name__ == "__main__":
     sys.exit(main())
 '''
+
+
+def render_workspace_readme(app_name: str, slug: str) -> str:
+    return f"""# {app_name}
+
+Generated tailored Layer A app bundle, served live by the Super Admin
+factory at http://127.0.0.1:5055/{slug}/ -- no Docker involved.
+
+## Run standalone (optional)
+
+```bash
+cd backend
+python run.py
+```
+
+## Safety
+
+- Layer A backend and frontend source are copied into this bundle at
+  generation time; the golden source under the repo's own `backend/` and
+  `frontend/` is never modified.
+- This app's SQLite database and uploads live under this bundle's own
+  `instance/` and `uploads/` directories -- isolated from every other
+  generated app and from Layer A itself.
+- Feature flags are captured in `app.config.json`; runtime enforcement is
+  the next gated milestone.
+"""
+
+
+def create_app_workspace(
+    app_name: str,
+    selected_features: Iterable[str],
+    output_root: Path = GENERATED_APPS_DIR,
+    overwrite: bool = True,
+) -> dict:
+    """Write a tailored app bundle meant to run as a plain subprocess
+    (superadmin.process_manager) and be reverse-proxied under /<slug>/ --
+    no Dockerfile/compose/nginx artifacts, unlike create_app_bundle()."""
+    catalog = load_catalog()
+    slug = slugify(app_name)
+    resolved = resolve_features(catalog, selected_features)
+    app_config = build_app_config(app_name, slug, resolved, catalog)
+
+    app_dir = output_root / slug
+    if app_dir.exists():
+        if not overwrite:
+            raise FeatureCatalogError(f"Generated app already exists: {app_dir}")
+        root = output_root.resolve()
+        ensure_within_directory(app_dir, root)
+        shutil.rmtree(app_dir)
+
+    app_dir.mkdir(parents=True, exist_ok=True)
+    copy_runtime_sources(app_dir)
+    files = {
+        "app.config.json": json.dumps(app_config, indent=2, sort_keys=True) + "\n",
+        "FEATURES.md": render_feature_summary(resolved),
+        "README.md": render_workspace_readme(app_name, slug),
+    }
+    for relative_path, content in files.items():
+        (app_dir / relative_path).write_text(content, encoding="utf-8")
+
+    return {
+        "app_name": app_name,
+        "slug": slug,
+        "path": str(app_dir),
+        "enabled_features": resolved["enabled"],
+        "auto_enabled": resolved["auto_enabled"],
+    }
 
 
 def create_app_bundle(

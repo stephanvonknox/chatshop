@@ -10,13 +10,14 @@ class GstApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Import the Flask app after ensuring we run inside repo context
-        from backend.app import app, db, User
+        from app import app, db, User
         from conftest import login_as_admin
         app.config['TESTING'] = True
         app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
         cls.app = app
         cls.client = app.test_client()
         with app.app_context():
+            db.drop_all()
             db.create_all()
             login_as_admin(cls.client, db, User)
 

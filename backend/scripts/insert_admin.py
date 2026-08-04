@@ -1,3 +1,5 @@
+from werkzeug.security import generate_password_hash
+
 from app import app, db
 from app import User
 
@@ -21,9 +23,9 @@ with app.app_context():
             first_name='Admin',
             last_name='User',
             is_active=True,
-            is_admin=True
+            is_admin=True,
+            password_hash=generate_password_hash(admin_password)
         )
-        admin_user.set_password(admin_password)
         db.session.add(admin_user)
         db.session.commit()
         print('Admin user created successfully.')

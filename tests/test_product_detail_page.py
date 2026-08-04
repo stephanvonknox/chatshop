@@ -652,14 +652,15 @@ class TestBuyNowRedirect:
         
         # Read the Product_Detail_Page.html file
         product_detail_path = os.path.join(
-            os.path.dirname(__file__), 
-            '..', 
+            os.path.dirname(__file__),
+            '..',
+            'frontend',
             'Product_Detail_Page.html'
         )
-        
-        with open(product_detail_path, 'r') as f:
+
+        with open(product_detail_path, 'r', encoding='utf-8') as f:
             content = f.read()
-        
+
         # Check that Buy Now redirects to cart.html
         assert "window.location.href = 'cart.html'" in content, \
             "Buy Now button should redirect to cart.html"
@@ -675,14 +676,15 @@ class TestBuyNowRedirect:
         import os
         
         product_detail_path = os.path.join(
-            os.path.dirname(__file__), 
-            '..', 
+            os.path.dirname(__file__),
+            '..',
+            'frontend',
             'Product_Detail_Page.html'
         )
-        
-        with open(product_detail_path, 'r') as f:
+
+        with open(product_detail_path, 'r', encoding='utf-8') as f:
             content = f.read()
-        
+
         # Should use window.CartAPI (capital C)
         assert 'window.CartAPI' in content, \
             "Should use window.CartAPI (capital C)"

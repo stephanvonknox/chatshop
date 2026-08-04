@@ -9,6 +9,11 @@ import pytest
 import json
 from datetime import datetime
 
+# Quarantined: requires selenium_driver/api_client/test_product fixtures that
+# are never defined anywhere in this repo (no conftest.py provides them).
+# Orphaned/aspirational test file.
+pytestmark = pytest.mark.skip(reason="undefined fixtures (selenium_driver/api_client/test_product) never provided by any conftest.py")
+
 
 class TestCompleteProductEdit:
     """Test complete product edit functionality"""

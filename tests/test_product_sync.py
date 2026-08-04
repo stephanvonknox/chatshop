@@ -4,12 +4,18 @@ Professional Testing Suite for Product Synchronization
 Tests sync between ProductsAdmin.html and Product_Listing_Page.html
 """
 
+import pytest
 import requests
 import json
 import time
 import sys
 from typing import Dict, List, Any
 from datetime import datetime
+
+# Quarantined: this is a standalone diagnostic script (hits production ecomom.in
+# directly, expects a `result: TestResult` fixture pytest never provides) that
+# happens to match pytest's test_*.py collection glob. Not a real pytest suite.
+pytestmark = pytest.mark.skip(reason="standalone production diagnostic script, not a pytest suite (no 'result' fixture exists)")
 
 # Configuration
 BASE_URL = "https://ecomom.in"

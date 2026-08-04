@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent / 'backend'))
 
 from app import app, db, User
+from werkzeug.security import generate_password_hash
 
 @pytest.fixture
 def client():
@@ -33,8 +34,8 @@ def client():
 
 
 def create_user():
-    user = User(email='admin@example.com', first_name='Admin', last_name='User', is_admin=True)
-    user.set_password('password123')
+    user = User(email='admin@example.com', first_name='Admin', last_name='User', is_admin=True,
+                password_hash=generate_password_hash('password123'))
     db.session.add(user)
     db.session.commit()
     return user

@@ -14,9 +14,12 @@ Instructions:
 
 import os
 import json
+import pytest
 import requests
 import uuid
 from dotenv import load_dotenv
+
+pytestmark = pytest.mark.skip(reason="standalone manual script requiring real PhonePe Business Dashboard credentials and a token obtained by hand (test_payment_initiation takes a 'token' param, not a fixture), not a pytest suite")
 
 # Load environment variables
 load_dotenv()

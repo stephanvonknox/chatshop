@@ -225,7 +225,7 @@ class TestLandingPageHTML:
         landing_page_path = Path(__file__).parent.parent / 'frontend' / 'landingPage.html'
         
         if landing_page_path.exists():
-            content = landing_page_path.read_text()
+            content = landing_page_path.read_text(encoding='utf-8')
             assert 'id="dynamic-products-grid"' in content
             assert 'loadThumbnailProducts' in content
     
@@ -234,7 +234,7 @@ class TestLandingPageHTML:
         landing_page_path = Path(__file__).parent.parent / 'frontend' / 'landingPage.html'
         
         if landing_page_path.exists():
-            content = landing_page_path.read_text()
+            content = landing_page_path.read_text(encoding='utf-8')
             assert 'async function loadThumbnailProducts' in content
             assert 'fetch(`/api/products' in content
             assert 'activeProductsWithImages' in content
@@ -244,7 +244,7 @@ class TestLandingPageHTML:
         landing_page_path = Path(__file__).parent.parent / 'frontend' / 'landingPage.html'
         
         if landing_page_path.exists():
-            content = landing_page_path.read_text()
+            content = landing_page_path.read_text(encoding='utf-8')
             assert 'catch (error)' in content
             assert 'console.error' in content
 

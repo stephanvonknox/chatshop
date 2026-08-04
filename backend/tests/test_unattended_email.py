@@ -3,9 +3,12 @@
 Test script for unattended order email notifications
 """
 
+import pytest
 import requests
 import json
 from datetime import datetime
+
+pytestmark = pytest.mark.skip(reason="standalone diagnostic script requiring a live server at localhost:5000, not a pytest suite")
 
 # Test configuration
 BASE_URL = "http://localhost:5000"

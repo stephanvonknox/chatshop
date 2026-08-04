@@ -4,7 +4,10 @@ Simulate a real PhonePe callback scenario with completed payment
 """
 
 import sys
+import pytest
 sys.path.insert(0, '/root/honey/backend')
+
+pytestmark = pytest.mark.skip(reason="standalone simulation script hardcoding a production server path (/root/honey/backend), not a pytest suite")
 
 from app import app, check_payment_status_internal
 from unittest.mock import patch

@@ -4,9 +4,12 @@ End-to-End Payment Flow Test
 Tests the complete payment journey from initiation to callback
 """
 
+import pytest
 import requests
 import time
 import json
+
+pytestmark = pytest.mark.skip(reason="standalone diagnostic script that hits production (https://ecomom.in) directly, not a pytest suite")
 
 BASE_URL = "https://ecomom.in"
 API_URL = f"{BASE_URL}/api"
