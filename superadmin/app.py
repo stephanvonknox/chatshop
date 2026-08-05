@@ -9,6 +9,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import requests
+from dotenv import load_dotenv
 from flask import (
     Flask, Response, abort, jsonify, redirect, render_template_string, request,
     send_file, url_for,
@@ -21,7 +22,7 @@ from .app_factory import (
     create_app_bundle,
     create_app_workspace,
     create_bundle_zip,
-    extract_theme_palette,
+    extract_theme_palette_smart,
     load_catalog,
     parse_spec_markdown,
     resolve_features,
@@ -29,6 +30,10 @@ from .app_factory import (
 )
 from .process_manager import REGISTRY, is_alive, launch_generated_app, stop_generated_app
 
+# Loads GROQ_API_KEY (and optional GROQ_MODEL) for llm_theme's Groq-backed
+# palette extraction -- a no-op if superadmin/.env doesn't exist, so this
+# is safe even in environments with no Groq key configured at all.
+load_dotenv(Path(__file__).with_name(".env"))
 
 app = Flask(__name__)
 
@@ -1021,7 +1026,7 @@ def create_app_from_spec():
     except FeatureCatalogError as exc:
         return redirect(url_for("index", error=str(exc)))
 
-    colors = extract_theme_palette(text)
+    colors = extract_theme_palette_smart(text)
     theme_overrides = build_theme_overrides(colors) if colors else None
 
     return _generate_and_launch(app_name, selected, theme_overrides=theme_overrides)

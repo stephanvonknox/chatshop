@@ -633,6 +633,21 @@ def extract_theme_palette(text: str) -> "list[str] | None":
     return colors or None
 
 
+def extract_theme_palette_smart(text: str) -> "list[str] | None":
+    """Prefer Groq's interpretation of the design brief (handles color
+    language the fixed name table below can't, e.g. 'rust', 'terracotta',
+    comparative descriptions) when GROQ_API_KEY is configured; fall back to
+    extract_theme_palette()'s local regex match otherwise or on any Groq
+    failure. Never raises -- llm_theme.extract_theme_palette_llm() already
+    swallows every failure mode and returns None."""
+    from . import llm_theme
+    if llm_theme.is_available():
+        llm_result = llm_theme.extract_theme_palette_llm(text)
+        if llm_result:
+            return llm_result
+    return extract_theme_palette(text)
+
+
 # frontend/*.html does not share one design-token system -- grepping every
 # page's :root{} block (this session's audit) found 5 distinct CSS
 # custom-property families, plus 5 pages with no variables at all (out of
