@@ -1039,7 +1039,7 @@ _REWRITABLE_CONTENT_TYPES = ("text/html", "text/css", "application/javascript", 
 # subpath-mounted. Rewriting every quoted "/x" to "/<slug>/x" in HTML/CSS/JS
 # responses is what makes those links resolve back through this same proxy
 # instead of 404ing against the factory server's own routes.
-_ROOT_ABSOLUTE_PATH = re.compile(r'''(["'])/(?!/)''')
+_ROOT_ABSOLUTE_PATH = re.compile(r'''(["'`])/(?!/)''')
 # <meta http-equiv="refresh" content="0; url=/privacy"> (policy.html and
 # similar) is a root-absolute path that isn't itself immediately preceded by
 # a quote -- the quote wraps the whole "0; url=/privacy" attribute value, so

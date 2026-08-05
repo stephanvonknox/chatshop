@@ -186,9 +186,14 @@ def generated_app_dir(slug: str, output_root: Path = GENERATED_APPS_DIR) -> Path
 
 def copy_runtime_sources(app_dir: Path) -> None:
     repo_root = Path(__file__).resolve().parents[1]
+    # backend/app.py's catch-all route resolves some project-root-relative
+    # image references (landingPage.html's carousel) against a sibling
+    # assets/ directory -- without copying it too, every generated app's
+    # copy of that route has nothing to find there.
     source_pairs = [
         (repo_root / "backend", app_dir / "backend", BACKEND_IGNORE),
         (repo_root / "frontend", app_dir / "frontend", FRONTEND_IGNORE),
+        (repo_root / "assets", app_dir / "assets", None),
     ]
 
     for source, target, ignore in source_pairs:

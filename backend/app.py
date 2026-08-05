@@ -37,8 +37,15 @@ logger = logging.getLogger(__name__)
 from settings import Settings
 settings = Settings.from_env()
 
-# Initialize Flask app
-app = Flask(__name__)
+# static_folder=None: Flask's default static_folder='static' auto-registers
+# its own built-in /static/<path:filename> route pointing at backend/static/
+# (orphaned Vite-style build output from an unrelated, earlier frontend
+# attempt -- confirmed nothing in this codebase references it via
+# url_for('static', ...) or any literal path). That built-in route silently
+# shadows this file's own serve_static_files() below, since Flask registers
+# it before any @app.route decorator runs. Disabling it is what lets our
+# own /static/<path:filename> route (serving frontend/static/) actually work.
+app = Flask(__name__, static_folder=None)
 
 app.config['SECRET_KEY'] = settings.secret_key
 app.config['SQLALCHEMY_DATABASE_URI'] = settings.database_url
@@ -847,9 +854,9 @@ def serve_root():
 
 @app.route('/static/<path:filename>')
 def serve_static_files(filename):
-    """Serve static files from the main project directory"""
+    """Serve static files from frontend/static"""
     try:
-        return send_from_directory('..', filename)
+        return send_from_directory('../frontend/static', filename)
     except Exception as e:
         logger.error(f"Error serving static file {filename}: {str(e)}")
         return jsonify({'error': 'File not found'}), 404
@@ -1833,7 +1840,19 @@ def serve_project_files(filename):
             # HTML pages live in frontend/; everything else (images, css,
             # js) stays at the project root where it always has.
             base_dir = '../frontend' if filename.lower().endswith('.html') else '..'
-            response = send_from_directory(base_dir, filename)
+            try:
+                response = send_from_directory(base_dir, filename)
+            except Exception:
+                if base_dir != '..':
+                    raise
+                # Some project-root-relative image references (e.g.
+                # landingPage.html's carousel images) actually live under
+                # assets/ or assets/corossol/, not the project root itself
+                # -- fall back there before giving up.
+                try:
+                    response = send_from_directory('../assets', filename)
+                except Exception:
+                    response = send_from_directory('../assets/corossol', filename)
             # Disable caching for HTML files
             if filename.endswith('.html'):
                 response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
