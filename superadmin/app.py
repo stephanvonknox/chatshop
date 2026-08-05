@@ -1135,4 +1135,8 @@ def proxy_generated_app(slug: str, subpath: str):
 
 
 if __name__ == "__main__":
+    from .process_manager import cleanup_orphaned_processes
+    cleaned = cleanup_orphaned_processes(GENERATED_APPS_DIR)
+    if cleaned:
+        print(f"Cleaned up {len(cleaned)} orphaned process(es) from a previous session: {cleaned}")
     app.run(host="127.0.0.1", port=5055, debug=False, use_reloader=False)

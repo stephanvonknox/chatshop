@@ -14,6 +14,7 @@ import atexit
 import json
 import os
 import secrets
+import signal
 import socket
 import subprocess
 import sys
@@ -60,6 +61,8 @@ def stop_generated_app(slug: str) -> None:
     log_handle = entry.get("log_handle")
     if log_handle:
         log_handle.close()
+    pid_file = Path(entry["app_dir"]) / "run.pid"
+    pid_file.unlink(missing_ok=True)
 
 
 def is_alive(slug: str) -> bool:
@@ -118,6 +121,14 @@ def launch_generated_app(slug: str, app_dir: Path, extra_env: Optional[dict] = N
         "healthy": healthy,
         "theme_css": _load_theme_css(app_dir),
     }
+    # Recorded so a *future* factory process -- started after this one was
+    # ungracefully killed (Stop-Process -Force skips atexit, so _stop_all()
+    # never runs) -- can find and clean up this process via
+    # cleanup_orphaned_processes() instead of leaving it locking app_dir's
+    # files forever.
+    (app_dir / "run.pid").write_text(
+        json.dumps({"pid": process.pid, "port": port}), encoding="utf-8"
+    )
     return {"slug": slug, "port": port, "healthy": healthy}
 
 
@@ -145,3 +156,57 @@ def _stop_all() -> None:
 
 
 atexit.register(_stop_all)
+
+
+def _listening_pid_by_port() -> dict[int, int]:
+    """One `netstat -ano` pass -> {port: pid} for every LISTENING TCP
+    socket. Used to confirm a recorded PID is *actually* still the process
+    we launched before killing it -- PIDs get reused, a bare PID match
+    alone isn't proof."""
+    try:
+        output = subprocess.run(
+            ["netstat", "-ano"], capture_output=True, text=True, timeout=10
+        ).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    result: dict[int, int] = {}
+    for line in output.splitlines():
+        parts = line.split()
+        if len(parts) < 5 or parts[0] != "TCP" or parts[-2] != "LISTENING":
+            continue
+        try:
+            port = int(parts[1].rsplit(":", 1)[1])
+            pid = int(parts[-1])
+        except (ValueError, IndexError):
+            continue
+        result[port] = pid
+    return result
+
+
+def cleanup_orphaned_processes(generated_apps_dir: Path) -> list[str]:
+    """Kill any generated-app subprocess left running from a previous,
+    ungracefully-terminated factory session (Stop-Process -Force skips
+    atexit, so _stop_all() never got a chance to run for it) and remove its
+    stale run.pid. Only terminates a PID after confirming via netstat that
+    it is still actually LISTENING on the exact port recorded at launch
+    time -- a bare PID match isn't enough, since PIDs get reused."""
+    cleaned: list[str] = []
+    if not generated_apps_dir.is_dir():
+        return cleaned
+    listening = _listening_pid_by_port()
+    for pid_file in generated_apps_dir.glob("*/run.pid"):
+        slug = pid_file.parent.name
+        try:
+            recorded = json.loads(pid_file.read_text(encoding="utf-8"))
+            pid, port = int(recorded["pid"]), int(recorded["port"])
+        except (json.JSONDecodeError, OSError, KeyError, ValueError):
+            pid_file.unlink(missing_ok=True)
+            continue
+        if listening.get(port) == pid:
+            try:
+                os.kill(pid, signal.SIGTERM)
+                cleaned.append(slug)
+            except OSError:
+                pass
+        pid_file.unlink(missing_ok=True)
+    return cleaned
