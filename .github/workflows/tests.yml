@@ -1,0 +1,47 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    env:
+      # backend/app.py's Settings.from_env() requires either a real
+      # SECRET_KEY or FLASK_ENV=development to start -- locally this comes
+      # from a gitignored backend/.env; CI has no such file, so use the
+      # documented dev-fallback escape hatch instead of fabricating a
+      # fake secret.
+      FLASK_ENV: development
+      # None of these are real credentials -- dummy sandbox-shaped values
+      # so PhonePe-dependent tests can exercise real logic (checksum
+      # generation, webhook auth verification, timeout handling) instead
+      # of short-circuiting on "not configured". Confirmed via local
+      # before/after testing: without these, 12 tests fail; with them,
+      # only 4 remain skipped (see their skip reasons -- each is either a
+      # deployment-verification test that can never pass under dummy
+      # config by design, or depends on a real secret this environment
+      # doesn't have).
+      PHONEPE_ENV: sandbox
+      PHONEPE_SALT_KEY: dummy-test-salt-key-not-a-real-secret-0000
+      PHONEPE_SALT_INDEX: "1"
+      PHONEPE_WEBHOOK_USER: testuser
+      PHONEPE_WEBHOOK_PASSWORD: testpass
+      PHONEPE_CLIENT_ID: dummy-client-id
+      PHONEPE_CLIENT_SECRET: dummy-client-secret
+      PHONEPE_MERCHANT_ID: dummy-merchant-id
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Run test suite
+        run: python -m pytest -q
