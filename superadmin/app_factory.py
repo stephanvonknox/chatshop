@@ -1067,7 +1067,21 @@ def create_app_workspace(
             raise FeatureCatalogError(f"Generated app already exists: {app_dir}")
         root = output_root.resolve()
         ensure_within_directory(app_dir, root)
-        shutil.rmtree(app_dir)
+        try:
+            shutil.rmtree(app_dir)
+        except PermissionError as exc:
+            # A previous factory process (before a restart, e.g.) can leave
+            # this app's subprocess running orphaned -- process_manager's
+            # in-memory REGISTRY doesn't survive a factory restart, so
+            # stop_generated_app(slug) upstream has nothing to stop even
+            # though the OS process (and its open SQLite/log handles) is
+            # still very much alive. Surface that plainly instead of a raw
+            # WinError 32 traceback.
+            raise FeatureCatalogError(
+                f"Can't regenerate '{slug}': its files are locked by a still-running process "
+                "from a previous factory session (likely orphaned by a factory restart). "
+                "Stop that process manually, then try again."
+            ) from exc
 
     app_dir.mkdir(parents=True, exist_ok=True)
     copy_runtime_sources(app_dir)
