@@ -515,11 +515,17 @@ def _match_spec_feature_label(label: str, valid_ids: set[str], name_to_id: dict[
 
 
 def parse_spec_markdown(text: str, catalog: dict) -> tuple[str, list[str]]:
-    """Parse a strict-adherence app spec: a '# App Name' heading followed by
-    a feature checklist ('- [x] <id or name>'). Only checked items are
-    selected -- unchecked or unmentioned features are excluded even if the
-    catalog marks them default_enabled, so the generated app matches
-    exactly what the spec says and nothing else."""
+    """Parse a strict-adherence app spec: a '# App Name' heading, optionally
+    followed by a feature checklist ('- [x] <id or name>'). Only checked
+    items are selected -- unchecked or unmentioned features are excluded
+    even if the catalog marks them default_enabled, so the generated app
+    matches exactly what the spec says and nothing else.
+
+    A spec with no checklist at all (e.g. a pure design/creative brief with
+    no feature section) is treated as feature-agnostic: it resolves to just
+    the catalog's required features, not an error -- see
+    extract_theme_palette() for how such a spec still shapes the app via
+    its visual theme instead of its feature set."""
     heading_match = _SPEC_H1_PATTERN.search(text)
     if not heading_match:
         raise FeatureCatalogError("Spec must start with a '# App Name' heading.")
@@ -539,10 +545,9 @@ def parse_spec_markdown(text: str, catalog: dict) -> tuple[str, list[str]]:
 
     selected: list[str] = []
     unmatched: list[str] = []
-    saw_unchecked = False
-    for checked_char, label in _SPEC_CHECKLIST_PATTERN.findall(text):
+    checklist_items = _SPEC_CHECKLIST_PATTERN.findall(text)
+    for checked_char, label in checklist_items:
         if not checked_char.strip():
-            saw_unchecked = True
             continue
         matched_id = _match_spec_feature_label(label, valid_ids, name_to_id)
         if matched_id is None:
@@ -555,13 +560,162 @@ def parse_spec_markdown(text: str, catalog: dict) -> tuple[str, list[str]]:
             "Spec references unknown feature(s): " + ", ".join(sorted(set(unmatched)))
             + ". Use an id or name from /api/catalog."
         )
-    if not selected:
+    if checklist_items and not selected:
         raise FeatureCatalogError(
-            "Spec has no checked features ('- [x] ...'). "
-            + ("Found only unchecked items -- check at least one." if saw_unchecked else "Add a feature checklist.")
+            "Spec has a checklist but nothing is checked ('- [x] ...'). Check at least one item."
         )
 
     return app_name, selected
+
+
+_SPEC_PALETTE_HEADING = re.compile(r"^##\s+palette\s*$", re.MULTILINE | re.IGNORECASE)
+_SPEC_SECTION_BOUNDARY = re.compile(r"^##\s+\S", re.MULTILINE)
+_SPEC_PALETTE_BULLET = re.compile(r"^\s*-\s+(.+?)\s*$", re.MULTILINE)
+_NAMED_COLORS: dict[str, str] = {
+    "black": "#141414", "matte black": "#161616", "jet black": "#0a0a0a", "charcoal": "#2b2b2b",
+    "white": "#ffffff", "ivory": "#fffff0", "warm ivory": "#f7f1e1", "cream": "#fdf6e3",
+    "beige": "#f0e4d0", "tan": "#d2b48c",
+    "gray": "#808080", "grey": "#808080", "silver": "#c0c0c0",
+    "red": "#c0392b", "crimson": "#a4132f", "deep crimson": "#8b0f26", "maroon": "#7a1f1f",
+    "orange": "#e07b1a", "burnt orange": "#b5541a", "amber": "#b8860b", "gold": "#c9a227",
+    "yellow": "#d4b106",
+    "brown": "#8b4513",
+    "green": "#2d5016", "forest green": "#1f3d16", "olive": "#556b2f",
+    "blue": "#2b5f8a", "navy": "#1b2a4a", "teal": "#1f6f6f",
+    "purple": "#5b3a6e", "violet": "#6a4c93",
+    "pink": "#c76b8a",
+}
+_COLOR_NAME_PATTERN = re.compile(
+    "|".join(re.escape(name) for name in sorted(_NAMED_COLORS, key=len, reverse=True)),
+    re.IGNORECASE,
+)
+
+
+def extract_theme_palette(text: str) -> "list[str] | None":
+    """Best-effort: pull hex colors out of a '## Palette' section's bullet
+    list by matching common color-name phrases ('burnt orange', 'deep
+    crimson', ...). Unlike parse_spec_markdown's feature checklist, this is
+    inherently a heuristic reading of prose, not a deterministic parse --
+    bullets that don't name a recognizable color are silently skipped.
+
+    Scope, as audited against every file in frontend/*.html (38 pages):
+    - Reaches the 5 CSS custom-property families in _THEME_VARIABLE_FAMILIES
+      (~33 of 38 pages use at least one of them).
+    - Cannot reach the 5 pages with zero CSS variables at all
+      (ProductDetailEdit.html, redirect_to_admin.html, redirect_to_blog.html,
+      refund.html, return.html) -- doing so would mean rewriting raw hex
+      literals in HTML text, which risks corrupting unrelated content and
+      was deliberately rejected.
+    - Reads only the '## Palette' section's color names. Typography,
+      imagery, layout, linework, composition, texture, and every other
+      dimension a design brief might describe are not read from anywhere
+      and not applied anywhere -- palette color only, nothing more."""
+    heading_match = _SPEC_PALETTE_HEADING.search(text)
+    if not heading_match:
+        return None
+    section_start = heading_match.end()
+    boundary_match = _SPEC_SECTION_BOUNDARY.search(text, section_start)
+    section_text = text[section_start: boundary_match.start() if boundary_match else len(text)]
+
+    colors: list[str] = []
+    for (bullet,) in [(m.group(1),) for m in _SPEC_PALETTE_BULLET.finditer(section_text)]:
+        cleaned = bullet.replace("\\~", "").replace("~", "")
+        match = _COLOR_NAME_PATTERN.search(cleaned)
+        if match:
+            hex_value = _NAMED_COLORS[match.group(0).lower()]
+            if hex_value not in colors:
+                colors.append(hex_value)
+    return colors or None
+
+
+# frontend/*.html does not share one design-token system -- grepping every
+# page's :root{} block (this session's audit) found 5 distinct CSS
+# custom-property families, plus 5 pages with no variables at all (out of
+# reach for this approach; see extract_theme_palette's docstring). Each
+# family maps the same semantic roles (dark/light/accent) to that family's
+# own variable names, so one extracted palette can theme every family in a
+# single override dict -- unused variable names are inert on pages that
+# don't reference them (CSS spec guarantee), so listing all 5 families
+# cannot affect a page that only uses one of them.
+_THEME_VARIABLE_FAMILIES: dict[str, dict[str, list[str]]] = {
+    # landingPage, cart, admin, Product_Listing_Page, login, blog*,
+    # transactions, order-confirmation, static pages, etc. (~24-26 files).
+    "honey": {
+        "dark": ["--honey-dark", "--forest-green"],
+        "light": ["--cream", "--white"],
+        "accent_primary": ["--honey-gold"],
+        "accent_secondary": ["--honey-amber"],
+        "accent_tertiary": ["--forest-light", "--mountain-blue", "--brown"],
+    },
+    "blog_admin": {  # blogAdmin.html
+        "dark": ["--text"],
+        "light": ["--bg", "--surface", "--header-bg"],
+        "accent_primary": ["--primary"],
+        "accent_secondary": ["--primary-dark"],
+        "accent_tertiary": ["--purple"],
+    },
+    "product_detail": {  # Product_Detail_Page.html
+        "dark": ["--text-brown"],
+        "light": ["--bg-cream"],
+        "accent_primary": ["--primary-green"],
+        "accent_secondary": ["--primary-green-dark"],
+        "accent_tertiary": ["--accent-gold"],
+    },
+    "products_detail": {  # ProductsDetail.html -- a distinct file/family from product_detail above
+        "dark": ["--text"],
+        "light": ["--bg"],
+        "accent_primary": ["--primary"],
+        "accent_secondary": ["--primary-dark"],
+        "accent_tertiary": ["--accent", "--accent-light"],
+    },
+    "policy": {  # policy.html
+        "dark": ["--ink"],
+        "light": ["--page", "--panel"],
+        "accent_primary": ["--accent"],
+    },
+}
+
+# Functional/state colors must never be repainted by an unrelated aesthetic
+# brief -- a themed app where red no longer means "error" is a real UX
+# regression, not a style choice. Enforced as a hard filter (defense in
+# depth), not just by omission from the table above, so a future family
+# added to _THEME_VARIABLE_FAMILIES can't silently reintroduce the risk.
+_STATE_COLOR_DENYLIST = ("danger", "success", "warning", "info", "error")
+
+
+def _is_denylisted_var(var_name: str) -> bool:
+    lowered = var_name.lower()
+    return any(term in lowered for term in _STATE_COLOR_DENYLIST)
+
+
+def _relative_luminance(hex_color: str) -> float:
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def build_theme_overrides(colors: list[str]) -> dict[str, str]:
+    """Map extracted colors onto every known family's CSS custom properties
+    (see _THEME_VARIABLE_FAMILIES): darkest -> each family's dark tokens,
+    lightest -> light tokens, remaining accents cycle through that family's
+    accent_primary/accent_secondary/accent_tertiary tokens. Never emits a
+    denylisted state-color variable, regardless of family."""
+    ordered = sorted(colors, key=_relative_luminance)
+    darkest, lightest = ordered[0], ordered[-1]
+    accents = ordered[1:-1] or ordered[:1]
+    white_fallback = lightest if _relative_luminance(lightest) > 200 else "#ffffff"
+
+    overrides: dict[str, str] = {}
+    for family in _THEME_VARIABLE_FAMILIES.values():
+        for var_name in family.get("dark", []):
+            overrides[var_name] = darkest
+        for var_name in family.get("light", []):
+            overrides[var_name] = white_fallback if var_name == "--white" else lightest
+        accent_roles = ["accent_primary", "accent_secondary", "accent_tertiary"]
+        for role, color in zip(accent_roles, (accents * len(accent_roles))[:len(accent_roles)]):
+            for var_name in family.get(role, []):
+                overrides[var_name] = color
+
+    return {name: value for name, value in overrides.items() if not _is_denylisted_var(name)}
 
 
 def collect_required_env_vars(resolved_features: dict) -> list[str]:

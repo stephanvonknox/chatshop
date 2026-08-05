@@ -11,6 +11,7 @@ once. A separate OS process per app sidesteps that entirely."""
 from __future__ import annotations
 
 import atexit
+import json
 import os
 import secrets
 import socket
@@ -115,8 +116,27 @@ def launch_generated_app(slug: str, app_dir: Path, extra_env: Optional[dict] = N
         "app_dir": str(app_dir),
         "log_handle": log_handle,
         "healthy": healthy,
+        "theme_css": _load_theme_css(app_dir),
     }
     return {"slug": slug, "port": port, "healthy": healthy}
+
+
+def _load_theme_css(app_dir: Path) -> Optional[str]:
+    """theme.json (written by app.py when a spec's design brief yields a
+    palette) holds CSS custom-property overrides; cache the rendered
+    :root{...} block once at launch so the proxy doesn't re-read/re-render
+    it on every single request."""
+    theme_path = app_dir / "theme.json"
+    if not theme_path.is_file():
+        return None
+    try:
+        overrides = json.loads(theme_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+    if not overrides:
+        return None
+    declarations = "".join(f"{name}:{value} !important;" for name, value in overrides.items())
+    return f":root{{{declarations}}}"
 
 
 def _stop_all() -> None:

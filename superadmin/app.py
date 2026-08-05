@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -16,14 +17,17 @@ from flask import (
 from .app_factory import (
     GENERATED_APPS_DIR,
     FeatureCatalogError,
+    build_theme_overrides,
     create_app_bundle,
     create_app_workspace,
     create_bundle_zip,
+    extract_theme_palette,
     load_catalog,
     parse_spec_markdown,
     resolve_features,
+    slugify,
 )
-from .process_manager import REGISTRY, is_alive, launch_generated_app
+from .process_manager import REGISTRY, is_alive, launch_generated_app, stop_generated_app
 
 
 app = Flask(__name__)
@@ -959,8 +963,14 @@ def download_app(slug: str):
     )
 
 
-def _generate_and_launch(app_name: str, selected: list[str]):
+def _generate_and_launch(app_name: str, selected: list[str], theme_overrides: dict | None = None):
     try:
+        # Stop any previous process for this slug *before* wiping its
+        # directory: regenerating a currently-running app otherwise leaves
+        # its old subprocess holding the SQLite/log file handles open,
+        # and shutil.rmtree() (inside create_app_workspace) fails with
+        # "Device or resource busy" on Windows.
+        stop_generated_app(slugify(app_name))
         result = create_app_workspace(
             app_name,
             selected,
@@ -969,7 +979,11 @@ def _generate_and_launch(app_name: str, selected: list[str]):
     except FeatureCatalogError as exc:
         return redirect(url_for("index", error=str(exc)))
 
-    launch_result = launch_generated_app(result["slug"], Path(result["path"]))
+    app_dir = Path(result["path"])
+    if theme_overrides:
+        (app_dir / "theme.json").write_text(json.dumps(theme_overrides, indent=2), encoding="utf-8")
+
+    launch_result = launch_generated_app(result["slug"], app_dir)
     if not launch_result["healthy"]:
         return redirect(url_for(
             "index",
@@ -1007,6 +1021,11 @@ def create_app_from_spec():
     except FeatureCatalogError as exc:
         return redirect(url_for("index", error=str(exc)))
 
+    colors = extract_theme_palette(text)
+    theme_overrides = build_theme_overrides(colors) if colors else None
+
+    return _generate_and_launch(app_name, selected, theme_overrides=theme_overrides)
+
     return _generate_and_launch(app_name, selected)
 
 
@@ -1021,6 +1040,13 @@ _REWRITABLE_CONTENT_TYPES = ("text/html", "text/css", "application/javascript", 
 # responses is what makes those links resolve back through this same proxy
 # instead of 404ing against the factory server's own routes.
 _ROOT_ABSOLUTE_PATH = re.compile(r'''(["'])/(?!/)''')
+# <meta http-equiv="refresh" content="0; url=/privacy"> (policy.html and
+# similar) is a root-absolute path that isn't itself immediately preceded by
+# a quote -- the quote wraps the whole "0; url=/privacy" attribute value, so
+# _ROOT_ABSOLUTE_PATH never sees it. Left unrewritten, the browser follows
+# it straight to this factory server's own top-level route instead of
+# staying under /<slug>/, breaking the page (and any theme on it) outright.
+_META_REFRESH_URL = re.compile(r"(url=)/(?!/)", re.IGNORECASE)
 
 
 def _rewrite_root_absolute_paths(content: bytes, content_type: str, slug: str) -> bytes:
@@ -1028,6 +1054,7 @@ def _rewrite_root_absolute_paths(content: bytes, content_type: str, slug: str) -
         return content
     text = content.decode("utf-8", errors="replace")
     text = _ROOT_ABSOLUTE_PATH.sub(rf"\1/{slug}/", text)
+    text = _META_REFRESH_URL.sub(rf"\1/{slug}/", text)
     return text.encode("utf-8")
 
 
@@ -1054,6 +1081,14 @@ def proxy_generated_app(slug: str, subpath: str):
     )
     content_type = upstream.headers.get("Content-Type", "")
     body = _rewrite_root_absolute_paths(upstream.content, content_type, slug)
+
+    theme_css = entry.get("theme_css")
+    if theme_css and content_type.startswith("text/html"):
+        style_tag = f"<style>{theme_css}</style>".encode("utf-8")
+        if b"</head>" in body:
+            body = body.replace(b"</head>", style_tag + b"</head>", 1)
+        else:
+            body = style_tag + body
 
     response_headers = []
     for name, value in upstream.headers.items():
