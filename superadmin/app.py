@@ -1052,14 +1052,43 @@ _ROOT_ABSOLUTE_PATH = re.compile(r'''(["'`])/(?!/)''')
 # it straight to this factory server's own top-level route instead of
 # staying under /<slug>/, breaking the page (and any theme on it) outright.
 _META_REFRESH_URL = re.compile(r"(url=)/(?!/)", re.IGNORECASE)
+# alpine-api.js builds its API base as a template literal --
+# `${this.baseURL}/api` -- then calls this.request('/cart') with a
+# separately quoted, relative fragment meant to be appended to that base.
+# _ROOT_ABSOLUTE_PATH can't see the template-literal /api (not preceded by
+# a quote) but DOES rewrite the quoted fragment on its own, so the two
+# combine into the wrong order at runtime (/api/<slug>/cart instead of
+# /<slug>/api/cart). Fix: protect this.request(...) arguments from the
+# generic rewrite (they must stay relative) and prefix the base instead.
+_REQUEST_CALL_ARG = re.compile(r"(this\.request\(\s*)([\"'`])(/[^\"'`]*)\2")
+
+
+def _protect_request_fragments(text: str) -> "tuple[str, dict[str, str]]":
+    placeholders: dict[str, str] = {}
+
+    def _replace(match: "re.Match") -> str:
+        token = f"__PROTECTED_REQUEST_ARG_{len(placeholders)}__"
+        placeholders[token] = match.group(0)
+        return token
+
+    return _REQUEST_CALL_ARG.sub(_replace, text), placeholders
+
+
+def _restore_request_fragments(text: str, placeholders: dict) -> str:
+    for token, original in placeholders.items():
+        text = text.replace(token, original)
+    return text
 
 
 def _rewrite_root_absolute_paths(content: bytes, content_type: str, slug: str) -> bytes:
     if not content_type.startswith(_REWRITABLE_CONTENT_TYPES):
         return content
     text = content.decode("utf-8", errors="replace")
+    text, placeholders = _protect_request_fragments(text)
+    text = text.replace("${this.baseURL}/api", f"${{this.baseURL}}/{slug}/api")
     text = _ROOT_ABSOLUTE_PATH.sub(rf"\1/{slug}/", text)
     text = _META_REFRESH_URL.sub(rf"\1/{slug}/", text)
+    text = _restore_request_fragments(text, placeholders)
     return text.encode("utf-8")
 
 
