@@ -440,7 +440,7 @@ from features.certification.adapters.http import build_certification_blueprint
 app.register_blueprint(build_certification_blueprint(admin_required))
 
 from features.catalog.adapters.http import build_catalog_blueprint
-app.register_blueprint(build_catalog_blueprint(admin_required))
+app.register_blueprint(build_catalog_blueprint(admin_required, login_required))
 
 from features.wishlist.adapters.http import build_wishlist_blueprint
 app.register_blueprint(build_wishlist_blueprint(login_required))

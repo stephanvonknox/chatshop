@@ -91,7 +91,15 @@ def build_payments_blueprint(admin_required) -> Blueprint:
             logger.error(f"Webhook error: {str(e)}")
             return jsonify({'success': False, 'error': str(e), 'code': 'internal_error'}), 500
 
+    # Unauthenticated by design, same as /api/orders/<order_number> (guest
+    # checkout has no session to gate on) -- reconciliation side effects on
+    # a match are already idempotent (see
+    # test_replayed_webhook_for_already_paid_order_does_not_resend_email),
+    # so the residual risk is enumeration, not duplicate processing.
+    # Rate-limited instead of authenticated for the same reason as order
+    # lookup. See docs/API.md "Known gaps".
     @payments_bp.route('/api/payment/status/<transaction_id>', methods=['GET'])
+    @limiter.limit("20 per minute")
     def http_get_payment_status(transaction_id):
         'Check payment status for an order/transaction.'
         try:

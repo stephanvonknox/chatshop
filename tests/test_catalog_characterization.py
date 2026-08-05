@@ -108,25 +108,30 @@ class TestProductComputedFields:
 
 
 class TestReviewValidation:
-    def test_missing_field_returns_400(self, anon_client):
+    # Reviews now require login (see docs/API.md Known gaps -- previously
+    # anonymous and always hardcoded to user_id=1). These tests exercise
+    # validation logic, so they authenticate first rather than becoming
+    # accidental auth tests; auth-rejection itself is covered separately
+    # in backend/tests/test_api.py::test_add_product_review_requires_login.
+    def test_missing_field_returns_400(self, admin_client):
         with app.app_context():
             product = _seed_product()
             product_id = product.id
-        resp = anon_client.post(f'/api/products/{product_id}/reviews', json={'rating': 5, 'title': 'x'})
+        resp = admin_client.post(f'/api/products/{product_id}/reviews', json={'rating': 5, 'title': 'x'})
         assert resp.status_code == 400
 
-    def test_invalid_rating_returns_400(self, anon_client):
+    def test_invalid_rating_returns_400(self, admin_client):
         with app.app_context():
             product = _seed_product()
             product_id = product.id
-        resp = anon_client.post(
+        resp = admin_client.post(
             f'/api/products/{product_id}/reviews',
             json={'rating': 6, 'title': 'x', 'comment': 'y'},
         )
         assert resp.status_code == 400
 
-    def test_nonexistent_product_returns_404(self, anon_client):
-        resp = anon_client.post('/api/products/999999/reviews', json={'rating': 5, 'title': 'x', 'comment': 'y'})
+    def test_nonexistent_product_returns_404(self, admin_client):
+        resp = admin_client.post('/api/products/999999/reviews', json={'rating': 5, 'title': 'x', 'comment': 'y'})
         assert resp.status_code == 404
 
 

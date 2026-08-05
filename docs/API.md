@@ -237,21 +237,31 @@ new functionality should get its own path.
 
 ## Known gaps (disclosed, not fixed here)
 
-Real, but fixing them would require either a product decision or frontend
-changes outside this pass:
-
-- `POST /api/products/<id>/reviews` is unauthenticated and hardcodes
-  `user_id=1` for every review.
-- `GET /api/orders/<order_number>` returns full order detail (email, address)
-  to anyone who knows/guesses an order number — no auth.
-- `GET /api/payment/status/<transaction_id>` has the same order-enumeration
-  exposure as the route above — public, returns order number/amount/status —
-  and additionally has side effects on a match (reconciles `Order` state with
-  PhonePe and can trigger confirmation emails). No auth today.
+- `GET /api/orders/<order_number>` and `GET /api/payment/status/<transaction_id>`
+  are unauthenticated by design, not oversight — guest checkout (no account)
+  uses both to show the post-purchase confirmation page and poll payment
+  status (confirmed via `alpine-api.js`'s `getOrder()`); gating either behind
+  `@login_required` would break every guest's confirmation page. `order_number`
+  is `AG<date><8 hex uuid4 chars>` — ~4.3B values/day, not sequential — so both
+  routes are `@limiter.limit("20 per minute")`-rate-limited instead, making
+  bulk enumeration impractical while guest checkout keeps working unchanged.
+  `payment/status`'s reconciliation side effect on a match is already
+  idempotent (see `test_replayed_webhook_for_already_paid_order_does_not_resend_email`),
+  so the residual risk is read-exposure via a correct single guess, not
+  duplicate processing.
 - `POST /api/auth/google` trusts client-submitted profile fields instead of
   verifying Google's `id_token` server-side — a known, tracked security gap
   from before this migration; `backend/services/google_auth.py` holds the
-  reference implementation for the real fix, deliberately not wired in yet.
+  reference implementation for the real fix. **Deliberately deferred**, not
+  silently skipped: the live Sign-In flow (`alpine-api.js`'s
+  `handleGoogleSignIn()` → `handleGoogleUserInfo()`) sends `{user_info: {...}}`,
+  not an ID token at all — a second, currently-unused method,
+  `verifyGoogleToken()`, does send a real `id_token` and could be verified via
+  `GoogleAuthService.verify_token()`, but making that the real flow means
+  switching the frontend's OAuth flow (access-token+userinfo → ID-token) and
+  testing it against a live Google OAuth client. That requires real Google
+  credentials and a live consent-flow test to verify safely — not something
+  to push through on code-review confidence alone.
 - The `code` field inside `phonepe_status` (nested under `GET
   /api/payment/status/<id>`'s response, and internal to
   `payments/usecases/payment.py::check_status_internal`) carries PhonePe's own

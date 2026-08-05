@@ -8,8 +8,24 @@ Comprehensive tests for the Ecomom Honey e-commerce backend.
 
 import pytest
 import json
-from app import app, db, Product, Category, Cart, CartItem, Order, BlogPost, PromoCode
+from werkzeug.security import generate_password_hash
+from app import app, db, Product, Category, Cart, CartItem, Order, BlogPost, PromoCode, User
 from datetime import datetime, timedelta
+
+
+def _login(client, email='pytest-reviewer@example.com'):
+    """Create (or reuse) a plain user and authenticate the test client's
+    session -- mirrors tests/conftest.py's login_as_admin but for a
+    non-admin user, kept local to avoid a cross-directory import."""
+    user = User.query.filter_by(email=email).first()
+    if not user:
+        user = User(email=email, first_name='Pytest', last_name='Reviewer', is_active=True,
+                     password_hash=generate_password_hash('pytest-password'))
+        db.session.add(user)
+        db.session.commit()
+    with client.session_transaction() as sess:
+        sess['user_id'] = user.id
+    return user
 
 @pytest.fixture
 def client():
@@ -121,26 +137,48 @@ class TestProductEndpoints:
         response = client.get('/api/products/nonexistent-product')
         assert response.status_code == 404
     
+    def test_add_product_review_requires_login(self, client, sample_data):
+        """Reviews were previously postable anonymously and always attributed
+        to user_id=1 -- a real bug (see docs/API.md Known gaps), now closed:
+        posting without a session is rejected outright."""
+        product_id = sample_data['product_id']
+        response = client.post(
+            f'/api/products/{product_id}/reviews',
+            data=json.dumps({'rating': 5, 'title': 'x', 'comment': 'y'}),
+            content_type='application/json'
+        )
+        assert response.status_code == 401
+
     def test_add_product_review(self, client, sample_data):
         """Test adding product review"""
         product_id = sample_data['product_id']
-        
+        with app.app_context():
+            reviewer = _login(client)
+            reviewer_id = reviewer.id
+
         review_data = {
             'rating': 5,
             'title': 'Great honey!',
             'comment': 'Absolutely delicious honey with amazing floral notes.'
         }
-        
+
         response = client.post(
             f'/api/products/{product_id}/reviews',
             data=json.dumps(review_data),
             content_type='application/json'
         )
         assert response.status_code == 201
-        
+
         data = json.loads(response.data)
         assert data['message'] == 'Review added successfully'
         assert 'review' in data
+
+        with app.app_context():
+            from app import Review
+            saved = Review.query.get(data['review']['id'])
+            # The bug this closes: every review used to be hardcoded to
+            # user_id=1 regardless of who posted it.
+            assert saved.user_id == reviewer_id
 
 class TestCategoryEndpoints:
     """Test category-related endpoints"""

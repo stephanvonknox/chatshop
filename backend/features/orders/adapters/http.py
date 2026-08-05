@@ -5,6 +5,7 @@ import logging
 
 from flask import Blueprint, request, jsonify, session
 
+from extensions import limiter
 from errors import NotFoundError
 from features.orders.usecases import order as order_usecase
 from features.orders.adapters.model import order_to_dict
@@ -44,7 +45,14 @@ def build_orders_blueprint(admin_required) -> Blueprint:
             logger.error(f"Error creating order: {str(e)}")
             return jsonify({'success': False, 'error': 'Failed to create order', 'code': 'internal_error'}), 500
 
+    # Unauthenticated by design -- guest checkout (no account) uses this to
+    # show the post-purchase confirmation page, confirmed via
+    # alpine-api.js's getOrder(). order_number is AG<date><8 hex uuid4
+    # chars>, ~4.3B values/day, not sequential -- rate-limited instead of
+    # gated behind auth to keep guest checkout working while making bulk
+    # enumeration impractical. See docs/API.md "Known gaps".
     @orders_bp.route('/api/orders/<order_number>', methods=['GET'])
+    @limiter.limit("20 per minute")
     def http_get_order(order_number):
         """Get order by order number"""
         try:

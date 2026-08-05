@@ -3,7 +3,7 @@ self-import back to app.py -- see features/blog/adapters/http.py's docstring
 for why (Flask CLI multi-import quirk)."""
 import logging
 
-from flask import Blueprint, request, jsonify, session, current_app
+from flask import Blueprint, request, jsonify, session, current_app, g
 
 from errors import NotFoundError, ConflictError, ValidationError
 from features.catalog.usecases import category as category_usecase
@@ -22,7 +22,7 @@ def _pagination_meta(paginated):
     }
 
 
-def build_catalog_blueprint(admin_required) -> Blueprint:
+def build_catalog_blueprint(admin_required, login_required) -> Blueprint:
     catalog_bp = Blueprint('catalog', __name__)
 
     # --- Public products ----------------------------------------------------
@@ -65,7 +65,14 @@ def build_catalog_blueprint(admin_required) -> Blueprint:
             return jsonify({'success': False, 'error': 'Failed to fetch product',
                              'code': 'internal_error'}), 500
 
+    # Previously unauthenticated -- every review was attributed to
+    # user_id=1 regardless of who actually posted it (a real bug, not an
+    # intentional anonymous-review feature). Nothing in frontend/ calls this
+    # route (grepped, confirmed), so gating it is a pure correctness fix
+    # with no live-site impact. See docs/API.md "Known gaps" for the
+    # disclosure this replaces.
     @catalog_bp.route('/api/products/<int:product_id>/reviews', methods=['POST'])
+    @login_required
     def http_add_product_review(product_id):
         try:
             data = request.get_json()
@@ -80,7 +87,7 @@ def build_catalog_blueprint(admin_required) -> Blueprint:
                                  'code': 'validation'}), 400
 
             review = product_usecase.process_add_review(
-                product_id=product_id, user_id=1,  # Default user ID for anonymous reviews (unchanged for now)
+                product_id=product_id, user_id=g.current_user.id,
                 rating=rating, title=data.get('title'), comment=data.get('comment'),
             )
             author_name = product_usecase.get_review_author_names(reviews=[review]).get(review.id, "Anonymous")
