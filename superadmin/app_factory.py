@@ -713,6 +713,12 @@ def _relative_luminance(hex_color: str) -> float:
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+def _midpoint_hex(hex_a: str, hex_b: str) -> str:
+    ra, ga, ba = (int(hex_a[i:i + 2], 16) for i in (1, 3, 5))
+    rb, gb, bb = (int(hex_b[i:i + 2], 16) for i in (1, 3, 5))
+    return f"#{(ra + rb) // 2:02x}{(ga + gb) // 2:02x}{(ba + bb) // 2:02x}"
+
+
 def build_theme_overrides(colors: list[str]) -> dict[str, str]:
     """Map extracted colors onto every known family's CSS custom properties
     (see _THEME_VARIABLE_FAMILIES): darkest -> each family's dark tokens,
@@ -721,7 +727,13 @@ def build_theme_overrides(colors: list[str]) -> dict[str, str]:
     denylisted state-color variable, regardless of family."""
     ordered = sorted(colors, key=_relative_luminance)
     darkest, lightest = ordered[0], ordered[-1]
-    accents = ordered[1:-1] or ordered[:1]
+    # With exactly 2 colors, ordered[1:-1] is empty -- falling back to
+    # ordered[:1] would make the accent identical to the dark tokens
+    # (indistinguishable in the rendered theme). A midpoint blend gives a
+    # genuinely distinct accent instead; with only 1 color, the midpoint of
+    # a color with itself is itself, so this degrades gracefully to the
+    # same (unavoidable) result as before in that case.
+    accents = ordered[1:-1] or [_midpoint_hex(darkest, lightest)]
     white_fallback = lightest if _relative_luminance(lightest) > 200 else "#ffffff"
 
     overrides: dict[str, str] = {}

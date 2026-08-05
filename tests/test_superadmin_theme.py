@@ -72,3 +72,12 @@ def test_build_theme_overrides_handles_single_color_palette():
     overrides = build_theme_overrides(["#336699"])
     assert overrides["--honey-dark"] == "#336699"
     assert not any(_is_denylisted_var(name) for name in overrides)
+
+
+def test_build_theme_overrides_accent_is_distinct_for_two_colors():
+    # Regression: ordered[1:-1] is empty for exactly 2 colors, which used to
+    # fall back to reusing the darkest color as the accent too, making the
+    # "dark" and "accent" tokens indistinguishable in the rendered theme.
+    overrides = build_theme_overrides(["#000000", "#ffffff"])
+    assert overrides["--honey-gold"] not in ("#000000", overrides["--honey-dark"])
+    assert overrides["--honey-gold"] == "#7f7f7f"  # midpoint of black and white
