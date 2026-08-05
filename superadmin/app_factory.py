@@ -604,8 +604,10 @@ def extract_theme_palette(text: str) -> "list[str] | None":
     bullets that don't name a recognizable color are silently skipped.
 
     Scope, as audited against every file in frontend/*.html (38 pages):
-    - Reaches the 5 CSS custom-property families in _THEME_VARIABLE_FAMILIES
-      (~33 of 38 pages use at least one of them).
+    - Reaches the single canonical "honey" variable family in
+      _THEME_VARIABLE_FAMILIES (~33 of 38 pages use at least one of its
+      names, after migrating the 4 pages that previously used incompatible
+      variable names onto it).
     - Cannot reach the 5 pages with zero CSS variables at all
       (ProductDetailEdit.html, redirect_to_admin.html, redirect_to_blog.html,
       refund.html, return.html) -- doing so would mean rewriting raw hex
@@ -648,50 +650,24 @@ def extract_theme_palette_smart(text: str) -> "list[str] | None":
     return extract_theme_palette(text)
 
 
-# frontend/*.html does not share one design-token system -- grepping every
-# page's :root{} block (this session's audit) found 5 distinct CSS
-# custom-property families, plus 5 pages with no variables at all (out of
-# reach for this approach; see extract_theme_palette's docstring). Each
-# family maps the same semantic roles (dark/light/accent) to that family's
-# own variable names, so one extracted palette can theme every family in a
-# single override dict -- unused variable names are inert on pages that
-# don't reference them (CSS spec guarantee), so listing all 5 families
-# cannot affect a page that only uses one of them.
+# frontend/*.html previously had 5 distinct, incompatible CSS
+# custom-property families (this session's earlier audit); blogAdmin.html,
+# Product_Detail_Page.html, ProductsDetail.html, and policy.html have since
+# been migrated onto this one canonical "honey" set of names (values
+# preserved exactly -- same-name-different-value tokens are normal design-
+# system practice, and the point was giving the theming system one
+# consistent target, not forcing identical defaults everywhere). 5 pages
+# with zero CSS variables at all remain out of reach either way (see
+# extract_theme_palette's docstring). Unused variable names are inert on
+# pages that don't reference them (CSS spec guarantee), so this table only
+# needing one entry now is a simplification, not a behavior change.
 _THEME_VARIABLE_FAMILIES: dict[str, dict[str, list[str]]] = {
-    # landingPage, cart, admin, Product_Listing_Page, login, blog*,
-    # transactions, order-confirmation, static pages, etc. (~24-26 files).
     "honey": {
         "dark": ["--honey-dark", "--forest-green"],
         "light": ["--cream", "--white"],
         "accent_primary": ["--honey-gold"],
         "accent_secondary": ["--honey-amber"],
         "accent_tertiary": ["--forest-light", "--mountain-blue", "--brown"],
-    },
-    "blog_admin": {  # blogAdmin.html
-        "dark": ["--text"],
-        "light": ["--bg", "--surface", "--header-bg"],
-        "accent_primary": ["--primary"],
-        "accent_secondary": ["--primary-dark"],
-        "accent_tertiary": ["--purple"],
-    },
-    "product_detail": {  # Product_Detail_Page.html
-        "dark": ["--text-brown"],
-        "light": ["--bg-cream"],
-        "accent_primary": ["--primary-green"],
-        "accent_secondary": ["--primary-green-dark"],
-        "accent_tertiary": ["--accent-gold"],
-    },
-    "products_detail": {  # ProductsDetail.html -- a distinct file/family from product_detail above
-        "dark": ["--text"],
-        "light": ["--bg"],
-        "accent_primary": ["--primary"],
-        "accent_secondary": ["--primary-dark"],
-        "accent_tertiary": ["--accent", "--accent-light"],
-    },
-    "policy": {  # policy.html
-        "dark": ["--ink"],
-        "light": ["--page", "--panel"],
-        "accent_primary": ["--accent"],
     },
 }
 
