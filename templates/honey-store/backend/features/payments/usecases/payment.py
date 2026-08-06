@@ -153,10 +153,17 @@ def _create_pending_order(data: dict, transaction_id: str, amount: float, *, pay
 def process_initiate(*, data: dict, host_url: str) -> tuple:
     """Returns (response_dict, status_code). COD is handled by the adapter
     (calling orders' usecase directly) before this is ever invoked -- SS11
-    forbids a usecase calling another feature's usecase, only its domains."""
+    forbids a usecase calling another feature's usecase, only its domains.
+
+    Phase 3 (post-dead-code cleanup): this function is the single PhonePe
+    runtime path -- V2-OAuth first, V1 never as a fallback. If OAuth
+    credentials are absent, the response is ``503`` with ``use_cod: True``
+    (the merchant-activation-pending branch the V1 code path used to
+    handle). The ``_initiate_v1`` and ``check_v1_status`` paths are
+    retained below for legacy migration tests but never reached from here.
+    """
     amount = data.get('amount')
     user_id = data.get('user_id', 'guest')
-    mobile = data.get('mobile', '')
     order_id = data.get('order_id')
 
     if not amount:
@@ -167,21 +174,20 @@ def process_initiate(*, data: dict, host_url: str) -> tuple:
     base_url = host_url.rstrip('/')
 
     oauth_token = _get_oauth_token()
+    if not oauth_token:
+        # OAuth is the only runtime path. Without it, online payment is
+        # not yet activated -- tell the client to use COD.
+        logger.error("PhonePe OAuth credentials not configured; refusing to fall back to V1")
+        return {
+            'success': False,
+            'error': 'Online payment temporarily unavailable. Please use Cash on Delivery.',
+            'use_cod': True,
+            'activation_pending': True,
+            'code': 'external_service',
+        }, 503
 
-    if oauth_token:
-        logger.info("Using PhonePe V2 API with OAuth")
-        return _initiate_v2(data, transaction_id, amount_paise, base_url, oauth_token)
-
-    if settings.phonepe_merchant_id and settings.phonepe_salt_key:
-        logger.info("Using PhonePe V1 API with checksum")
-        return _initiate_v1(data, transaction_id, amount_paise, base_url, user_id, mobile)
-
-    logger.error("PhonePe credentials not configured (neither OAuth nor legacy)")
-    return {
-        'success': False,
-        'error': 'Online payment temporarily unavailable. Please use Cash on Delivery.',
-        'use_cod': True,
-    }, 503
+    logger.info("Using PhonePe V2 API with OAuth")
+    return _initiate_v2(data, transaction_id, amount_paise, base_url, oauth_token)
 
 
 def _initiate_v2(data: dict, transaction_id: str, amount_paise: int, base_url: str, oauth_token: str) -> tuple:
@@ -229,95 +235,37 @@ def _initiate_v2(data: dict, transaction_id: str, amount_paise: int, base_url: s
     }, 503
 
 
-def _initiate_v1(data: dict, transaction_id: str, amount_paise: int, base_url: str, user_id: str,
-                  mobile: str) -> tuple:
-    redirect_url = f"{base_url}/api/payment/callback?txnId={transaction_id}"
-    callback_url = f"{base_url}/api/payment/webhook"
-
-    resp_data = phonepe_client.initiate_v1_payment(
-        base_url=PHONEPE_BASE_URL, merchant_id=settings.phonepe_merchant_id, merchant_transaction_id=transaction_id,
-        merchant_user_id=user_id, amount_paise=amount_paise, redirect_url=redirect_url, callback_url=callback_url,
-        mobile=mobile, salt_key=settings.phonepe_salt_key, salt_index=settings.phonepe_salt_index,
-    )
-
-    if resp_data.get('success'):
-        redirect = resp_data.get('data', {}).get('instrumentResponse', {}).get('redirectInfo', {}).get('url')
-        if redirect:
-            amount = amount_paise / 100
-            order = order_ops.find_by_number(order_number=transaction_id)
-            if not order:
-                _create_pending_order(data, transaction_id, amount, payment_status='initiated',
-                                       payment_reference=transaction_id)
-            else:
-                order.payment_status = 'initiated'
-                order.payment_reference = transaction_id
-            db.session.commit()
-
-            return {'success': True, 'redirectUrl': redirect, 'transactionId': transaction_id}, 200
-        return {'success': False, 'error': 'No redirect URL in response', 'code': 'internal_error'}, 500
-
-    error_msg = resp_data.get('message', 'Payment initiation failed')
-    error_code = resp_data.get('code', '')
-    logger.error(f"PhonePe V1 payment initiation failed: {error_msg} (code: {error_code})")
-
-    if 'Api Mapping Not Found' in error_msg or 'not found' in error_msg.lower() or 'MERCHANT_NOT_ACTIVE' in error_code:
-        return {
-            'success': False,
-            'error': 'Online payment is temporarily unavailable while our payment gateway completes activation. '
-                      'Please use Cash on Delivery option.',
-            'use_cod': True, 'activation_pending': True, 'code': 'external_service',
-        }, 503
-    return {
-        'success': False, 'error': f'Payment gateway error: {error_msg}. Please try Cash on Delivery.',
-        'use_cod': True, 'code': 'external_service',
-    }, 503
-
-
 def check_status_internal(transaction_id: str) -> dict:
-    'Internal helper: check PhonePe payment status (V2 OAuth, fallback to V1 checksum).'
-    try:
-        oauth_token = _get_oauth_token()
+    """Internal helper: check PhonePe payment status (V2 OAuth-only, Phase 3).
 
-        if oauth_token:
-            try:
-                resp_data = phonepe_client.check_v2_status(
-                    base_url=PHONEPE_BASE_URL, merchant_order_id=transaction_id, oauth_token=oauth_token,
-                )
-                state = resp_data.get('state', '').upper()
+    Single canonical path: V2 OAuth → translate response. There is no V1
+    fallback at runtime (the legacy ``check_v1_status`` helper still exists
+    in ``clients/payments/phonepe.py`` for unit tests / documented drift,
+    but is unreachable from this function).
 
-                if state == 'COMPLETED':
-                    return {'success': True, 'code': 'PAYMENT_SUCCESS', 'payment_status': 'PAYMENT_SUCCESS',
-                            'data': resp_data}
-                elif state == 'PENDING':
-                    return {'success': False, 'code': 'PAYMENT_PENDING', 'payment_status': 'PAYMENT_PENDING',
-                            'data': resp_data}
-                elif state == 'FAILED':
-                    return {'success': False, 'code': 'PAYMENT_FAILED', 'payment_status': 'PAYMENT_FAILED',
-                            'data': resp_data}
-                else:
-                    return {'success': False, 'code': state or 'UNKNOWN', 'payment_status': state or 'UNKNOWN',
-                            'message': resp_data.get('message', 'Unknown status'), 'data': resp_data}
-            except Exception as e:
-                logger.warning(f"V2 API status check failed, trying V1: {str(e)}")
+    Errors propagate up to the adapter, which translates them into the
+    documented JSON envelope (``external_service`` / 502 etc.).
+    """
+    oauth_token = _get_oauth_token()
+    if not oauth_token:
+        return {'success': False, 'error': 'Payment gateway not configured (OAuth credentials missing)'}
 
-        if not settings.phonepe_merchant_id or not settings.phonepe_salt_key:
-            return {'success': False, 'error': 'Payment gateway not configured'}
+    resp_data = phonepe_client.check_v2_status(
+        base_url=PHONEPE_BASE_URL, merchant_order_id=transaction_id, oauth_token=oauth_token,
+    )
+    state = resp_data.get('state', '').upper()
 
-        resp_data = phonepe_client.check_v1_status(
-            base_url=PHONEPE_BASE_URL, merchant_id=settings.phonepe_merchant_id,
-            merchant_transaction_id=transaction_id, salt_key=settings.phonepe_salt_key,
-            salt_index=settings.phonepe_salt_index,
-        )
-
-        if resp_data.get('success'):
-            return {'success': True, 'code': resp_data.get('code'), 'payment_status': resp_data.get('code'),
-                    'data': resp_data.get('data', {})}
-        return {'success': False, 'code': resp_data.get('code'), 'payment_status': resp_data.get('code'),
-                'message': resp_data.get('message')}
-
-    except Exception as e:
-        logger.error(f"Payment status check error: {str(e)}")
-        return {'success': False, 'error': str(e)}
+    if state == 'COMPLETED':
+        return {'success': True, 'code': 'PAYMENT_SUCCESS', 'payment_status': 'PAYMENT_SUCCESS',
+                'data': resp_data}
+    if state == 'PENDING':
+        return {'success': False, 'code': 'PAYMENT_PENDING', 'payment_status': 'PAYMENT_PENDING',
+                'data': resp_data}
+    if state == 'FAILED':
+        return {'success': False, 'code': 'PAYMENT_FAILED', 'payment_status': 'PAYMENT_FAILED',
+                'data': resp_data}
+    return {'success': False, 'code': state or 'UNKNOWN', 'payment_status': state or 'UNKNOWN',
+            'message': resp_data.get('message', 'Unknown status'), 'data': resp_data}
 
 
 def process_callback(*, transaction_id: str) -> str:

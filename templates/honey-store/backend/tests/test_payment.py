@@ -171,12 +171,20 @@ class TestPaymentInitiate:
         data = json.loads(response.data)
         assert data['success'] is False
 
-    @patch('app.requests.post')
-    @patch('app.PHONEPE_MERCHANT_ID', TEST_MERCHANT_ID)
-    @patch('app.PHONEPE_SALT_KEY', TEST_SALT_KEY)
-    def test_initiate_payment_timeout(self, mock_post, client):
-        """Test handling of PhonePe API timeout"""
+    @patch('clients.payments.phonepe.requests.post')
+    @patch('features.payments.usecases.payment._get_oauth_token')
+    def test_initiate_payment_timeout(self, mock_oauth, mock_post, client):
+        """Test handling of PhonePe API timeout (Phase 3: OAuth-first path).
+
+        The legacy test patched ``app.requests.post`` (V1 module-level
+        symbol); the OAuth-first path makes its outbound HTTP call from
+        ``clients.payments.phonepe.requests.post``. We patch the new
+        location and assert the adapter translates the timeout into a
+        504 ``external_service`` response, matching the original
+        expectation.
+        """
         import requests
+        mock_oauth.return_value = 'fake-oauth-token'
         mock_post.side_effect = requests.exceptions.Timeout()
 
         response = client.post(
@@ -184,7 +192,7 @@ class TestPaymentInitiate:
             data=json.dumps({'amount': 100.00}),
             content_type='application/json'
         )
-        
+
         assert response.status_code == 504
         data = json.loads(response.data)
         assert data['success'] is False

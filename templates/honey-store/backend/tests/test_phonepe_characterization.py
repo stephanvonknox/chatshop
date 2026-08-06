@@ -88,25 +88,28 @@ class TestInitiateV2Primary:
             assert order.payment_reference == 'PPE_ORDER_1'
 
     @patch('features.payments.usecases.payment._get_oauth_token')
-    def test_falls_back_to_v1_when_oauth_returns_none(self, mock_oauth, client):
+    def test_oauth_missing_returns_503_never_falls_back_to_v1(self, mock_oauth, client):
+        """Phase 3: when OAuth is unavailable we no longer fall back to V1.
+
+        Even if legacy V1 credentials are configured, the canonical
+        runtime path is OAuth-only. This test pins the post-Phase-3
+        contract that V1 will never be reached from ``process_initiate``,
+        regardless of how legacy settings are set.
+        """
         mock_oauth.return_value = None
         with patch('features.payments.usecases.payment.settings',
                     _settings_with(phonepe_merchant_id='TEST_MID', phonepe_salt_key='test_salt', phonepe_salt_index='1')), \
              patch('clients.payments.phonepe.requests.post') as mock_post:
-            mock_post.return_value = MagicMock(
-                status_code=200,
-                json=lambda: {
-                    'success': True,
-                    'code': 'PAYMENT_INITIATED',
-                    'data': {'instrumentResponse': {'redirectInfo': {'url': 'https://mercury-t2.phonepe.com/pay?token=v1'}}},
-                },
-            )
             resp = client.post('/api/payment/initiate', json={'amount': 250})
 
-        assert resp.status_code == 200
-        data = resp.get_json()
-        assert data['success'] is True
-        assert 'mercury' in data['redirectUrl']
+        assert resp.status_code == 503
+        body = resp.get_json()
+        assert body['success'] is False
+        assert body['use_cod'] is True
+        # V1 path must NOT have been tried (mock_post never invoked)
+        assert not mock_post.called, (
+            "V1 fallback was silently re-introduced; expected 503/use_cod only"
+        )
 
     @patch('features.payments.usecases.payment._get_oauth_token')
     def test_returns_503_use_cod_when_no_credentials_at_all(self, mock_oauth, client):

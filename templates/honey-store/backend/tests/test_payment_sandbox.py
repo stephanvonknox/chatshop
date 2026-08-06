@@ -495,15 +495,17 @@ class TestEndToEndFlow:
 class TestErrorHandling:
     """Test error handling and edge cases"""
     
-    @patch('app.requests.post')
-    def test_phonepe_api_timeout(self, mock_post, client):
-        """Test handling of PhonePe API timeout"""
+    @patch('clients.payments.phonepe.requests.post')
+    @patch('features.payments.usecases.payment._get_oauth_token')
+    def test_phonepe_api_timeout(self, mock_oauth, mock_post, client):
+        """Test handling of PhonePe API timeout (Phase 3: OAuth-first path)."""
+        mock_oauth.return_value = 'fake-oauth-token'
         mock_post.side_effect = Exception("Connection timeout")
-        
+
         response = client.post('/api/payment/initiate',
                               json={'amount': 100, 'user_id': 'test'},
                               content_type='application/json')
-        
+
         assert response.status_code == 500
         data = json.loads(response.data)
         assert data['success'] is False
