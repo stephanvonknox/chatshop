@@ -485,6 +485,44 @@ def health_check():
         'version': '1.0.0'
     })
 
+
+def _resolve_version_info():
+    """Compose version metadata for ``/api/versionz``.
+
+    Reads ``.version`` at the repo root for the deployed build version and
+    probes Git (``git rev-parse --short HEAD``) for the SHA. Both fall back
+    to ``"unknown"`` in environments where they're unavailable (containers
+    without Git, local dev machines, etc.) so the endpoint never raises.
+    """
+    import subprocess
+    from pathlib import Path
+    repo_root = Path(__file__).resolve().parents[3]
+    version_file = repo_root / ".version"
+    version = version_file.read_text().strip() if version_file.exists() else "unknown"
+    try:
+        sha = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=str(repo_root), capture_output=True, text=True, timeout=1.0,
+        ).stdout.strip() or "unknown"
+    except Exception:
+        sha = "unknown"
+    return {
+        "version": version,
+        "sha": sha,
+        "service": "honey-store-backend",
+    }
+
+
+@app.route('/api/versionz', methods=['GET'])
+def version_check():
+    """Operational version probe for uptime monitors / `kubectl describe pod`.
+
+    Returns the build version (from ``.version``), the short git SHA, and a
+    service name. Read-only, never raises, and is safe to expose to
+    unauthenticated monitors since it discloses no PII.
+    """
+    return jsonify({"success": True, **_resolve_version_info()})
+
 # -----------------------------------------------------------------------------
 # Order Routes
 # -----------------------------------------------------------------------------

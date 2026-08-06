@@ -184,6 +184,7 @@ do not appear above because they are not live routes.
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | GET | `/api/health` | — | Liveness probe |
+| GET | `/api/versionz` | — | Build metadata (`version`, `sha`, `service`) for uptime monitors / `kubectl describe pod` |
 | POST | `/api/newsletter/subscribe` | — | **Log-and-return-success stub — no persistence.** Rate-limited 5/min |
 
 ---
