@@ -210,3 +210,74 @@ def cleanup_orphaned_processes(generated_apps_dir: Path) -> list[str]:
                 pass
         pid_file.unlink(missing_ok=True)
     return cleaned
+
+
+def discover_persisted_apps(generated_apps_dir: Path) -> dict:
+    """Phase F: enumerate every bundle on disk and bucket it by lifecycle.
+
+    Returns::
+
+        {
+            "reattach":  [slug, ...],   # on disk AND already in REGISTRY
+                                           # AND process is alive.
+            "missing":   [slug, ...],   # on disk, NOT in REGISTRY. Either
+                                           # the factory process restarted
+                                           # (REGISTRY was in-memory) or the
+                                           # bundle was *never* launched in
+                                           # this factory session.
+            "stale":     [slug, ...],   # REGISTRY says alive, but the
+                                           # subprocess is actually dead.
+        }
+
+    The factory UI surfaces "missing" as an Orphans panel so an operator
+    can reattach without needing to remember the slug.
+    """
+    if not generated_apps_dir.is_dir():
+        return {"reattach": [], "missing": [], "stale": []}
+    result: dict[str, list[str]] = {"reattach": [], "missing": [], "stale": []}
+    for app_dir in sorted(p for p in generated_apps_dir.iterdir() if p.is_dir()):
+        slug = app_dir.name
+        in_registry = slug in REGISTRY
+        if in_registry and is_alive(slug):
+            result["reattach"].append(slug)
+        elif in_registry and not is_alive(slug):
+            # REGISTRY says it's running but the process is dead; clean
+            # up the registry entry but leave the on-disk bundle alone.
+            REGISTRY.pop(slug, None)
+            result["stale"].append(slug)
+        else:
+            result["missing"].append(slug)
+    return result
+
+
+def reattach_persisted_apps(generated_apps_dir: Path) -> list[dict]:
+    """Phase F: re-launch every bundle that should be live.
+
+    Called once at superapp boot so a restart doesn't drop apps that
+    were running in the previous session. The on-disk directory is
+    the source of truth; the ``run.pid`` port assignment is purely
+    informational (a fresh process gets a new free port).
+
+    Returns a list of per-slug results so the caller can surface
+    status in startup logs / UI.
+    """
+    if not generated_apps_dir.is_dir():
+        return []
+    results: list[dict] = []
+    for app_dir in sorted(p for p in generated_apps_dir.iterdir() if p.is_dir()):
+        slug = app_dir.name
+        if slug in REGISTRY and is_alive(slug):
+            results.append({"slug": slug, "status": "already-running"})
+            continue
+        REGISTRY.pop(slug, None)
+        try:
+            launch_result = launch_generated_app(slug, app_dir)
+            results.append({
+                "slug": slug,
+                "status": "relaunched",
+                "port": launch_result["port"],
+                "healthy": launch_result["healthy"],
+            })
+        except Exception as exc:  # noqa: BLE001 -- surface failure to caller
+            results.append({"slug": slug, "status": "failed", "error": str(exc)})
+    return results

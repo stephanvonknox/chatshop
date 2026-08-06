@@ -37,7 +37,7 @@ def _run_inline(snippet: str, *, cwd: Path | None = None) -> subprocess.Complete
         cwd=str(cwd or TEMPLATE_BACKEND),
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=60,
     )
 
 
@@ -49,14 +49,17 @@ def test_app_py_refuses_to_run_directly():
     ``python -m superapp.app``.
 
     We import the module via subprocess (not via ``import app``) so the
-    real entry-point codepath actually executes.
+    real entry-point codepath actually executes. Budget is 30s -- the
+    template bundle's startup work (settings, db init, init_sample_data,
+    etc.) runs before the refusal prints, and slow CI runners need
+    headroom.
     """
     result = subprocess.run(
         [sys.executable, "app.py"],
         cwd=str(TEMPLATE_BACKEND),
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=30,
     )
     assert result.returncode == 2, (
         f"app.py should exit 2 (EX_USAGE); got {result.returncode}.\n"
@@ -82,7 +85,7 @@ def test_run_py_refuses_to_run_directly():
         cwd=str(TEMPLATE_BACKEND),
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=30,
     )
     assert result.returncode == 2, result.stderr
     assert "superapp" in (result.stderr + result.stdout)
@@ -97,7 +100,7 @@ def test_wsgi_py_refuses_to_run_directly():
         cwd=str(TEMPLATE_BACKEND),
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=30,
     )
     assert result.returncode == 2, result.stderr
     assert "superapp" in (result.stderr + result.stdout)
@@ -116,7 +119,8 @@ def test_create_app_still_importable_for_tests():
     result = _run_inline(
         "import sys; sys.path.insert(0, '.'); "
         "from app import app, db; "
-        "print('ok', type(app).__name__)"
+        "print('ok', type(app).__name__)",
+        cwd=None,  # not used; _run_inline defaults
     )
     assert result.returncode == 0, result.stderr + result.stdout
     assert "ok Flask" in result.stdout, result.stdout
