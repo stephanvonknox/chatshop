@@ -21,6 +21,16 @@ services:
       # Optional direct access for local debugging - the intended public
       # entrypoint is nginx on 8080, not this.
       - "5000:5000"
+    # Healthcheck bound to the JSON probe (not HTML) so curl exit 0 == healthy.
+    # nginx ``depends_on: service_healthy`` then sees container readiness, not
+    # just "process is up", so it stops serving 502s during the gunicorn
+    # warm-up window.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; r=urllib.request.urlopen('http://localhost:5000/api/health', timeout=2); sys.exit(0 if r.status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     restart: unless-stopped
 
   nginx:
@@ -34,6 +44,15 @@ services:
     depends_on:
       app:
         condition: service_healthy
+    # ``nginx:1.27-alpine`` includes BusyBox ``wget`` but not ``curl``;
+    # the healthcheck must use whatever the base image ships with, not
+    # what the host developer has installed.
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
     restart: unless-stopped
 
 volumes:
