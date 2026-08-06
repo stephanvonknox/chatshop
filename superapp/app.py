@@ -1007,6 +1007,102 @@ def create_app():
     return _generate_and_launch(app_name, selected)
 
 
+@app.post("/apps/generate")
+def create_app_with_styles():
+    """Phase E: the canonical UI route for generating an app.
+
+    Per the locked spec, ``generate`` now requires **BOTH** a feature
+    checklist (form fields ``features`` / ``subfeatures``) AND a
+    ``styles.md`` upload (form field ``styles_md``). Either missing
+    short-circuits with a redirect carrying a clear error message -- we
+    don't half-generate a bundle.
+
+    The styles.md snapshot lands under ``<bundle>/STYLES.md`` so an
+    operator can audit the source-of-truth brief later.
+    """
+    from .app_factory import (
+        create_app as factory_create_app,
+        MissingGenerationInput,
+    )
+
+    app_name = request.form.get("app_name", "").strip()
+    if not app_name:
+        return redirect(url_for("index", error="App name is required."))
+
+    selected = request.form.getlist("features") + request.form.getlist("subfeatures")
+    if not selected:
+        return redirect(
+            url_for("index", error="Pick at least one feature in the right panel.")
+        )
+
+    upload = request.files.get("styles_md")
+    if upload is None or not upload.filename:
+        return redirect(
+            url_for("index", error="Upload a styles.md design brief along with the feature checklist.")
+        )
+    if not upload.filename.lower().endswith(".md"):
+        return redirect(url_for("index", error="styles.md must be a .md file."))
+
+    raw = upload.read()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return redirect(url_for("index", error="styles.md must be UTF-8 text."))
+    if not text.strip():
+        return redirect(url_for("index", error="styles.md is empty."))
+
+    # Persist the upload to a tmp file so the existing factory's
+    # ``styles_md_path`` argument can read it; that API expects a path,
+    # not a string body.
+    import tempfile
+    tmp = tempfile.NamedTemporaryFile(
+        prefix="chatshop-styles-", suffix=".md", delete=False,
+    )
+    try:
+        tmp.write(raw)
+        tmp.close()
+        try:
+            stop_generated_app(slugify(app_name))
+            result = factory_create_app(
+                app_name=app_name,
+                selected_features=selected,
+                styles_md_path=tmp.name,
+                output_root=configured_output_root(),
+            )
+        except MissingGenerationInput as exc:
+            return redirect(url_for("index", error=str(exc)))
+    finally:
+        try:
+            Path(tmp.name).unlink(missing_ok=True)
+        except Exception:
+            pass
+
+    app_dir = Path(result["path"])
+    launch_result = launch_generated_app(result["slug"], app_dir)
+    if not launch_result["healthy"]:
+        return redirect(url_for(
+            "index",
+            error=(
+                f"{result['slug']} was generated but didn't come up healthy in time -- "
+                f"check superapp/generated_apps/{result['slug']}/run.log."
+            ),
+        ))
+    return redirect(url_for("index", created=result["slug"]))
+
+
+# Backward-compat alias: ``/apps/from-markdown`` was the pre-Phase-E
+# single-input path. It's still accepted (returns 405) so old URLs and
+# test fixtures that hit it don't 404 outright -- but it's no longer
+# the canonical path. Phase E replaces it with /apps/generate.
+@app.post("/apps/from-markdown")
+def create_app_from_markdown_alias():
+    return redirect(url_for("index", error=(
+        "The single-input ``from-markdown`` endpoint has been replaced by "
+        "``/apps/generate`` -- the canonical path requires a styles.md "
+        "upload plus a feature checklist."
+    )), code=308)
+
+
 @app.post("/apps/from-spec")
 def create_app_from_spec():
     upload = request.files.get("spec")
