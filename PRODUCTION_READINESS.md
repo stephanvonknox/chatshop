@@ -112,6 +112,9 @@ running compose stack) go in the same PR.
 - SEO toolkit `cli.ts` front-end (single binary over the 65 scripts).
 - Two unclassified scripts in the SEO manifest (`growth-loop.js`,
   `seo-growth-loop.js`).
+- Coverage baseline captured at 39% (see "Coverage" below); targeted
+  follow-ups to push reporting/reporting-from-15% should land in their
+  own PRs.
 
 ## How to verify
 
@@ -131,4 +134,26 @@ curl -s -i localhost:5000/api/health       # should include X-Request-Id
 # Validate compose
 docker compose config
 ```
+
+## Coverage baseline (added in this round)
+
+`pyproject.toml` adds `--cov=app --cov=features` so a coverage report
+is generated whenever the test suite runs. Snapshot from
+`pytest --cov=app --cov=features`:
+
+| Layer | Stmts | Miss | Cover |
+|---|---:|---:|---:|
+| `app.py` (Flask wiring + health/versionz) | 840 | 654 | 22% |
+| `features/` (all feature blueprints) | 3,244 | 1,842 | 43% |
+| **Total tracked** | **4,084** | **2,496** | **39%** |
+
+The single highest-leverage low-coverage target is
+`features/reporting/` (usecases 11%, adapters 27%) which is the
+unattended-order-email pipeline -- the kind of code that fails
+silently in production. Two `__init__.py`s at 0% trivially resolve once
+the package is exercised end-to-end.
+
+The CI workflow is the natural place to add a `--cov-fail-under`
+threshold once the team agrees on a baseline; until then we report
+coverage without enforcing a gate.
 

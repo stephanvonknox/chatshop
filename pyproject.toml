@@ -1,0 +1,26 @@
+[tool.pytest.ini_options]
+# Mirrors pytest.ini -- the pyproject form lets editors and CI pick the
+# config up regardless of which directory pytest is launched from.
+testpaths = [
+    "templates/honey-store/tests",
+    "templates/honey-store/backend/tests",
+    "superapp/tests",
+]
+pythonpath = [
+    ".",
+    "templates/honey-store/backend",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+addopts = [
+    # Default coverage target when --cov is requested but no module is
+    # named. Mirrors what the CI workflow measures against. Individual
+    # contributors can override with ``--cov=<module>``.
+    "--cov=app",
+    "--cov=features",
+    "--cov-report=term-missing",
+    "--cov-report=html:htmlcov",
+    "--cov-report=xml:coverage.xml",
+    "--no-cov-on-fail",
+]
