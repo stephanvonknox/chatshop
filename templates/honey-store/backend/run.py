@@ -12,6 +12,21 @@ import logging
 from datetime import datetime
 from sqlalchemy import text
 from app import create_app, db, init_sample_data
+from sqlalchemy import text
+from app import create_app, db, init_sample_data
+
+# Phase A: this script used to be the entry point for ``python run.py``.
+# The honey-store template is no longer a runnable app on its own; the
+# superapp clones this directory per generated bundle. Rejecting direct
+# invocation here keeps the previous behaviour discoverable but explicit.
+sys.stderr.write(
+    "\n[run.py] templates/honey-store/backend/ is a template bundle, not\n"
+    "a deployable target. Use the superapp instead:\n\n"
+    "    python -m superapp.app\n"
+    "\nSee PRODUCTION_READINESS.md (\"Phase A: runtime boundary\") for\n"
+    "the rationale.\n"
+)
+sys.exit(2)
 
 app = create_app()
 

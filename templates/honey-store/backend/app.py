@@ -20,6 +20,7 @@ import uuid
 import os
 import json
 import logging
+import sys  # Phase A: used by the template-boundary refusal at __main__
 import hashlib
 import base64
 import requests
@@ -1938,14 +1939,24 @@ def create_app() -> Flask:
 
 
 if __name__ == '__main__':
-    # Create database tables
-    with app.app_context():
-        db.create_all()
-        init_sample_data()
-    
-    # Run the application
-    port = settings.port
-    debug = settings.flask_env == 'development'
-    
-    logger.info(f"Starting Ecomom Honey Backend on port {port}")
-    app.run(host='0.0.0.0', port=port, debug=debug)
+    # Phase A runtime boundary:
+    #
+    # templates/honey-store/ is now a *template bundle* the superapp reads
+    # from and clones. Running it directly (e.g. ``python app.py`` or
+    # ``python run.py``) is no longer the supported way to start an app.
+    # The only supported entry point is ``python -m superapp.app`` from
+    # the repo root, which clones this directory per generated bundle,
+    # rewrites the .env + theme, and runs that clone.
+    #
+    # We refuse loudly here rather than silently starting on a port --
+    # a developer who tries to run this should see a clear pointer to
+    # the right command instead of "honey-store is up but unrelated to
+    # superapp" behavior.
+    sys.stderr.write(
+        "\n[honey-store bundle] This directory is a template, not a runnable app.\n"
+        "Run the superapp instead:\n\n"
+        "    python -m superapp.app\n\n"
+        "See PRODUCTION_READINESS.md (\"Phase A: runtime boundary\") for the\n"
+        "rationale and docs/ARCHITECTURE.md for the architecture.\n"
+    )
+    sys.exit(2)  # EX_USAGE: argv was wrong
