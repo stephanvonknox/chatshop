@@ -168,6 +168,17 @@ class FeatureCatalogError(ValueError):
     """Raised when the feature catalog or selected feature set is invalid."""
 
 
+class MissingGenerationInput(FeatureCatalogError):
+    """Phase B: 'generate' is no longer a one-input operation.
+
+    A bundle now requires **both** a feature checklist and a styles.md
+    design brief. Either one alone is treated as a usage error --
+    nothing gets copied to ``generated_apps/<slug>/`` -- so the user
+    gets a clear pointer to what's missing instead of a half-themed
+    or feature-less bundle.
+    """
+
+
 def slugify(value: str) -> str:
     slug = re.sub(r"[^a-zA-Z0-9]+", "-", value.strip().lower()).strip("-")
     slug = re.sub(r"-+", "-", slug)
@@ -1074,6 +1085,101 @@ python run.py
 - Feature flags are captured in `app.config.json`; runtime enforcement is
   the next gated milestone.
 """
+
+
+def create_app(
+    app_name: str,
+    selected_features: Iterable[str],
+    styles_md_path,
+    output_root: Path = GENERATED_APPS_DIR,
+    overwrite: bool = True,
+    template_name: str = DEFAULT_TEMPLATE,
+) -> dict:
+    """Phase B unified entry point.
+
+    Per the locked spec, ``generate`` is now strictly **feature
+    checklist + styles.md together**. Either missing raises
+    ``MissingGenerationInput`` -- a subclass of ``FeatureCatalogError``
+    so existing UI error handlers keep working unchanged.
+
+    Both inputs are required because:
+    - The feature checklist decides *what* the bundle contains
+      (which routes, which blueprints, which DB models).
+    - styles.md decides *how it looks* (palette + tone, via
+      ``extract_theme_palette_smart`` -> ``build_theme_overrides``).
+
+    Order of operations (also per the locked spec): features first
+    -> workspace copy -> theme write. Theme is computed against the
+    in-place templates after the workspace exists, so a styles.md
+    failure leaves you with a workspace you can inspect, not a
+    half-built runnable app.
+
+    This delegates to the existing ``create_app_workspace``;
+    theme injection happens *after* the workspace exists, then a
+    ``STYLES.md`` snapshot is dropped alongside ``FEATURES.md`` in the
+    bundle so the generated app's README can reference both inputs.
+    """
+    # --- input validation ----------------------------------------------
+    selected_features = list(selected_features or [])
+    if not selected_features:
+        raise MissingGenerationInput(
+            "Feature checklist is required to generate an app. "
+            "Pick at least one feature in the factory UI."
+        )
+
+    if styles_md_path is None:
+        raise MissingGenerationInput(
+            "styles.md is required to generate an app. "
+            "Upload a Markdown design brief along with the feature checklist."
+        )
+    styles_path = Path(styles_md_path)
+    if not styles_path.exists() or not styles_path.is_file():
+        raise MissingGenerationInput(
+            f"styles.md not found at {styles_path}. Upload a Markdown "
+            f"design brief along with the feature checklist."
+        )
+    styles_text = styles_path.read_text(encoding="utf-8").strip()
+    if not styles_text:
+        raise MissingGenerationInput(
+            f"styles.md at {styles_path} is empty. Provide at least a "
+            f"few lines (e.g. ## Palette) so the factory can extract a theme."
+        )
+
+    # --- build the workspace first (features) --------------------------
+    workspace = create_app_workspace(
+        app_name=app_name,
+        selected_features=selected_features,
+        output_root=output_root,
+        overwrite=overwrite,
+        template_name=template_name,
+    )
+    workspace["styles_md_path"] = str(styles_path)
+
+    # --- then theme it (styles.md) -------------------------------------
+    palette = extract_theme_palette_smart(styles_text)
+    workspace["palette"] = palette
+    if palette:
+        overrides = build_theme_overrides(palette)
+        theme_css_path = Path(workspace["path"]) / "static" / "css" / "theme-overrides.css"
+        try:
+            theme_css_path.parent.mkdir(parents=True, exist_ok=True)
+            theme_css_path.write_text(
+                ":root {\n" + "\n".join(f"  {k}: {v};" for k, v in overrides.items()) + "\n}\n",
+                encoding="utf-8",
+            )
+            workspace["theme_overrides_path"] = str(theme_css_path)
+        except OSError as exc:
+            workspace["theme_error"] = f"theme write failed: {exc}"
+
+    # Snapshot the source styles.md into the bundle so operators can see
+    # what the bundle was generated from, alongside the resolved palette.
+    styles_snapshot = Path(workspace["path"]) / "STYLES.md"
+    try:
+        styles_snapshot.write_text(styles_path.read_text(encoding="utf-8"), encoding="utf-8")
+    except OSError as exc:
+        workspace["styles_snapshot_error"] = f"snapshot write failed: {exc}"
+
+    return workspace
 
 
 def create_app_workspace(
