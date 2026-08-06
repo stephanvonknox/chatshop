@@ -1,0 +1,73 @@
+# Phase C: the **production-style** compose for the superapp + generated
+# apps. Today's `docker-compose.yml` still runs one app + nginx for local
+# dev only; this file is what production / VPS deployment should use.
+#
+# Two services today:
+#   superapp    - the factory UI + reverse-proxy for every generated app
+#                 (port 5055 inside the network, exposed on :5055 to the host).
+#   nginx       - fronts everything; routes /<slug>/ to superapp via the
+#                 /<slug>/api/ proxy upstream added in infra/docker/nginx/nginx.conf.
+#
+# Generated app services are added on demand by running something like:
+#
+#   docker compose -f docker-compose.generated.yml up -d \
+#     --scale app-my-honeystore=1
+#
+# …or by editing this file to add a service per generated app. The
+# workflow documented in docs/ARCHITECTURE.md is "generate a bundle via
+# the UI, then docker compose up -d the bundle as a service." This file
+# is the canonical scaffold for that.
+
+services:
+  superapp:
+    build:
+      context: .
+      dockerfile: infra/docker/superapp.Dockerfile
+    container_name: chatshop-superapp
+    environment:
+      PYTHONUNBUFFERED: "1"
+      FLASK_ENV: production
+    volumes:
+      # The factory writes generated bundles into ./generated_apps/. Mount
+      # this so the bundles survive container restarts.
+      - ./generated_apps:/app/superapp/generated_apps
+      # Share the same uploads volume the generated apps use so an
+      # operator can inspect uploaded files from outside the container.
+      - superapp_uploads:/srv/uploads
+    expose:
+      - "5055"
+    ports:
+      - "5055:5055"
+    restart: unless-stopped
+    healthcheck:
+      # Phase C healthcheck: superapp's own factory page. nginx's
+      # depends_on: service_healthy then waits for this.
+      test: ["CMD", "python", "-c", "import urllib.request,sys; r=urllib.request.urlopen('http://localhost:5055/', timeout=2); sys.exit(0 if r.status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  nginx:
+    build:
+      context: .
+      dockerfile: infra/docker/nginx/Dockerfile
+    container_name: chatshop-nginx
+    depends_on:
+      superapp:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    volumes:
+      - superapp_uploads:/usr/share/nginx/html/uploads:ro
+    healthcheck:
+      # nginx:1.27-alpine ships BusyBox wget, not curl.
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  superapp_uploads:
