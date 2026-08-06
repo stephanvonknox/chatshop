@@ -1,6 +1,12 @@
-# Ecomom Honey - Complete E-commerce System
+# Chatshop - a superapp that builds other apps
 
-A comprehensive honey e-commerce website with a beautiful frontend and functional Python backend.
+`superapp/` is a local platform: give it a feature checklist or a `.md` design
+brief (optionally theme-interpreted via Groq) and it spins up a fully working,
+independently running, live-themeable copy of an e-commerce app under its own
+`/<name>/` subpath. `templates/honey-store/` is the first template it clones
+from — a complete honey e-commerce site (Flask backend + HTML/CSS/JS
+frontend) that doubles as both a real product on its own and the seed every
+generated app starts from.
 
 ## 🏗️ System Architecture
 
@@ -19,33 +25,34 @@ Frontend (HTML/CSS/JS)          Backend (Python Flask)
 ```
 chatshop/                          ← monorepo root
 │
-├── backend/                       ← Python/Flask API server
-│   ├── app.py                     # App wiring: config, blueprint registration
-│   ├── features/                  # Business logic, one folder per feature
-│   │   └── <name>/{domains,usecases,adapters}/
-│   ├── run.py / wsgi.py           # Server entry points
-│   ├── settings.py                # Centralized config
-│   ├── errors.py                  # DomainError hierarchy
-│   ├── clients/                   # External service clients (SMTP, PhonePe)
-│   ├── security/                  # Auth guards
-│   ├── requirements.txt           # Python dependencies
-│   ├── .env.example               # Environment template
-│   ├── instance/                  # SQLite database files
-│   ├── migrations/                # Alembic migration scripts
-│   ├── services/                  # google_auth.py etc.
-│   ├── scripts/                   # Utility & migration scripts
-│   ├── tests/                     # All test_*.py files
-│   ├── logs/                      # App log files
-│   └── uploads/                   # User-uploaded files
+├── superapp/                      ← THE PLATFORM: generates apps from templates
+│   ├── app.py                     # Web UI, /apps generation routes, reverse proxy
+│   ├── app_factory.py             # Pure generation logic: catalog, theming, copy_runtime_sources()
+│   ├── process_manager.py         # Subprocess lifecycle for generated apps
+│   ├── llm_theme.py               # Groq-backed palette extraction
+│   ├── generated_apps/            # Runtime output of every generated app
+│   └── tests/                     # Platform's own tests
 │
-├── frontend/                      ← Admin + public HTML/CSS/JS site
-│   ├── *.html                     # 38 pages (admin, shop, blog…)
-│   └── static/                    # CSS, JS, images
-│       └── js/
-│           └── frontend-integration.js
-│
-├── customer-frontend/             ← Next.js customer-facing app
-│   └── src/
+├── templates/                     ← Registry of buildable app templates
+│   └── honey-store/                # First template (also a real, complete app)
+│       ├── backend/                # Python/Flask API server
+│       │   ├── app.py              # App wiring: config, blueprint registration
+│       │   ├── features/           # Business logic, one folder per feature
+│       │   │   └── <name>/{domains,usecases,adapters}/
+│       │   ├── run.py / wsgi.py    # Server entry points
+│       │   ├── settings.py         # Centralized config
+│       │   ├── requirements.txt    # Python dependencies
+│       │   ├── .env.example        # Environment template
+│       │   ├── instance/           # SQLite database files
+│       │   ├── migrations/         # Alembic migration scripts
+│       │   ├── services/           # google_auth.py etc.
+│       │   └── tests/              # Backend-specific tests
+│       ├── frontend/               # Admin + public HTML/CSS/JS site
+│       │   ├── *.html              # 38 pages (admin, shop, blog…)
+│       │   └── static/             # CSS, JS, images
+│       ├── assets/                 # Shared template-level images
+│       ├── feature_catalog.json    # The feature checklist the platform reads
+│       └── tests/                  # Template-level integration/E2E tests
 │
 ├── seo-toolkit/                   ← SEO automation tooling (Node.js)
 │   └── server.js, *.js …
@@ -59,16 +66,11 @@ chatshop/                          ← monorepo root
 │   ├── deploy/                    # Deployment scripts & nginx .conf
 │   └── scripts/                   # Server setup shell scripts
 │
-├── assets/                        ← Shared project-level images
-│   └── corossol/                  # Product reference images
-│
 ├── docs/                          ← Documentation
 │   └── archive/                   # Backup/archived files
 │
-├── tests/                         ← Root integration/E2E tests
-│
-├── docker-compose.yml             ← Docker orchestration
-├── .env.example                   ← Root env template
+├── docker-compose.yml             ← Docker orchestration (honey-store template)
+├── pytest.ini                     ← Test paths across superapp/ and templates/honey-store/
 ├── .gitignore
 ├── robots.txt / sitemap.xml
 └── README.md
@@ -88,7 +90,7 @@ chmod +x infra/scripts/setup.sh
 
 ```bash
 # 1. Create and activate virtual environment
-cd backend
+cd templates/honey-store/backend
 python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 
@@ -105,13 +107,24 @@ python run.py
 
 The backend will start at `http://localhost:5000`
 
+### Option 0: Run the platform instead
+
+```bash
+# from repo root; superapp/.env holds GROQ_API_KEY for LLM-assisted theming
+python -m superapp.app
+```
+
+The factory UI starts at `http://127.0.0.1:5055` — pick features (or drop a
+`.md` design brief), generate, and it launches a live copy of
+`templates/honey-store/` under its own `/<slug>/` subpath.
+
 ### Option 3: Frontend Integration
 
 1. Open any of the HTML files in a web browser
 2. Include the frontend integration script:
 
 ```html
-<script src="frontend/static/js/frontend-integration.js"></script>
+<script src="templates/honey-store/frontend/static/js/frontend-integration.js"></script>
 ```
 
 3. The frontend will automatically connect to the backend API
@@ -262,7 +275,7 @@ const order = await api.createOrder({
 ### Run Backend Tests
 
 ```bash
-cd backend
+cd templates/honey-store/backend
 python -m pytest test_api.py -v
 ```
 
@@ -270,7 +283,7 @@ python -m pytest test_api.py -v
 
 ```bash
 pip install pytest-cov
-python -m pytest -q --cov=backend --cov-report=html
+python -m pytest -q --cov=templates/honey-store/backend --cov-report=html
 ```
 
 ### Manual Testing
@@ -317,10 +330,10 @@ For production deployment:
 FROM python:3.9-slim
 
 WORKDIR /app
-COPY backend/requirements.txt .
+COPY templates/honey-store/backend/requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY backend/ .
+COPY templates/honey-store/backend/ .
 EXPOSE 5000
 
 CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
@@ -360,12 +373,15 @@ CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
 
 ### Adding New Features
 
-1. **Backend**: business logic lives under `backend/features/<name>/{domains,usecases,adapters}/`,
-   not in `app.py` — see [`backend/README.md`](backend/README.md#adding-new-endpoints)
+1. **Backend**: business logic lives under
+   `templates/honey-store/backend/features/<name>/{domains,usecases,adapters}/`,
+   not in `app.py` — see
+   [`templates/honey-store/backend/README.md`](templates/honey-store/backend/README.md#adding-new-endpoints)
    for the layering rules and [`docs/API.md`](docs/API.md) for the current route inventory.
 2. **Database**: generate a migration with `flask db migrate` rather than `db.create_all()`.
-3. **Testing**: add tests under `tests/` or `backend/tests/` (characterization
-   tests first if touching existing behavior).
+3. **Testing**: add tests under `templates/honey-store/tests/` or
+   `templates/honey-store/backend/tests/` (characterization tests first if
+   touching existing behavior); platform tests live under `superapp/tests/`.
 4. **Frontend**: update `frontend-integration.js`.
 5. **Documentation**: update `docs/API.md`.
 

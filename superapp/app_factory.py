@@ -15,7 +15,22 @@ from pathlib import Path
 from typing import Iterable
 
 
-CATALOG_PATH = Path(__file__).with_name("feature_catalog.json")
+REPO_ROOT = Path(__file__).resolve().parents[1]
+TEMPLATES_DIR = REPO_ROOT / "templates"
+DEFAULT_TEMPLATE = "honey-store"
+
+
+def template_dir(template_name: str = DEFAULT_TEMPLATE) -> Path:
+    """Resolve a template's source directory under templates/.
+
+    Every generated app is a copy of one template's backend/frontend/assets.
+    Today only "honey-store" exists; adding a second template is "drop a
+    folder in templates/ and pass its name here" -- no other code changes.
+    """
+    return TEMPLATES_DIR / template_name
+
+
+CATALOG_PATH = template_dir() / "feature_catalog.json"
 GENERATED_APPS_DIR = Path(__file__).with_name("generated_apps")
 BUNDLE_SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 BACKEND_IGNORE = shutil.ignore_patterns(
@@ -184,16 +199,16 @@ def generated_app_dir(slug: str, output_root: Path = GENERATED_APPS_DIR) -> Path
     return app_dir
 
 
-def copy_runtime_sources(app_dir: Path) -> None:
-    repo_root = Path(__file__).resolve().parents[1]
+def copy_runtime_sources(app_dir: Path, template_name: str = DEFAULT_TEMPLATE) -> None:
+    src_root = template_dir(template_name)
     # backend/app.py's catch-all route resolves some project-root-relative
     # image references (landingPage.html's carousel) against a sibling
     # assets/ directory -- without copying it too, every generated app's
     # copy of that route has nothing to find there.
     source_pairs = [
-        (repo_root / "backend", app_dir / "backend", BACKEND_IGNORE),
-        (repo_root / "frontend", app_dir / "frontend", FRONTEND_IGNORE),
-        (repo_root / "assets", app_dir / "assets", None),
+        (src_root / "backend", app_dir / "backend", BACKEND_IGNORE),
+        (src_root / "frontend", app_dir / "frontend", FRONTEND_IGNORE),
+        (src_root / "assets", app_dir / "assets", None),
     ]
 
     for source, target, ignore in source_pairs:
@@ -661,6 +676,12 @@ def extract_theme_palette_smart(text: str) -> "list[str] | None":
 # extract_theme_palette's docstring). Unused variable names are inert on
 # pages that don't reference them (CSS spec guarantee), so this table only
 # needing one entry now is a simplification, not a behavior change.
+# Keyed by template name (see DEFAULT_TEMPLATE/template_dir above), but still
+# a hardcoded Python constant rather than per-template data on disk -- fine
+# while "honey" is the only template, since there's nothing to switch on yet.
+# When a 2nd template is added, this should move to
+# templates/<name>/theme_families.json and be loaded via template_dir(),
+# same as feature_catalog.json already is.
 _THEME_VARIABLE_FAMILIES: dict[str, dict[str, list[str]]] = {
     "honey": {
         "dark": ["--honey-dark", "--forest-green"],
@@ -1060,11 +1081,15 @@ def create_app_workspace(
     selected_features: Iterable[str],
     output_root: Path = GENERATED_APPS_DIR,
     overwrite: bool = True,
+    template_name: str = DEFAULT_TEMPLATE,
 ) -> dict:
     """Write a tailored app bundle meant to run as a plain subprocess
-    (superadmin.process_manager) and be reverse-proxied under /<slug>/ --
-    no Dockerfile/compose/nginx artifacts, unlike create_app_bundle()."""
-    catalog = load_catalog()
+    (superapp.process_manager) and be reverse-proxied under /<slug>/ --
+    no Dockerfile/compose/nginx artifacts, unlike create_app_bundle().
+
+    template_name selects which templates/<name>/ this app is cloned from;
+    defaults to the only template that exists today (honey-store)."""
+    catalog = load_catalog(template_dir(template_name) / "feature_catalog.json")
     slug = slugify(app_name)
     resolved = resolve_features(catalog, selected_features)
     app_config = build_app_config(app_name, slug, resolved, catalog)
@@ -1092,7 +1117,7 @@ def create_app_workspace(
             ) from exc
 
     app_dir.mkdir(parents=True, exist_ok=True)
-    copy_runtime_sources(app_dir)
+    copy_runtime_sources(app_dir, template_name)
     files = {
         "app.config.json": json.dumps(app_config, indent=2, sort_keys=True) + "\n",
         "FEATURES.md": render_feature_summary(resolved),
@@ -1116,8 +1141,9 @@ def create_app_bundle(
     output_root: Path = GENERATED_APPS_DIR,
     host_port: int = 18080,
     overwrite: bool = False,
+    template_name: str = DEFAULT_TEMPLATE,
 ) -> dict:
-    catalog = load_catalog()
+    catalog = load_catalog(template_dir(template_name) / "feature_catalog.json")
     slug = slugify(app_name)
     project_name = f"tailored-{slug}"
     resolved = resolve_features(catalog, selected_features)
@@ -1132,7 +1158,7 @@ def create_app_bundle(
         shutil.rmtree(app_dir)
 
     app_dir.mkdir(parents=True, exist_ok=True)
-    copy_runtime_sources(app_dir)
+    copy_runtime_sources(app_dir, template_name)
     write_backend_runtime_files(app_dir)
     files = {
         "app.config.json": json.dumps(app_config, indent=2, sort_keys=True) + "\n",

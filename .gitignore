@@ -59,7 +59,7 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 instance/
-backend/backups/*.sql
+templates/honey-store/backend/backups/*.sql
 
 # Logs
 *.log

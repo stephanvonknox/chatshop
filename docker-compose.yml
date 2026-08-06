@@ -1,9 +1,9 @@
 services:
   app:
     build:
-      context: ./backend
+      context: ./templates/honey-store/backend
     env_file:
-      - ./backend/.env
+      - ./templates/honey-store/backend/.env
     environment:
       # Overridden regardless of what's in .env: DATABASE_URL there
       # points at a Windows/host path that doesn't exist inside the
@@ -13,7 +13,7 @@ services:
       DATABASE_URL: sqlite:///ecomom_honey.db
     volumes:
       # Persist the SQLite database across container restarts/rebuilds.
-      - ./backend/instance:/app/instance
+      - ./templates/honey-store/backend/instance:/app/instance
       # Shared with nginx below, since app.py hardcodes uploads to this
       # path and nginx serves /uploads/ directly rather than proxying it.
       - uploads_data:/var/www/html/uploads

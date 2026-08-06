@@ -4,8 +4,8 @@ import zipfile
 
 import pytest
 
-from superadmin.app import app as superadmin_app
-from superadmin.app_factory import (
+from superapp.app import app as superapp_app
+from superapp.app_factory import (
     FeatureCatalogError,
     create_bundle_zip,
     create_app_bundle,
@@ -184,9 +184,9 @@ def test_download_route_returns_zip_bundle(tmp_path):
         host_port=19091,
     )
 
-    superadmin_app.config["TESTING"] = True
-    superadmin_app.config["APP_FACTORY_OUTPUT_ROOT"] = tmp_path
-    client = superadmin_app.test_client()
+    superapp_app.config["TESTING"] = True
+    superapp_app.config["APP_FACTORY_OUTPUT_ROOT"] = tmp_path
+    client = superapp_app.test_client()
     response = client.get("/apps/download-store/download")
 
     assert response.status_code == 200
@@ -200,9 +200,9 @@ def test_download_route_returns_zip_bundle(tmp_path):
         assert "download-store/frontend/landingPage.html" in archive.namelist()
 
 
-def test_superadmin_page_renders_nested_subfeature_checkboxes():
-    superadmin_app.config["TESTING"] = True
-    client = superadmin_app.test_client()
+def test_superapp_page_renders_nested_subfeature_checkboxes():
+    superapp_app.config["TESTING"] = True
+    client = superapp_app.test_client()
     response = client.get("/")
 
     assert response.status_code == 200
@@ -213,8 +213,8 @@ def test_superadmin_page_renders_nested_subfeature_checkboxes():
 
 
 def test_download_route_404s_for_missing_bundle(tmp_path):
-    superadmin_app.config["TESTING"] = True
-    superadmin_app.config["APP_FACTORY_OUTPUT_ROOT"] = tmp_path
-    client = superadmin_app.test_client()
+    superapp_app.config["TESTING"] = True
+    superapp_app.config["APP_FACTORY_OUTPUT_ROOT"] = tmp_path
+    client = superapp_app.test_client()
 
     assert client.get("/apps/not-existing/download").status_code == 404

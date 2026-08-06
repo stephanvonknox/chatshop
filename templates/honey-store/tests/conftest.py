@@ -1,16 +1,12 @@
 import os
 import sys
 
-# Ensure repo root is on sys.path so `from backend.app import app` works
-# even when pytest chooses a different rootdir/cwd.
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if REPO_ROOT not in sys.path:
-    sys.path.insert(0, REPO_ROOT)
-
-# superadmin/ is a separate, out-of-scope tool with a pre-existing syntax
-# error in app_factory.py (unterminated f-string) that breaks collection at
-# import time, before pytest.mark.skip could apply. Not part of this backend.
-collect_ignore = ["test_superadmin_app_factory.py"]
+# Ensure this template's root (templates/honey-store/) is on sys.path so
+# `from backend.app import app` works even when pytest chooses a different
+# rootdir/cwd.
+TEMPLATE_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if TEMPLATE_ROOT not in sys.path:
+    sys.path.insert(0, TEMPLATE_ROOT)
 
 
 def login_as_admin(client, db, User, email='pytest-admin@example.com'):

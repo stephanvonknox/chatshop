@@ -31,7 +31,7 @@ from .app_factory import (
 from .process_manager import REGISTRY, is_alive, launch_generated_app, stop_generated_app
 
 # Loads GROQ_API_KEY (and optional GROQ_MODEL) for llm_theme's Groq-backed
-# palette extraction -- a no-op if superadmin/.env doesn't exist, so this
+# palette extraction -- a no-op if superapp/.env doesn't exist, so this
 # is safe even in environments with no Groq key configured at all.
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -739,7 +739,7 @@ PAGE = """
           </div>
         </div>
         <div class="panel-footer">
-          <p class="quiet-note">Bundles are written under <strong>superadmin/generated_apps</strong> and
+          <p class="quiet-note">Bundles are written under <strong>superapp/generated_apps</strong> and
             served live under <strong>/&lt;app-name&gt;/</strong> by this factory server.</p>
         </div>
       </aside>
@@ -994,7 +994,7 @@ def _generate_and_launch(app_name: str, selected: list[str], theme_overrides: di
             "index",
             error=(
                 f"{result['slug']} was generated but didn't come up healthy in time -- "
-                f"check superadmin/generated_apps/{result['slug']}/run.log."
+                f"check superapp/generated_apps/{result['slug']}/run.log."
             ),
         ))
     return redirect(url_for("index", created=result["slug"]))

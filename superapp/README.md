@@ -2,7 +2,7 @@
 
 This is Layer B: a separate, additive factory for generating tailored Layer A app bundles.
 
-Layer A remains the golden ecommerce app. This factory only writes generated artifacts under `superadmin/generated_apps/`.
+Layer A remains the golden ecommerce app. This factory only writes generated artifacts under `superapp/generated_apps/`.
 
 ## First Milestone Scope
 
@@ -15,7 +15,7 @@ Layer A remains the golden ecommerce app. This factory only writes generated art
 ## Run The UI
 
 ```bash
-python -m superadmin.app
+python -m superapp.app
 ```
 
 Open:
@@ -27,13 +27,13 @@ http://127.0.0.1:5055
 ## Generate From CLI
 
 ```bash
-python -m superadmin.app_factory --app-name "Client Honey Store" --features cart checkout cod_payments admin_products admin_orders --host-port 18080
+python -m superapp.app_factory --app-name "Client Honey Store" --features cart checkout cod_payments admin_products admin_orders --host-port 18080
 ```
 
 Then:
 
 ```bash
-cd superadmin/generated_apps/client-honey-store
+cd superapp/generated_apps/client-honey-store
 docker compose up --build -d
 ```
 

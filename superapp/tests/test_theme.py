@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from superadmin.app_factory import (
+from superapp.app_factory import (
     _STATE_COLOR_DENYLIST,
     _THEME_VARIABLE_FAMILIES,
     _is_denylisted_var,

@@ -9,8 +9,9 @@ live deployment.
 
 ## Layout
 
-- `backend/Dockerfile` - the Flask app, run with gunicorn (same command
-  production uses: `gunicorn -w 4 -b 0.0.0.0:5000 app:app`)
+- `templates/honey-store/backend/Dockerfile` - the Flask app, run with
+  gunicorn (same command production uses:
+  `gunicorn -w 4 -b 0.0.0.0:5000 app:app`)
 - `docker/nginx/Dockerfile` + `docker/nginx/nginx.conf` - a reverse
   proxy in front of it, adapted from the real `deploy/nginx-ecomom.conf`
   (same `/api/`, `/static/`, `/uploads/` routing, just pointed at the
@@ -19,12 +20,13 @@ live deployment.
 
 ## Before running
 
-You need a real `backend/.env` file (gitignored, never commit it) with
-at minimum `SECRET_KEY` set - the app refuses to start without one
-outside of `FLASK_ENV=development`. Copy `backend/.env.example` as a
-starting point and fill in real values for anything you need working
-(PhonePe, SMTP, Google OAuth, etc.) - leave the rest as placeholders if
-you don't need that feature locally.
+You need a real `templates/honey-store/backend/.env` file (gitignored,
+never commit it) with at minimum `SECRET_KEY` set - the app refuses to
+start without one outside of `FLASK_ENV=development`. Copy
+`templates/honey-store/backend/.env.example` as a starting point and
+fill in real values for anything you need working (PhonePe, SMTP,
+Google OAuth, etc.) - leave the rest as placeholders if you don't need
+that feature locally.
 
 ## Running it
 
@@ -36,7 +38,8 @@ docker compose up --build
 - Through nginx (the intended entrypoint): http://localhost:8080
 - Health check: http://localhost:5000/api/health
 
-The SQLite database persists in `backend/instance/` on the host (bind
+The SQLite database persists in `templates/honey-store/backend/instance/`
+on the host (bind
 mount) and uploaded files persist in a named Docker volume
 (`uploads_data`), shared read-write with the app container and
 read-only with nginx - neither is baked into the image, and both

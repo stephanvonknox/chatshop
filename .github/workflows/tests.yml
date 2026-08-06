@@ -10,11 +10,11 @@ jobs:
   pytest:
     runs-on: ubuntu-latest
     env:
-      # backend/app.py's Settings.from_env() requires either a real
-      # SECRET_KEY or FLASK_ENV=development to start -- locally this comes
-      # from a gitignored backend/.env; CI has no such file, so use the
-      # documented dev-fallback escape hatch instead of fabricating a
-      # fake secret.
+      # templates/honey-store/backend/app.py's Settings.from_env() requires
+      # either a real SECRET_KEY or FLASK_ENV=development to start --
+      # locally this comes from a gitignored backend/.env; CI has no such
+      # file, so use the documented dev-fallback escape hatch instead of
+      # fabricating a fake secret.
       FLASK_ENV: development
       # None of these are real credentials -- dummy sandbox-shaped values
       # so PhonePe-dependent tests can exercise real logic (checksum
@@ -41,7 +41,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r backend/requirements.txt
+        run: pip install -r templates/honey-store/backend/requirements.txt
 
       - name: Run test suite
         run: python -m pytest -q

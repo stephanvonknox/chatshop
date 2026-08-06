@@ -218,9 +218,9 @@ python -m pytest test_api.py --cov=app --cov-report=html
 
 ### Adding New Endpoints
 
-Business logic lives under `backend/features/<name>/{domains,usecases,adapters}/`,
+Business logic lives under `features/<name>/{domains,usecases,adapters}/`,
 not in `app.py` — see `architecture-new.md` for the layering rules and any
-existing feature (e.g. `backend/features/blog/`) as a template.
+existing feature (e.g. `features/blog/`) as a template.
 
 1. New/changed row class → `domains/model.py`; generate a migration with
    `flask db migrate` rather than `db.create_all()`.
