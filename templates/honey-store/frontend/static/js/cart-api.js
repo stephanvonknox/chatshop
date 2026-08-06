@@ -70,7 +70,7 @@
     /**
      * Check backend health
      */
-    async checkBackendHealth() {
+    async checkBackendHealth(retrying = false) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
 
@@ -85,6 +85,15 @@
         return response.ok;
       } catch (error) {
         clearTimeout(timeoutId);
+        // This call and cart.html's own independent window.CartAPI.getCart()
+        // call both hit CONFIG.API_BASE_URL within milliseconds of each
+        // other on page load; the browser sometimes aborts one of the two
+        // identical concurrent requests (net::ERR_ABORTED). That's transient,
+        // not a real backend outage -- one retry avoids permanently flipping
+        // offlineMode (and hiding a real server-side cart) over it.
+        if (!retrying) {
+          return this.checkBackendHealth(true);
+        }
         console.error('❌ [CartAPI] Health check failed:', error);
         throw error;
       }
@@ -130,18 +139,31 @@
      * Get current cart
      */
     async getCart() {
-      try {
-        if (this.offlineMode) {
-          return this.getFromLocalStorage();
-        }
+      if (this.offlineMode) {
+        return this.getFromLocalStorage();
+      }
 
+      try {
         const cart = await this.fetchCartFromBackend();
         this.saveToLocalStorage(cart);
         return cart;
       } catch (error) {
-        console.warn('[CartAPI] Failed to fetch from backend, using local:', error);
-        this.offlineMode = true;
-        return this.getFromLocalStorage();
+        // init() calls checkBackendHealth() and this can both hit
+        // CONFIG.API_BASE_URL within milliseconds of each other on page
+        // load; the browser sometimes aborts one of the two identical
+        // concurrent requests (net::ERR_ABORTED), which is transient, not
+        // a real backend outage. One retry avoids treating that race as a
+        // hard failure and permanently hiding a real server-side cart
+        // behind an empty local fallback.
+        try {
+          const cart = await this.fetchCartFromBackend();
+          this.saveToLocalStorage(cart);
+          return cart;
+        } catch (retryError) {
+          console.warn('[CartAPI] Failed to fetch from backend, using local:', retryError);
+          this.offlineMode = true;
+          return this.getFromLocalStorage();
+        }
       }
     }
 

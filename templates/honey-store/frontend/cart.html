@@ -31,28 +31,14 @@
   <!-- Cart API -->
   <script src="/static/js/cart-api.js?v=2.0.4"></script>
 
-  <!-- Authentication Guard - Executes immediately before page renders -->
-  <script>
-    (function() {
-      // Check if user is authenticated
-      const authToken = localStorage.getItem('alpine_auth_token');
-      const storedUser = localStorage.getItem('alpine_user');
-      
-      // If no auth credentials found, redirect to login immediately
-      if (!authToken || !storedUser) {
-        // Store intended destination for post-login redirect
-        const currentPath = window.location.pathname + window.location.search;
-        try {
-          localStorage.setItem('alpine_return_url', currentPath);
-        } catch (e) {
-          console.warn('Could not store return URL', e);
-        }
-        
-        // Redirect to login page
-        window.location.href = '/login.html';
-      }
-    })();
-  </script>
+  <!-- No login-required guard here: the cart/checkout flow is guest-friendly
+       by design (session-cookie-based cart and order creation both work
+       without auth, and most customers are guests, not accounts -- see
+       docs/API.md). This page used to hard-redirect anyone without stored
+       alpine_auth_token/alpine_user straight to /login.html, which -- since
+       both direct navigation AND the cart drawer's "Secure Checkout" button
+       only ever land here -- meant no guest could reach checkout through
+       the UI at all, despite the backend fully supporting it. -->
 
   <style>
     /* ===================================

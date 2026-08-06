@@ -338,37 +338,26 @@
     }
 
     // ── CSRF ──
+    // /api/session/csrf was never implemented server-side (the SEO Toolkit
+    // article-backlog integration it was built for doesn't exist in this
+    // backend) -- return null immediately instead of a doomed round trip.
+    // Callers already handle a null token as "feature unavailable".
     async function getCsrfToken() {
-        if (csrfToken) return csrfToken;
-        try {
-            const r = await fetch('/api/session/csrf', { credentials: 'include' });
-            const d = await r.json();
-            csrfToken = d.csrfToken;
-            return csrfToken;
-        } catch (e) {
-            console.error('CSRF fetch failed:', e);
-            return null;
-        }
+        return null;
     }
 
     // ── Stats ──
     async function loadStats() {
         try {
-            const [flaskRes, backlogRes] = await Promise.all([
-                fetch('/api/admin/blog/posts', { credentials: 'include' }).then(r => r.json()).catch(() => ({ posts: [] })),
-                fetch('/api/article-backlog/stats').then(r => r.json()).catch(() => ({ ok: false }))
-            ]);
+            const flaskRes = await fetch('/api/admin/blog/posts', { credentials: 'include' }).then(r => r.json()).catch(() => ({ posts: [] }));
             const published = (flaskRes.posts || []).filter(p => p.is_published);
             document.getElementById('statLivePosts').textContent = published.length;
 
-            if (backlogRes.ok) {
-                document.getElementById('statDraftBacklog').textContent = (backlogRes.totalCount || 0).toLocaleString();
-                const approved = (backlogRes.byReviewStatus || []).find(r => r.review_status === 'approved');
-                document.getElementById('statApprovedDrafts').textContent = approved ? approved.count : 0;
-            } else {
-                document.getElementById('statDraftBacklog').textContent = '0';
-                document.getElementById('statApprovedDrafts').textContent = '0';
-            }
+            // Draft backlog stats depend on the never-implemented
+            // /api/article-backlog/* integration (see loadDrafts()) -- no
+            // point calling an endpoint that can never succeed.
+            document.getElementById('statDraftBacklog').textContent = '0';
+            document.getElementById('statApprovedDrafts').textContent = '0';
 
             const posts = flaskRes.posts || [];
             if (posts.length) {
@@ -465,17 +454,14 @@
     });
 
     // ── Drafts ──
+    // The SEO Toolkit article-backlog integration this panel was built for
+    // (/api/article-backlog/*) was never implemented server-side -- show
+    // that plainly instead of an endless "Loading drafts…" spinner or a
+    // console error from a network call that can never succeed.
     async function loadDrafts() {
-        try {
-            const r = await fetch('/api/article-backlog?limit=10000');
-            const d = await r.json();
-            allDrafts = d.ok ? (d.rows || []) : [];
-            applyDraftsFilter();
-        } catch (e) {
-            console.error('Load drafts error:', e);
-            allDrafts = [];
-            document.getElementById('draftsTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2.5rem;color:var(--text-light)">Failed to load drafts</td></tr>';
-        }
+        allDrafts = [];
+        document.getElementById('draftsTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2.5rem;color:var(--text-light)">SEO Toolkit article backlog isn\'t connected yet</td></tr>';
+        document.getElementById('draftCountText').textContent = '';
     }
 
     window.filterDrafts = function(filter, el) {
@@ -644,7 +630,7 @@
         btn.textContent = '⏳ Generating…';
         try {
             const token = await getCsrfToken();
-            if (!token) throw new Error('Could not obtain CSRF token');
+            if (!token) throw new Error('SEO Toolkit article generation isn\'t connected yet');
             const r = await fetch('/api/article-backlog/topic-publish', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
@@ -669,9 +655,9 @@
     window.exportData = async function() {
         try {
             showToast('Exporting…', 'success');
-            const r = await fetch('/api/posts');
-            const posts = await r.json();
-            const blob = new Blob([JSON.stringify({ posts: posts }, null, 2)], { type: 'application/json' });
+            const r = await fetch('/api/blog/posts?per_page=10000', { credentials: 'include' });
+            const d = await r.json();
+            const blob = new Blob([JSON.stringify({ posts: d.posts || [] }, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -686,6 +672,8 @@
     window.importData = async function(event) {
         const file = event.target.files[0];
         if (!file) return;
+        const token = await getCsrfToken();
+        if (!token) { showToast('SEO Toolkit post import isn\'t connected yet', 'error'); event.target.value = ''; return; }
         if (!confirm('WARNING: Importing will replace ALL existing SEO Toolkit posts. Continue?')) { event.target.value = ''; return; }
         try {
             const text = await file.text();
@@ -693,8 +681,6 @@
             try { parsed = JSON.parse(text); } catch (_) { throw new Error('Invalid JSON file'); }
             const posts = parsed.posts || parsed;
             if (!Array.isArray(posts)) throw new Error('Expected { posts: [...] } or an array');
-            const token = await getCsrfToken();
-            if (!token) throw new Error('Could not obtain CSRF token');
             const r = await fetch('/api/posts/import', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },

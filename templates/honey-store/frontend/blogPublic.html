@@ -691,7 +691,7 @@
 
     async function loadBlogPosts() {
       try {
-        const response = await fetch('/api/admin/blog/posts?per_page=50');
+        const response = await fetch('/api/blog/posts?per_page=50');
         const data = await response.json();
         allBlogPosts = data.posts || [];
         
