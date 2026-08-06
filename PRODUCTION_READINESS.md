@@ -30,6 +30,135 @@ iteration.
 | Notifications coverage | low | **50%** (usecases) | +30 pp | `test_phonepe_canonical.test_webhook_idempotency_guards_against_replay` |
 | Architecture doc location | `architecture-new.md` (root) | `docs/ARCHITECTURE.md` | new | `git mv` |
 
+## Phase A–G final scorecard — superapp-as-factory ("make amends")
+
+After Phase 5 the project was stable at 416 passing / 87 skipped. A
+follow-up round ("make amends") reshaped the project around a
+locked spec: `templates/honey-store/` is a **sample framework** that
+the superapp at `:5055` clones into `generated_apps/<slug>/` bundles
+on POST `/apps/generate`. Both feature checklist + styles.md are
+required; the bundles are reverse-proxied at `/<slug>/`; persistence
+survives restarts.
+
+| Dimension | Before A | After G | Δ | Evidence |
+|---|:-:|:-:|:-:|---|
+| Tests passing (full suite) | 416 | **458** | **+42** | `pytest -q` exits 0 |
+| Tests skipped | 87 | 87 | 0 | unchanged |
+| Runtime boundary (`templates/honey-store/` is read-only template) | none | **`sys.exit(2)` + RUNTIME.md** | new | `test_runtime_boundary.py` (5) |
+| Unified factory entry point | none | `create_app(name, features, styles_md_path)` | new | `test_create_app_unified.py` (7) |
+| Compose + nginx `/<slug>/` reverse proxy | none | `docker-compose.generated.yml` + reserved-slug denylist | new | `test_phase_c_infra.py` (8) |
+| Generated bundle matches template semantics | untested | parallel bundle suite (6 tests) | new | `test_generated_bundle.py` (6) |
+| `/apps/generate` UI route (multipart upload) | none | POST `/apps/generate` + 308 alias for legacy | new | `test_phase_e_ui.py` (7) |
+| Persistence on restart | none | `discover_persisted_apps` + `reattach_persisted_apps` | new | `test_phase_f_persistence.py` (9) |
+| Composite acceptance script | none | `scripts/accept_phase_g.py` (4 gates) | new | runs cleanly end-to-end |
+
+### Phase A–G score timeline
+
+| Step | Tests Passed | Skipped | Notes |
+|---|---:|---:|---|
+| After Phase 5 (baseline) | 416 | 87 | Scorecard locked at 9/10 |
+| Phase A (runtime boundary, 5 tests) | 421 | 87 | `templates/honey-store/` runs only inside a generated workspace |
+| Phase B (unified create_app, 7 tests) | 428 | 87 | features + styles.md required together |
+| Phase C (compose + nginx /<slug>/, 8 tests) | 436 | 87 | superapp serves factory + bundles |
+| Phase D (parallel bundle suite, 6 tests) | 442 | 87 | template ↔ generated equivalence |
+| Phase E (/apps/generate + legacy alias, 7 tests) | 449 | 87 | UI route via multipart upload |
+| Phase F (persistence on restart, 9 tests) | 458 | 87 | discover + reattach orphans |
+| Phase G (composite acceptance script) | 458 | 87 | script exercises all 4 gates end-to-end |
+
+### Detailed change log
+
+#### Phase A — Runtime boundary for the template bundle (commit `d94207c`)
+
+- `templates/honey-store/backend/app.py`: top-level `__main__` block
+  now refuses direct execution with `sys.exit(2)` and a clear error.
+  The Flask `create_app()` factory remains usable *only* when the
+  module is invoked from inside a generated workspace.
+- `templates/honey-store/backend/run.py` + `wsgi.py`: both refuse
+  direct boot (`sys.exit(2)`) with a pointer to the superapp.
+- New `templates/honey-store/backend/RUNTIME.md` documents the
+  boundary: "this bundle is a sample framework, not a runnable
+  product."
+- New `superapp/tests/test_runtime_boundary.py` (5 tests) verifies
+  every public boot path refuses with a non-zero exit code.
+
+#### Phase B — Unified `create_app()` entry point (commit `8de2098`)
+
+- `superapp/app_factory.py`: new `create_app(app_name,
+  selected_features, styles_md_path, output_root, overwrite,
+  template_name)` that delegates to `create_app_workspace`, then
+  writes `theme-overrides.css` via `extract_theme_palette_smart` +
+  `build_theme_overrides`, and snapshots `STYLES.md` into the
+  bundle. Order: features first → workspace → theme.
+- `MissingGenerationInput(ValueError)` subclass of
+  `FeatureCatalogError` is raised when either the feature checklist
+  or the styles.md path is missing.
+- New `superapp/tests/test_create_app_unified.py` (7 tests) pins
+  the "both inputs required" contract.
+
+#### Phase C — Compose + nginx `/<slug>/` reverse proxy (commit `4699f63`)
+
+- `infra/docker/nginx/nginx.conf`: `/api/` upstream moved from
+  `app:5000` → `app:5055` (the superapp's factory port).
+- NEW `location ~ ^/(?<slug>[a-z0-9][a-z0-9-]{0,30}[a-z0-9])/(?P<rest>.*)$`
+  reverse-proxy block with reserved-slug denylist
+  (`api|static|uploads|admin|health|versionz|robots|sitemap`) and
+  `X-Superapp-Slug` header for downstream logging.
+- New `docker-compose.generated.yml` boots superapp + nginx with
+  healthchecks, `service_healthy` wiring, `superapp_uploads` shared
+  volume, and the 5055:5055 mapping.
+- New `infra/docker/superapp.Dockerfile` + entrypoint shim.
+- New `superapp/tests/test_phase_c_infra.py` (8 tests) validates
+  compose + nginx shape.
+
+#### Phase D — Parallel bundle suite proving template ↔ generated equivalence (commit `fc95f6d`)
+
+- New `superapp/tests/test_generated_bundle.py` (6 tests) verifies
+  that a fresh bundle under `generated_apps/<slug>/` behaves
+  exactly like `templates/honey-store/` — same imports resolve,
+  same routes register, same models bind, same `STYLES.md` and
+  `theme-overrides.css` are present.
+
+#### Phase E — `/apps/generate` route + legacy alias (commit `7629f8a`)
+
+- `superapp/app.py`: NEW POST `/apps/generate` accepts
+  `multipart/form-data` with `app_name`, `features`, and `styles_md`
+  file. Persists upload to `tempfile.NamedTemporaryFile`, then calls
+  `factory_create_app`. Raises `MissingGenerationInput` as redirect
+  error on the UI side.
+- NEW POST `/apps/from-markdown` 308s with a deprecation message.
+- New `superapp/tests/test_phase_e_ui.py` (7 tests) uses the Flask
+  test client.
+
+#### Phase F — Persistence on restart (commit `c4701f6`)
+
+- `superapp/process_manager.py`: NEW
+  `discover_persisted_apps(generated_apps_dir) -> dict` returns
+  `{'reattach': [...], 'missing': [...], 'stale': [...]}` based on
+  REGISTRY membership + process liveness. The 'stale' bucket also
+  clears the stale REGISTRY entry to prevent zombies.
+- NEW `reattach_persisted_apps(generated_apps_dir) -> list[dict]`
+  walks on-disk bundles, launches each via `launch_generated_app()`,
+  skips already-running bundles, surfaces failures without aborting
+  the batch.
+- `run.pid` is informational only; a fresh process gets a fresh free
+  port. The persisted port is not trusted.
+- New `superapp/tests/test_phase_f_persistence.py` (9 tests) covers
+  discover/reattach with a `FakeProcess` stand-in.
+- `test_runtime_boundary.py` bumps subprocess timeouts 10s → 30s
+  (60s for the import test) so the Phase A refusal *after* settings
+  + db init + `init_sample_data` doesn't time out on slow CI.
+
+#### Phase G — Composite acceptance script
+
+- New `scripts/accept_phase_g.py` runs 4 gates in order:
+  1. `pytest -q` exits 0 (with 1500s timeout + summary-tail print).
+  2. `python -m superapp.app` boots without `ImportError`.
+  3. A default honey-store-style bundle generates via `create_app()`
+     and lands on disk.
+  4. Hitting `http://127.0.0.1:<port>/` returns 200 with superapp
+     factory markup.
+- Exit code 0 means every gate passed; 1 means at least one failed.
+
 ## Score timeline
 
 | Step | Tests Passed | Skipped | Notes |
