@@ -127,6 +127,29 @@ def test_api_versionz_returns_build_metadata():
         )
 
 
+def test_request_id_header_is_echoed_and_minted():
+    """/api/* responses carry an X-Request-Id header.
+
+    If the caller provides one (e.g. nginx, ALB, or a logging proxy), it's
+    echoed verbatim; otherwise a fresh one is minted. Used to correlate
+    logs across services and to debug specific user-reported incidents.
+    """
+    with app.test_client() as c:
+        # Inbound X-Request-Id must be echoed verbatim
+        r1 = c.get('/api/health', headers={'X-Request-Id': 'trace-abc-123'})
+        assert r1.status_code == 200
+        assert r1.headers.get('X-Request-Id') == 'trace-abc-123', (
+            f"Inbound X-Request-Id not echoed: got {r1.headers.get('X-Request-Id')!r}"
+        )
+
+        # No inbound header -> auto-mint a non-empty one
+        r2 = c.get('/api/health')
+        rid = r2.headers.get('X-Request-Id')
+        assert rid, "X-Request-Id missing on response"
+        assert rid != 'trace-abc-123', "Auto-minted id should not echo prior inbound id"
+        assert len(rid) >= 8, f"Auto-minted id suspiciously short: {rid!r}"
+
+
 def test_login_does_not_leak_password_in_response(unlimited_client):
     """A successful login must never echo the password back in the body.
 

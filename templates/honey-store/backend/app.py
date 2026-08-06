@@ -47,6 +47,28 @@ settings = Settings.from_env()
 # own /static/<path:filename> route (serving frontend/static/) actually work.
 app = Flask(__name__, static_folder=None)
 
+
+@app.before_request
+def _start_request_with_id():
+    """Stamp every request with a UUID so logs across services can be correlated.
+
+    Honors an inbound ``X-Request-Id`` header when present (lets ops set the
+    id on the way in, e.g. from nginx or a load balancer), otherwise mints
+    a fresh one. The id is exposed on ``g.request_id`` for handlers and
+    echoed back in the response ``X-Request-Id`` header for debugging.
+    """
+    g.request_id = request.headers.get("X-Request-Id") or uuid.uuid4().hex
+
+
+@app.after_request
+def _attach_request_id_header(response):
+    """Echo the request id on the response so clients and proxies can log it."""
+    rid = getattr(g, "request_id", None)
+    if rid:
+        response.headers["X-Request-Id"] = rid
+    return response
+
+
 app.config['SECRET_KEY'] = settings.secret_key
 app.config['SQLALCHEMY_DATABASE_URI'] = settings.database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
