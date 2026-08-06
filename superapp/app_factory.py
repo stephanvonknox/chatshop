@@ -229,6 +229,175 @@ def copy_runtime_sources(app_dir: Path, template_name: str = DEFAULT_TEMPLATE) -
         shutil.copytree(source, target, ignore=ignore)
 
 
+# Sentinel that marks a refusal block that should be stripped from clones.
+# Templates keep the refusal; clones get it replaced with a no-op so the
+# generated bundle is launchable (the superapp's process_manager invokes
+# ``python run.py`` from inside the bundle's backend/).
+_PHASE_A_STRIP_SENTINEL = "PYTHON_PHASE_A_RUNTIME_REFUSAL_BLOCK"
+
+
+def strip_phase_a_refusals(app_dir: Path) -> None:
+    """Strip the Phase A template-boundary refusal from a cloned bundle.
+
+    The template at ``templates/honey-store/backend/`` carries
+    ``sys.exit(2)`` guards in ``app.py``, ``run.py`` and ``wsgi.py``
+    so anyone who tries to run it directly gets a pointer to the
+    superapp. That guard makes sense for the template, but
+    ``copy_runtime_sources`` clones those files verbatim, which means
+    every generated bundle is also self-refusing.
+
+    The process manager launches a bundle via
+    ``[sys.executable, "run.py"]`` from inside the bundle's backend/
+    directory; without stripping the refusal, every launch exits 2 and
+    ``_wait_for_health`` never sees a 200, so the bundle stays
+    "didn't come up healthy in time".
+
+    The strip is mechanical and anchored on the ``PYTHON_PHASE_A_RUNTIME_REFUSAL_BLOCK``
+    marker which both sides agree on (template writes the refusal,
+    clones replace it with a no-op). The template's refused behaviour
+    is unchanged -- only the clones become runnable.
+    """
+    backend_dir = app_dir / "backend"
+    if not backend_dir.is_dir():
+        return
+
+    for relative in ("app.py", "run.py", "wsgi.py"):
+        path = backend_dir / relative
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        if _PHASE_A_STRIP_SENTINEL not in text:
+            # Not yet marked. Mark the first Phase A refusal we find so
+            # future clones know what to replace.
+            new_text = _mark_phase_a_refusals(text, relative)
+            if new_text != text:
+                path.write_text(new_text, encoding="utf-8")
+                text = new_text
+        # Now strip: replace the sentinel block with a no-op docstring.
+        stripped = _replace_phase_a_refusals(text, relative)
+        if stripped != text:
+            path.write_text(stripped, encoding="utf-8")
+
+
+def _mark_phase_a_refusals(text: str, filename: str) -> str:
+    """Wrap each known refusal block with sentinel markers on first clone.
+
+    Templates are not auto-mutated; this only runs in the clone. We
+    locate the refusal blocks by their docstring/comments and wrap
+    them so future clones can replace the whole block mechanically.
+    """
+    if filename == "app.py":
+        # The __main__ block: `if __name__ == '__main__':` followed by
+        # Phase A refusal comments + sys.stderr.write + sys.exit(2).
+        return _mark_app_py_refusal(text)
+    if filename == "run.py":
+        return _mark_run_py_refusal(text)
+    if filename == "wsgi.py":
+        return _mark_wsgi_py_refusal(text)
+    return text
+
+
+def _mark_app_py_refusal(text: str) -> str:
+    needle = "if __name__ == '__main__':\n    # Phase A runtime boundary:"
+    if needle not in text:
+        return text
+    start = text.index(needle)
+    end_marker = "sys.exit(2)  # EX_USAGE: argv was wrong\n"
+    end = text.index(end_marker, start) + len(end_marker)
+    block = text[start:end]
+    wrapped = (
+        f"{_PHASE_A_STRIP_SENTINEL}_BEGIN\n"
+        f"{block}"
+        f"{_PHASE_A_STRIP_SENTINEL}_END\n"
+    )
+    return text[:start] + wrapped + text[end:]
+
+
+def _mark_run_py_refusal(text: str) -> str:
+    needle = "# Phase A: this script used to be the entry point for ``python run.py``."
+    if needle not in text:
+        return text
+    start = text.index(needle)
+    end_marker = "sys.exit(2)\n"
+    end = text.index(end_marker, start) + len(end_marker)
+    block = text[start:end]
+    wrapped = (
+        f"{_PHASE_A_STRIP_SENTINEL}_BEGIN\n"
+        f"{block}"
+        f"{_PHASE_A_STRIP_SENTINEL}_END\n"
+    )
+    return text[:start] + wrapped + text[end:]
+
+
+def _mark_wsgi_py_refusal(text: str) -> str:
+    needle = "# Phase A: wsgi.py used to be the gunicorn entry point."
+    if needle not in text:
+        return text
+    start = text.index(needle)
+    end_marker = "sys.exit(2)\n"
+    end = text.index(end_marker, start) + len(end_marker)
+    block = text[start:end]
+    wrapped = (
+        f"{_PHASE_A_STRIP_SENTINEL}_BEGIN\n"
+        f"{block}"
+        f"{_PHASE_A_STRIP_SENTINEL}_END\n"
+    )
+    return text[:start] + wrapped + text[end:]
+
+
+def _replace_phase_a_refusals(text: str, filename: str) -> str:
+    """Replace every marked refusal block with a no-op docstring."""
+    begin = f"{_PHASE_A_STRIP_SENTINEL}_BEGIN\n"
+    end = f"{_PHASE_A_STRIP_SENTINEL}_END\n"
+    if begin not in text or end not in text:
+        return text
+
+    if filename == "app.py":
+        replacement = (
+            "if __name__ == '__main__':\n"
+            "    # Phase A refusal stripped -- this is a generated bundle, not the template.\n"
+            "    # See superapp/app_factory.py:strip_phase_a_refusals.\n"
+            "    from app import create_app  # noqa: E402\n"
+            "    app = create_app()\n"
+            "    import os\n"
+            "    host = os.environ.get('HOST', '127.0.0.1')\n"
+            "    port = int(os.environ.get('PORT', '5000'))\n"
+            "    app.run(host=host, port=port, debug=False, use_reloader=False)\n"
+        )
+    elif filename == "run.py":
+        replacement = (
+            "# Phase A refusal stripped -- this is a generated bundle, not the template.\n"
+            "# See superapp/app_factory.py:strip_phase_a_refusals.\n"
+            "\n"
+            "app = create_app()\n"
+        )
+    else:  # wsgi.py
+        replacement = (
+            "# backend/wsgi.py -- Phase A refusal stripped in clone.\n"
+            "# See superapp/app_factory.py:strip_phase_a_refusals.\n"
+            "from backend.app import create_app  # noqa: E402\n"
+            "from werkzeug.wrappers import Response  # noqa: E402\n"
+            "from werkzeug.middleware.dispatcher import DispatcherMiddleware  # noqa: E402\n"
+        )
+
+    out: list[str] = []
+    cursor = 0
+    while True:
+        b = text.find(begin, cursor)
+        if b < 0:
+            out.append(text[cursor:])
+            break
+        e = text.find(end, b)
+        if e < 0:
+            out.append(text[cursor:])
+            break
+        e += len(end)
+        out.append(text[cursor:b])
+        out.append(replacement)
+        cursor = e
+    return "".join(out)
+
+
 def render_backend_dockerfile() -> str:
     return """# syntax=docker/dockerfile:1
 FROM python:3.12-slim
@@ -1224,6 +1393,7 @@ def create_app_workspace(
 
     app_dir.mkdir(parents=True, exist_ok=True)
     copy_runtime_sources(app_dir, template_name)
+    strip_phase_a_refusals(app_dir)
     files = {
         "app.config.json": json.dumps(app_config, indent=2, sort_keys=True) + "\n",
         "FEATURES.md": render_feature_summary(resolved),
@@ -1265,6 +1435,7 @@ def create_app_bundle(
 
     app_dir.mkdir(parents=True, exist_ok=True)
     copy_runtime_sources(app_dir, template_name)
+    strip_phase_a_refusals(app_dir)
     write_backend_runtime_files(app_dir)
     files = {
         "app.config.json": json.dumps(app_config, indent=2, sort_keys=True) + "\n",

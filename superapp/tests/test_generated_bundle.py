@@ -228,17 +228,34 @@ def test_imported_app_health_endpoint_returns_200(bundle, imported_app):
 
 
 def test_phase_a_runtime_boundary_inherited(bundle):
-    """The generated bundle's app.py must also refuse to boot directly.
+    """The bundle must be runnable -- the Phase A refusal is stripped.
 
-    The runtime boundary is a property of the *template*, but since
-    the bundle is a clone of the template, the refusal pattern carries
-    over. This locks that ``generate`` copies the runtime-boundary
-    guards, not just the code around them.
+    The runtime boundary is a property of the *template*, not of the
+    bundle. ``copy_runtime_sources`` clones the template files
+    verbatim and ``strip_phase_a_refusals`` then replaces the
+    ``sys.exit(2)`` guard in each entry point with a real Flask
+    ``app.run(...)`` (app.py) or ``app = create_app()`` (run.py) /
+    DispatcherMiddleware wiring (wsgi.py). Without this strip, the
+    process_manager would spawn ``python run.py`` inside the bundle
+    and immediately get exit 2 -- "didn't come up healthy in time".
+
+    This test locks the post-strip shape:
+
+    * The template's refusal marker text is gone from the bundle.
+    * The replacement gives us a real ``app.run`` call in app.py and
+      a real ``app = create_app()`` in run.py.
     """
     app_py = bundle / "backend" / "app.py"
     text = app_py.read_text(encoding="utf-8")
-    assert "python -m superapp.app" in text, (
-        "Generated bundle's app.py must carry the runtime-boundary refusal "
-        "(Phase A) -- if this is missing, the bundle is a copy of the wrong "
-        "version of the template."
-    )
+    # The original refusal block is gone.
+    assert "PYTHON_PHASE_A_RUNTIME_REFUSAL_BLOCK" not in text
+    assert "Phase A runtime boundary:" not in text
+    # The replacement is present: a real Flask ``__main__`` block.
+    assert "__name__ == '__main__'" in text
+    assert "app.run(host=host, port=port" in text
+
+    run_py = bundle / "backend" / "run.py"
+    run_text = run_py.read_text(encoding="utf-8")
+    assert "PYTHON_PHASE_A_RUNTIME_REFUSAL_BLOCK" not in run_text
+    assert "template bundle, not" not in run_text
+    assert "app = create_app()" in run_text
