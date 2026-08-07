@@ -876,6 +876,19 @@ _COLOR_NAME_PATTERN = re.compile(
 )
 
 
+def _extract_palette_section(text: str) -> "str | None":
+    """Return the text under a '## Palette' heading, up to the next '##'
+    section or end of document; None if the brief has no such heading.
+    Shared by extract_theme_palette (reads it with the local regex table)
+    and extract_theme_palette_smart (scopes the LLM to it, when present)."""
+    heading_match = _SPEC_PALETTE_HEADING.search(text)
+    if not heading_match:
+        return None
+    section_start = heading_match.end()
+    boundary_match = _SPEC_SECTION_BOUNDARY.search(text, section_start)
+    return text[section_start: boundary_match.start() if boundary_match else len(text)]
+
+
 def extract_theme_palette(text: str) -> "list[str] | None":
     """Best-effort: pull hex colors out of a '## Palette' section's bullet
     list by matching common color-name phrases ('burnt orange', 'deep
@@ -897,12 +910,9 @@ def extract_theme_palette(text: str) -> "list[str] | None":
       imagery, layout, linework, composition, texture, and every other
       dimension a design brief might describe are not read from anywhere
       and not applied anywhere -- palette color only, nothing more."""
-    heading_match = _SPEC_PALETTE_HEADING.search(text)
-    if not heading_match:
+    section_text = _extract_palette_section(text)
+    if section_text is None:
         return None
-    section_start = heading_match.end()
-    boundary_match = _SPEC_SECTION_BOUNDARY.search(text, section_start)
-    section_text = text[section_start: boundary_match.start() if boundary_match else len(text)]
 
     colors: list[str] = []
     for (bullet,) in [(m.group(1),) for m in _SPEC_PALETTE_BULLET.finditer(section_text)]:
@@ -921,10 +931,19 @@ def extract_theme_palette_smart(text: str) -> "list[str] | None":
     comparative descriptions) when GROQ_API_KEY is configured; fall back to
     extract_theme_palette()'s local regex match otherwise or on any Groq
     failure. Never raises -- llm_theme.extract_theme_palette_llm() already
-    swallows every failure mode and returns None."""
+    swallows every failure mode and returns None.
+
+    When the brief has an explicit '## Palette' section, only that section
+    is sent to Groq -- an LLM handed the *entire* brief will happily pull
+    colors from unrelated descriptive prose (product imagery, tone-of-voice
+    language) instead of the section the author actually labeled as the
+    palette, since its prompt has no notion of that heading being special.
+    A brief with no such heading still gets the full free-form read, since
+    that's the only signal available for a pure-prose brief."""
     from . import llm_theme
     if llm_theme.is_available():
-        llm_result = llm_theme.extract_theme_palette_llm(text)
+        llm_input = _extract_palette_section(text) or text
+        llm_result = llm_theme.extract_theme_palette_llm(llm_input)
         if llm_result:
             return llm_result
     return extract_theme_palette(text)
@@ -981,12 +1000,48 @@ def _midpoint_hex(hex_a: str, hex_b: str) -> str:
     return f"#{(ra + rb) // 2:02x}{(ga + gb) // 2:02x}{(ba + bb) // 2:02x}"
 
 
+def _blend_toward(hex_color: str, target_hex: str, ratio: float) -> str:
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    tr, tg, tb = (int(target_hex[i:i + 2], 16) for i in (1, 3, 5))
+    nr = round(r + (tr - r) * ratio)
+    ng = round(g + (tg - g) * ratio)
+    nb = round(b + (tb - b) * ratio)
+    return f"#{nr:02x}{ng:02x}{nb:02x}"
+
+
+def _accent_shade_sequence(accents: list[str], count: int) -> list[str]:
+    """Produce exactly `count` colors for `count` distinct CSS variable
+    slots (e.g. --forest-light/--mountain-blue/--brown -- three separate
+    tokens a template can render as a gradient, so them collapsing to one
+    flat color is a visible regression, not a cosmetic detail).
+
+    First pass through `count` slots cycles the extracted accents as-is.
+    Once those are exhausted, each further pass nudges lightness up/down
+    (toward white on odd passes, black on even ones, growing each lap) so a
+    repeated slot is always visually distinct from its source color instead
+    of a byte-identical duplicate -- this holds even with a single extracted
+    accent, where naive cycling would otherwise repeat the same hex for
+    every slot."""
+    result: list[str] = []
+    for i in range(count):
+        base = accents[i % len(accents)]
+        lap = i // len(accents)
+        if lap == 0:
+            result.append(base)
+        elif lap % 2 == 1:
+            result.append(_blend_toward(base, "#ffffff", 0.18 * ((lap + 1) // 2)))
+        else:
+            result.append(_blend_toward(base, "#000000", 0.18 * (lap // 2)))
+    return result
+
+
 def build_theme_overrides(colors: list[str]) -> dict[str, str]:
     """Map extracted colors onto every known family's CSS custom properties
     (see _THEME_VARIABLE_FAMILIES): darkest -> each family's dark tokens,
-    lightest -> light tokens, remaining accents cycle through that family's
-    accent_primary/accent_secondary/accent_tertiary tokens. Never emits a
-    denylisted state-color variable, regardless of family."""
+    lightest -> light tokens, remaining accents assigned one-per-variable
+    (see _accent_shade_sequence) across accent_primary/accent_secondary/
+    accent_tertiary's combined variable list. Never emits a denylisted
+    state-color variable, regardless of family."""
     ordered = sorted(colors, key=_relative_luminance)
     darkest, lightest = ordered[0], ordered[-1]
     # With exactly 2 colors, ordered[1:-1] is empty -- falling back to
@@ -1004,10 +1059,19 @@ def build_theme_overrides(colors: list[str]) -> dict[str, str]:
             overrides[var_name] = darkest
         for var_name in family.get("light", []):
             overrides[var_name] = white_fallback if var_name == "--white" else lightest
-        accent_roles = ["accent_primary", "accent_secondary", "accent_tertiary"]
-        for role, color in zip(accent_roles, (accents * len(accent_roles))[:len(accent_roles)]):
-            for var_name in family.get(role, []):
-                overrides[var_name] = color
+        # accent_primary/secondary/tertiary can each hold multiple CSS
+        # variables (e.g. accent_tertiary = forest-light/mountain-blue/
+        # brown, three separate gradient stops on the actual template) --
+        # assigning per *variable* rather than per role is what keeps those
+        # from collapsing onto one flat color.
+        accent_var_names = [
+            var_name
+            for role in ("accent_primary", "accent_secondary", "accent_tertiary")
+            for var_name in family.get(role, [])
+        ]
+        shades = _accent_shade_sequence(accents, len(accent_var_names))
+        for var_name, color in zip(accent_var_names, shades):
+            overrides[var_name] = color
 
     return {name: value for name, value in overrides.items() if not _is_denylisted_var(name)}
 

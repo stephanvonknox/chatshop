@@ -33,7 +33,7 @@ def find_free_port() -> int:
         return sock.getsockname()[1]
 
 
-def _wait_for_health(port: int, timeout: float = 20.0) -> bool:
+def _wait_for_health(port: int, timeout: float = 35.0) -> bool:
     deadline = time.time() + timeout
     url = f"http://127.0.0.1:{port}/api/health"
     while time.time() < deadline:

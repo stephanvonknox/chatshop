@@ -687,27 +687,26 @@ PAGE = """
       {% if error %}
         <div class="error">{{ error }}</div>
       {% endif %}
-          <form method="post" action="{{ url_for('create_app') }}">
+          <form id="generate-form" method="post" action="{{ url_for('create_app_with_styles') }}" enctype="multipart/form-data">
             <div class="field">
               <label for="app_name">App name <span>required</span></label>
               <input id="app_name" name="app_name" type="text" placeholder="Client Honey Store" required>
             </div>
-            <button type="submit">Generate &amp; Launch</button>
-          </form>
-          <div class="field" style="margin-top:18px">
-            <label>Or drop a spec <span>.md</span></label>
-            <form id="spec-form" method="post" action="{{ url_for('create_app_from_spec') }}" enctype="multipart/form-data">
+            <div class="field" style="margin-top:18px">
+              <label>Design brief <span>.md, required</span></label>
               <div id="spec-dropzone" class="spec-dropzone">
                 <span id="spec-dropzone-text">Drag a .md file here, or click to choose</span>
-                <input id="spec-file" name="spec" type="file" accept=".md" hidden>
+                <input id="spec-file" name="styles_md" type="file" accept=".md" hidden>
               </div>
-            </form>
-            <p class="quiet-note" style="margin-top:8px">
-              Spec must start with <strong># App Name</strong>, then a checklist:
-              <strong>- [x] cart</strong>. Only checked features are included --
-              nothing is auto-added beyond required features and dependencies.
-            </p>
-          </div>
+              <p class="quiet-note" style="margin-top:8px">
+                Pick features below, then attach a brief with a
+                <strong>## Palette</strong> section -- that's the only part
+                colors are read from; everything else is theme context, not
+                a feature checklist (pick those below instead).
+              </p>
+            </div>
+            <button type="submit">Generate &amp; Launch</button>
+          </form>
           {% if live_apps %}
           <div class="field" style="margin-top:18px">
             <label>Live apps<span>{{ live_apps|length }}</span></label>
@@ -815,7 +814,7 @@ PAGE = """
   </main>
   </div>
   <script>
-    const sideForm = document.querySelector('aside form');
+    const generateForm = document.getElementById('generate-form');
     const featureForm = document.getElementById('feature-form');
     const parentCheckboxes = [...featureForm.querySelectorAll('.parent-checkbox')];
     const childCheckboxes = [...featureForm.querySelectorAll('.child-checkbox')];
@@ -862,32 +861,35 @@ PAGE = """
       });
     });
     updateCounts();
-    sideForm.addEventListener('submit', () => {
+    generateForm.addEventListener('submit', () => {
       featureForm.querySelectorAll('input[name="features"]:checked, input[name="subfeatures"]:checked').forEach((input) => {
         const hidden = document.createElement('input');
         hidden.type = 'hidden';
         hidden.name = input.name;
         hidden.value = input.value;
-        sideForm.appendChild(hidden);
+        generateForm.appendChild(hidden);
       });
     });
 
-    const specForm = document.getElementById('spec-form');
     const specDropzone = document.getElementById('spec-dropzone');
     const specFileInput = document.getElementById('spec-file');
     const specDropzoneText = document.getElementById('spec-dropzone-text');
 
-    function submitSpecFile(file) {
+    // Only stages the file into the (single, unified) generate-form --
+    // actual submission happens on the Generate & Launch click, alongside
+    // app_name and the feature checklist. Auto-submitting on drop (the old
+    // behavior) is what let a dropped .md silently generate a completely
+    // separate app from whatever was typed/checked elsewhere on the page.
+    function setSpecFile(file) {
       if (!file) return;
       if (!file.name.toLowerCase().endsWith('.md')) {
         specDropzoneText.textContent = file.name + ' -- not a .md file';
         return;
       }
-      specDropzoneText.textContent = 'Generating from ' + file.name + '...';
-      specForm.submit();
+      specDropzoneText.textContent = file.name + ' -- ready';
     }
     specDropzone.addEventListener('click', () => specFileInput.click());
-    specFileInput.addEventListener('change', () => submitSpecFile(specFileInput.files[0]));
+    specFileInput.addEventListener('change', () => setSpecFile(specFileInput.files[0]));
     ['dragenter', 'dragover'].forEach((eventName) => {
       specDropzone.addEventListener(eventName, (event) => {
         event.preventDefault();
@@ -903,7 +905,7 @@ PAGE = """
     specDropzone.addEventListener('drop', (event) => {
       const file = event.dataTransfer.files[0];
       specFileInput.files = event.dataTransfer.files;
-      submitSpecFile(file);
+      setSpecFile(file);
     });
   </script>
 </body>
@@ -968,7 +970,12 @@ def download_app(slug: str):
     )
 
 
-def _generate_and_launch(app_name: str, selected: list[str], theme_overrides: dict | None = None):
+def _generate_and_launch(
+    app_name: str,
+    selected: list[str],
+    theme_overrides: dict | None = None,
+    spec_text: str | None = None,
+):
     try:
         # Stop any previous process for this slug *before* wiping its
         # directory: regenerating a currently-running app otherwise leaves
@@ -987,6 +994,13 @@ def _generate_and_launch(app_name: str, selected: list[str], theme_overrides: di
     app_dir = Path(result["path"])
     if theme_overrides:
         (app_dir / "theme.json").write_text(json.dumps(theme_overrides, indent=2), encoding="utf-8")
+    # Snapshot the source spec into the bundle -- same STYLES.md convention
+    # as /apps/generate's create_app() -- so an operator can audit what the
+    # theme was actually extracted from later. /apps/from-spec used to
+    # discard the upload right after use, leaving no way to tell whether a
+    # bad-looking theme came from a bad extraction or a bad brief.
+    if spec_text:
+        (app_dir / "STYLES.md").write_text(spec_text, encoding="utf-8")
 
     launch_result = launch_generated_app(result["slug"], app_dir)
     if not launch_result["healthy"]:
@@ -1125,7 +1139,7 @@ def create_app_from_spec():
     colors = extract_theme_palette_smart(text)
     theme_overrides = build_theme_overrides(colors) if colors else None
 
-    return _generate_and_launch(app_name, selected, theme_overrides=theme_overrides)
+    return _generate_and_launch(app_name, selected, theme_overrides=theme_overrides, spec_text=text)
 
     return _generate_and_launch(app_name, selected)
 
