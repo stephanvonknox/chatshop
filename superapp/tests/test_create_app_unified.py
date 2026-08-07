@@ -119,7 +119,12 @@ def test_create_app_with_both_inputs_writes_workspace_and_theme(tmp_path):
         f"Expected palette to be extracted from styles.md; got: {result!r}"
     )
     if result.get("theme_overrides_path"):
-        theme_css = bundle / "static" / "css" / "theme-overrides.css"
+        # Phase H: theme-overrides.css lives at frontend/static/css/ --
+        # the same prefix the bundle's Flask app serves via its custom
+        # serve_static_files route. Writing under backend/static/ or
+        # the bundle root is inert because Flask's /static/ handler
+        # reads from frontend/static/ only.
+        theme_css = bundle / "frontend" / "static" / "css" / "theme-overrides.css"
         assert theme_css.is_file()
         # The :root block is the documented contract.
         content = theme_css.read_text(encoding="utf-8")

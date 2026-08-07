@@ -398,6 +398,91 @@ def _replace_phase_a_refusals(text: str, filename: str) -> str:
     return "".join(out)
 
 
+# Phase H: generated bundles need every HTML page to load the
+# theme-overrides.css that ``build_theme_overrides`` writes, otherwise
+# the styles.md palette is parsed, written to disk, and silently inert
+# (the .html files in the template only link integration-styles.css, and
+# that stylesheet doesn't @import theme-overrides either).
+#
+# The hook is small: walk the cloned frontend/, find every <link
+# rel="stylesheet" href="/static/css/integration-styles.css"> (or any
+# other stylesheet <link>), and append a sibling <link> for
+# theme-overrides.css *after* it so the cascade lets our overrides win.
+#
+# We only touch the bundle's *clone* of frontend/ -- the template at
+# templates/honey-store/frontend/ stays unchanged so existing dev
+# workflows that serve the template directly keep working.
+
+_THEME_OVERRIDES_LINK = (
+    '<link rel="stylesheet" href="/static/css/theme-overrides.css">'
+)
+
+
+def inject_theme_overrides_link(app_dir: Path) -> int:
+    """Append a stylesheet <link> for theme-overrides.css to every HTML
+    page under the cloned frontend/. Returns the number of files
+    modified.
+
+    Idempotent: a second call returns 0 because every page already has
+    the link. Skips any file that already references
+    theme-overrides.css so we don't double-add on re-runs.
+    """
+    frontend_dir = app_dir / "frontend"
+    if not frontend_dir.is_dir():
+        return 0
+    touched = 0
+    for html_path in sorted(frontend_dir.glob("*.html")):
+        try:
+            text = html_path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if "theme-overrides.css" in text:
+            continue
+        new_text = _append_theme_overrides_link(text)
+        if new_text != text:
+            html_path.write_text(new_text, encoding="utf-8")
+            touched += 1
+    return touched
+
+
+def _append_theme_overrides_link(html: str) -> str:
+    """Insert the theme-overrides <link> right after the last existing
+    stylesheet <link> so the cascade order is preserved
+    (theme-overrides wins because it's loaded last).
+
+    Falls back to inserting before ``</head>`` if no stylesheet <link>
+    is found. Falls back to a no-op if ``<head>`` itself is missing.
+    """
+    # Pattern: <link rel="stylesheet" ...> (with any whitespace/attrs in between).
+    pattern = re.compile(
+        r'<link\b[^>]*rel="stylesheet"[^>]*>',
+        re.IGNORECASE,
+    )
+    matches = list(pattern.finditer(html))
+    if matches:
+        last = matches[-1]
+        insertion_point = last.end()
+        # Inject on its own line so it doesn't get tangled with the
+        # previous link's attributes in any future re-grep.
+        return (
+            html[:insertion_point]
+            + "\n    "
+            + _THEME_OVERRIDES_LINK
+            + html[insertion_point:]
+        )
+    # No stylesheet <link> at all -- try to inject before </head>.
+    head_close = html.lower().rfind("</head>")
+    if head_close < 0:
+        return html
+    return (
+        html[:head_close]
+        + "    "
+        + _THEME_OVERRIDES_LINK
+        + "\n  "
+        + html[head_close:]
+    )
+
+
 def render_backend_dockerfile() -> str:
     return """# syntax=docker/dockerfile:1
 FROM python:3.12-slim
@@ -1329,7 +1414,19 @@ def create_app(
     workspace["palette"] = palette
     if palette:
         overrides = build_theme_overrides(palette)
-        theme_css_path = Path(workspace["path"]) / "static" / "css" / "theme-overrides.css"
+        # The bundle's ``app.py`` has ``static_folder=None`` and serves
+        # ``/static/...`` from ``frontend/static/`` via a custom route
+        # (see ``serve_static_files`` in templates/honey-store/backend/app.py).
+        # Every HTML page in the cloned ``frontend/`` already requests
+        # ``/static/css/integration-styles.css`` via a relative <link>.
+        # The theme overrides have to land at the same prefix --
+        # ``frontend/static/css/theme-overrides.css`` -- so the bundle's
+        # Flask app serves it from /static/css/theme-overrides.css.
+        # Writing anywhere else (the bundle root, backend/static/, etc.)
+        # is inert and the styles.md palette never reaches the UI.
+        theme_css_path = (
+            Path(workspace["path"]) / "frontend" / "static" / "css" / "theme-overrides.css"
+        )
         try:
             theme_css_path.parent.mkdir(parents=True, exist_ok=True)
             theme_css_path.write_text(
@@ -1339,6 +1436,16 @@ def create_app(
             workspace["theme_overrides_path"] = str(theme_css_path)
         except OSError as exc:
             workspace["theme_error"] = f"theme write failed: {exc}"
+        # Phase H: every HTML page needs to actually <link> to the
+        # theme-overrides.css we just wrote, otherwise it's an inert
+        # file on disk. Walk the cloned frontend/ and append the
+        # stylesheet link after the last existing one so the cascade
+        # order makes our overrides win.
+        try:
+            touched = inject_theme_overrides_link(Path(workspace["path"]))
+            workspace["theme_html_files_touched"] = touched
+        except OSError as exc:
+            workspace["theme_html_inject_error"] = f"html link inject failed: {exc}"
 
     # Snapshot the source styles.md into the bundle so operators can see
     # what the bundle was generated from, alongside the resolved palette.

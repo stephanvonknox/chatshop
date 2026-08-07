@@ -176,8 +176,15 @@ def test_app_config_records_features_and_styles_path(bundle):
 
 
 def test_theme_overrides_dropped_into_static_css(bundle):
-    """The styles.md brief produces a palette; palette produces overrides.css."""
-    theme_css = bundle / "static" / "css" / "theme-overrides.css"
+    """The styles.md brief produces a palette; palette produces overrides.css.
+
+    Phase H: theme-overrides.css must live at ``frontend/static/css/``
+    -- the same prefix the bundle's Flask app serves via its custom
+    ``serve_static_files`` route. The old location (``static/css/`` at
+    the bundle root) was inert because no URL route picks files up
+    from there.
+    """
+    theme_css = bundle / "frontend" / "static" / "css" / "theme-overrides.css"
     assert theme_css.is_file(), (
         f"Expected {theme_css} to exist because styles.md had a ## Palette section"
     )
