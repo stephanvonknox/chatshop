@@ -32,7 +32,7 @@ def test_create_app_refuses_when_features_missing(tmp_path):
     styles_md.write_text("# Cool\n\n## Palette\n\n- black\n- white\n", encoding="utf-8")
     with pytest.raises(MissingGenerationInput) as exc:
         create_app(
-            app_name="honeynostyles",
+            app_name="storefrontnostyles",
             selected_features=[],
             styles_md_path=str(styles_md),
             output_root=tmp_path / "out",
@@ -91,7 +91,7 @@ def test_create_app_with_both_inputs_writes_workspace_and_theme(tmp_path):
     """
     styles_md = tmp_path / "styles.md"
     styles_md.write_text(
-        "# Honey Mountain\n\n"
+        "# Storefront Sample\n\n"
         "## Palette\n\n"
         "- matte black (~70%)\n"
         "- warm ivory paper\n"
@@ -102,13 +102,13 @@ def test_create_app_with_both_inputs_writes_workspace_and_theme(tmp_path):
 
     out = tmp_path / "out"
     result = create_app(
-        app_name="Honey Mountain Sample",
+        app_name="Storefront Sample",
         selected_features=ESSENTIAL_FEATURES,
         styles_md_path=str(styles_md),
         output_root=out,
     )
 
-    bundle = out / "honey-mountain-sample"
+    bundle = out / "storefront-sample"
     assert bundle.is_dir(), result
     # styles.md snapshot is in the bundle so the operator can audit
     # the source-of-truth palette later.
@@ -130,7 +130,7 @@ def test_create_app_with_both_inputs_writes_workspace_and_theme(tmp_path):
         content = theme_css.read_text(encoding="utf-8")
         assert ":root" in content
         # Must contain at least one CSS variable assignment.
-        assert "--honey" in content or content.count("--") >= 1
+        assert "--brand" in content or content.count("--") >= 1
 
 
 def test_create_app_reports_styles_md_path_in_result(tmp_path):

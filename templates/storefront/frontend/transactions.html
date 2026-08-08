@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Acme Storefront — Transactions</title>
+  <meta name="description" content="Manage all transactions and orders for Acme Storefront.">
+  <!-- EMAIL NOTIFICATION v2026.01.02-17:30 - FORCE CACHE REFRESH -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ===============================
+       DESIGN TOKENS — SAME LANGUAGE
+    ================================*/
+    :root{
+      --brand-accent-1:#d4a574;
+      --brand-accent-2:#b8860b;
+      --brand-dark:#8b6914;
+      --brand-dark-alt:#2d5016;
+      --brand-accent-3:#4a7c59;
+      --brand-accent-4:#87ceeb;
+      --brand-tint:#fef9e7;
+      --white:#fff;
+      --shadow:rgba(0,0,0,.1);
+      --ink:#333;
+      --ink-2:#4a7c59;
+      --ring: 0 0 0 3px rgba(212,165,116,.35);
+      --radius: 18px;
+      --danger:#dc3545;
+      --success:#28a745;
+      --warning:#ffc107;
+      --info:#17a2b8;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--ink);
+      background:var(--brand-tint);
+      line-height:1.6;
+      overflow-x:hidden;
+    }
+    /* Scrollbar */
+    ::-webkit-scrollbar{width:12px}
+    ::-webkit-scrollbar-track{background:var(--brand-tint)}
+    ::-webkit-scrollbar-thumb{
+      background:linear-gradient(to bottom,var(--brand-accent-1),var(--brand-accent-2));
+      border-radius:6px;
+    }
+    /* ===============================
+       HEADER — borrowed stylistics
+    ================================*/
+    header{
+      position:sticky; top:0; z-index:50;
+      background:rgba(254,249,231,.92);
+      backdrop-filter:saturate(120%) blur(14px);
+      border-bottom:1px solid rgba(212,165,116,.20);
+    }
+    .nav{
+      max-width:1600px;margin:0 auto;padding:1rem 2rem;
+      display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    }
+    .logo{
+      display:flex;align-items:center;gap:.5rem;
+      font:700 1.6rem/1 "Playfair Display",serif;
+      color:var(--brand-dark); text-decoration:none;
+    }
+    .logo::before{content:"🛍️";font-size:1.8rem;animation:brandDrip 4s ease-in-out infinite}
+    .nav-right{display:flex;align-items:center;gap:1rem}
+    .admin-badge{
+      background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2));
+      color:#fff; padding:.4rem .8rem; border-radius:999px; font-weight:700; font-size:.85rem;
+    }
+    .btn{
+      border:0;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;
+      padding:.7rem 1.2rem;border-radius:999px;font-weight:700;
+      transition:transform .25s ease, box-shadow .25s ease, background .25s ease, color .25s ease;
+      white-space:nowrap;gap:.5rem;
+    }
+    .btn-sm{padding:.5rem .9rem;font-size:.9rem}
+    .btn-primary{
+      color:#fff;background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2));
+      box-shadow:0 4px 15px rgba(212,165,116,.28);
+    }
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(212,165,116,.38)}
+    .btn-success{background:var(--success);color:#fff}
+    .btn-success:hover{background:#218838;transform:translateY(-2px)}
+    .btn-warning{background:var(--warning);color:#212529}
+    .btn-warning:hover{background:#e0a800;transform:translateY(-2px)}
+    .btn-info{background:var(--info);color:#fff}
+    .btn-info:hover{background:#138496;transform:translateY(-2px)}
+    .btn-ghost{
+      border:2px solid var(--brand-accent-1); color:var(--brand-dark-alt); background:transparent;
+    }
+    .btn-ghost:hover{background:var(--brand-accent-1);color:#fff}
+    .btn-danger{background:var(--danger);color:#fff}
+    .btn-danger:hover{background:#c82333;transform:translateY(-2px)}
+    /* ===============================
+       MAIN CONTENT AREA
+    ================================*/
+    .main{padding:2rem;max-width:1400px;margin:0 auto}
+    .page-header{
+      display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2rem;
+      flex-wrap:wrap;gap:1rem;
+    }
+    .page-title{font:800 2.5rem/1.1 "Playfair Display",serif;color:var(--brand-dark-alt)}
+    .page-subtitle{color:var(--brand-accent-3);margin-top:.5rem;font-size:1.1rem}
+    /* ===============================
+       STATS CARDS
+    ================================*/
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem;margin-bottom:2rem}
+    .stat-card{
+      background:#fff; border-radius:var(--radius); padding:1.5rem; border:1px solid rgba(212,165,116,.22);
+      box-shadow:0 10px 20px rgba(212,165,116,.15); transition:transform .25s ease;
+    }
+    .stat-card:hover{transform:translateY(-4px)}
+    .stat-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem}
+    .stat-icon{
+      width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:1.4rem;
+      background:linear-gradient(135deg,rgba(212,165,116,.15),rgba(184,134,11,.15));
+    }
+    .stat-trend{
+      font-size:.8rem;padding:.25rem .5rem;border-radius:999px;font-weight:600;
+    }
+    .trend-up{background:rgba(40,167,69,.1);color:var(--success)}
+    .trend-down{background:rgba(220,53,69,.1);color:var(--danger)}
+    .stat-value{font:800 2rem/1 "Playfair Display",serif;color:var(--brand-accent-2);margin-bottom:.25rem}
+    .stat-label{color:var(--brand-accent-3);font-size:.9rem}
+    /* ===============================
+       FILTERS & CONTROLS
+    ================================*/
+    .filters-section{
+      background:#fff; border-radius:var(--radius); padding:1.5rem; margin-bottom:2rem;
+      border:1px solid rgba(212,165,116,.22); box-shadow:0 10px 20px rgba(212,165,116,.15);
+    }
+    .filters-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;align-items:end}
+    .form-group{display:grid;gap:.5rem}
+    .form-label{font-weight:600;color:var(--brand-dark-alt);font-size:.9rem}
+    .form-input, .form-select, .form-textarea{
+      padding:.75rem 1rem;border:2px solid rgba(212,165,116,.35);border-radius:12px;
+      outline:none;transition:border .2s ease, box-shadow .2s ease;background:#fff;
+      font-family:inherit;
+    }
+    .form-textarea{
+      min-height:80px;resize:vertical;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus{
+      border-color:var(--brand-accent-1);box-shadow:var(--ring);
+    }
+    .form-grid{display:grid;gap:1.25rem}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+    @media (max-width:768px){
+      .form-row{grid-template-columns:1fr}
+    }
+    /* ===============================
+       SECTIONS
+    ================================*/
+    .section{
+      background:#fff; border-radius:var(--radius); margin-bottom:2rem;
+      border:1px solid rgba(212,165,116,.22); box-shadow:0 10px 20px rgba(212,165,116,.15);
+      overflow:hidden;
+    }
+    .section-header{
+      padding:1.25rem 1.5rem; border-bottom:1px solid rgba(212,165,116,.22);
+      display:flex;justify-content:space-between;align-items:center;
+    }
+    .section-title{font:700 1.25rem/1 "Playfair Display",serif;color:var(--brand-dark-alt)}
+    .section-actions{display:flex;gap:.75rem;align-items:center}
+    /* ===============================
+       DATA TABLE
+    ================================*/
+    .table-container{overflow-x:auto}
+    table{width:100%;border-collapse:collapse}
+    th{
+      background:rgba(212,165,116,.08); padding:1rem 1.25rem; text-align:left; font-weight:700;
+      color:var(--brand-dark-alt); font-size:.9rem; border-bottom:1px solid rgba(212,165,116,.22);
+    }
+    td{padding:1rem 1.25rem;border-bottom:1px solid rgba(212,165,116,.12)}
+    tr:hover{background:rgba(212,165,116,.05)}
+    .status-badge{
+      padding:.35rem .7rem;border-radius:999px;font-size:.8rem;font-weight:600;
+    }
+    .status-pending{background:rgba(255,193,7,.1);color:#856404}
+    .status-attended{background:rgba(40,167,69,.1);color:var(--success)}
+    .status-manual{background:rgba(23,162,184,.1);color:var(--info)}
+    .empty-state{
+      text-align:center;padding:3rem 2rem;color:var(--brand-accent-3);
+      font-style:italic;
+    }
+    /* ===============================
+       MODAL STYLING
+    ================================*/
+    .modal{
+      position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.4);
+      backdrop-filter:blur(6px);z-index:100;padding:1.5rem;
+    }
+    .modal[open]{display:grid}
+    .modal-content{
+      max-width:600px;width:100%;background:#fff;border-radius:22px;overflow:hidden;
+      box-shadow:0 30px 60px rgba(10,10,10,.25);border:1px solid rgba(212,165,116,.26);
+      animation:modalPop .25s ease both;max-height:90vh;overflow-y:auto;
+    }
+    .modal-header{
+      padding:1.5rem 2rem;border-bottom:1px solid rgba(212,165,116,.22);
+      display:flex;justify-content:space-between;align-items:center;
+    }
+    .modal-title{font:700 1.4rem/1 "Playfair Display",serif;color:var(--brand-dark-alt)}
+    .modal-close{
+      width:36px;height:36px;border:2px solid rgba(212,165,116,.5);border-radius:999px;
+      background:#fff;display:grid;place-items:center;cursor:pointer;transition:all .2s ease;
+    }
+    .modal-close:hover{background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2));color:#fff;border-color:transparent}
+    .modal-body{padding:2rem}
+    .modal-footer{
+      padding:1.5rem 2rem;border-top:1px solid rgba(212,165,116,.22);
+      display:flex;justify-content:flex-end;gap:1rem;
+    }
+    /* ===============================
+       RESPONSIVE
+    ================================*/
+    @media (max-width:768px){
+      .filters-grid{grid-template-columns:1fr}
+      .stats-grid{grid-template-columns:1fr}
+      .section-header{flex-direction:column;align-items:stretch;gap:1rem}
+      .table-container{font-size:.9rem}
+    }
+    /* ===============================
+       ANIMATIONS
+    ================================*/
+    @keyframes brandDrip{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+    @keyframes modalPop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+    .fade-in{animation:fadeIn .5s ease both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+</head>
+<body>
+  <!-- ===============================
+       HEADER
+  ================================== -->
+  <header>
+    <div class="nav">
+      <a class="logo" href="/goods/landingPage.html">Acme Storefront</a>
+      <div class="nav-right">
+        <span class="admin-badge">Transactions</span>
+        <a class="btn btn-ghost btn-sm" href="/admin.html" role="button">← Back to Admin</a>
+        <button class="btn btn-primary btn-sm" onclick="logout()" role="button">Logout</button>
+      </div>
+    </div>
+  </header>
+  <!-- ===============================
+       MAIN CONTENT
+  ================================== -->
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Transactions</h1>
+        <p class="page-subtitle">Manage all orders and transactions</p>
+      </div>
+      <button class="btn btn-primary" onclick="openModal('add-transaction-modal')">
+        <span>➕</span> Add Manual Transaction
+      </button>
+      <button class="btn btn-success" onclick="downloadCSV()">
+        <span>📥</span> Download CSV
+      </button>
+      <a href="/emailHistory.html" class="btn btn-ghost" style="text-decoration:none">
+        <span>📧</span> Email History
+      </a>
+    </div>
+
+    <!-- STATS CARDS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-header">
+          <div class="stat-icon">🛒</div>
+          <span class="stat-trend trend-up" id="total-orders-trend">+12%</span>
+        </div>
+        <div class="stat-value" id="total-orders">0</div>
+        <div class="stat-label">Total Orders</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-header">
+          <div class="stat-icon">💰</div>
+          <span class="stat-trend trend-up" id="total-revenue-trend">+18%</span>
+        </div>
+        <div class="stat-value" id="total-revenue">₹0</div>
+        <div class="stat-label">Total Revenue</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-header">
+          <div class="stat-icon">⏳</div>
+          <span class="stat-trend trend-down" id="pending-orders-trend">-5</span>
+        </div>
+        <div class="stat-value" id="pending-orders">0</div>
+        <div class="stat-label">Pending Orders</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-header">
+          <div class="stat-icon">✅</div>
+          <span class="stat-trend trend-up" id="attended-orders-trend">+8</span>
+        </div>
+        <div class="stat-value" id="attended-orders-stat">0</div>
+        <div class="stat-label">Attended Orders</div>
+      </div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filters-section">
+      <div class="filters-grid">
+        <div class="form-group">
+          <label class="form-label">Date Filter</label>
+          <select class="form-select" id="dateFilter" onchange="applyFilters()">
+            <option value="all">All Time</option>
+            <option value="this-month">This Month</option>
+            <option value="last-month">Last Month</option>
+            <option value="custom">Custom Range</option>
+          </select>
+        </div>
+        <div class="form-group" id="fromDateGroup" style="display:none">
+          <label class="form-label">From Date</label>
+          <input class="form-input" type="date" id="fromDate" onchange="applyFilters()">
+        </div>
+        <div class="form-group" id="toDateGroup" style="display:none">
+          <label class="form-label">To Date</label>
+          <input class="form-input" type="date" id="toDate" onchange="applyFilters()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="statusFilter" onchange="applyFilters()">
+            <option value="all">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="attended">Attended</option>
+            <option value="manual">Manual</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- UNATTENDED ORDERS -->
+    <div class="section">
+      <div class="section-header">
+        <h3 class="section-title">🔔 Unattended Orders</h3>
+        <div class="section-actions">
+          <button class="btn btn-info btn-sm" onclick="loadTransactions()">🔄 Refresh</button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Phone Number</th>
+              <th>Address</th>
+              <th>Time</th>
+              <th>Items</th>
+              <th>Weight</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="unattended-orders">
+            <tr><td colspan="10" class="empty-state"><span class="loading-spinner"></span> Loading orders...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ATTENDED ORDERS -->
+    <div class="section">
+      <div class="section-header">
+        <h3 class="section-title">✅ Attended Orders</h3>
+        <div class="section-actions">
+          <span id="attended-count" class="stat-label">0 orders</span>
+        </div>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Phone Number</th>
+              <th>Address</th>
+              <th>Time</th>
+              <th>Items</th>
+              <th>Weight</th>
+              <th>Total</th>
+              <th>Attended Date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="attended-orders">
+            <tr><td colspan="11" class="empty-state">No attended orders yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODALS -->
+  <!-- ADD MANUAL TRANSACTION MODAL -->
+  <dialog class="modal" id="add-transaction-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Manual Transaction</h3>
+        <button class="modal-close" onclick="closeModal('add-transaction-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Order ID *</label>
+              <input class="form-input" name="orderId" id="orderId" placeholder="Auto-generated" readonly style="background:#f5f5f5" required />
+              <small style="color:var(--brand-accent-3);font-size:0.85rem">Auto-generated unique ID</small>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Transaction Date *</label>
+              <input class="form-input" name="date" type="date" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Customer Name *</label>
+            <input class="form-input" name="customerName" placeholder="John Doe" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Customer Email</label>
+            <input class="form-input" name="customerEmail" type="email" placeholder="john@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input class="form-input" name="phone" type="tel" placeholder="+91 98765 43210" />
+            <small style="color:var(--brand-accent-3);font-size:0.85rem">Optional</small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Address</label>
+            <input class="form-input" name="address" placeholder="Full Address" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Items Description *</label>
+            <textarea class="form-textarea" name="items" placeholder="Wildflower Goods 500g x 2, Gift Box x 1" required></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Weight Class</label>
+              <select class="form-select" name="weightClass">
+                <option value="">Select Weight...</option>
+                <option value="250G">250G</option>
+                <option value="500G">500G</option>
+                <option value="1KG">1KG</option>
+                <option value="Mixed">Mixed</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Total Amount (₹) *</label>
+              <input class="form-input" name="total" type="number" step="0.01" placeholder="1299.00" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment Method</label>
+            <select class="form-select" name="paymentMethod">
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="UPI">UPI</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Notes</label>
+            <textarea class="form-textarea" name="notes" placeholder="Any additional notes..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('add-transaction-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addManualTransaction()">Add Transaction</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // Global variables
+    let allTransactions = [];
+    let filteredTransactions = [];
+   
+    // ===============================
+    // AUTHENTICATION CHECK
+    // ===============================
+    (function() {
+      const isLoggedIn = sessionStorage.getItem('admin_logged_in') === 'true';
+      if (!isLoggedIn) {
+        window.location.href = '/superadmin.html';
+      }
+    })();
+
+    // ===============================
+    // LOGOUT FUNCTION
+    // ===============================
+    function logout() {
+      sessionStorage.removeItem('admin_logged_in');
+      window.location.href = '/superadmin.html';
+    }
+
+    // ===============================
+    // MODAL MANAGEMENT
+    // ===============================
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        // Auto-generate unique order ID for transaction modal
+        if (modalId === 'add-transaction-modal') {
+          const orderIdInput = document.getElementById('orderId');
+          if (orderIdInput) {
+            const timestamp = Date.now();
+            const randomSuffix = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+            orderIdInput.value = `ORD-${timestamp}-${randomSuffix}`;
+          }
+        }
+        
+        modal.setAttribute('open', '');
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal(modalId);
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeModal(modalId);
+        });
+      }
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        modal.removeAttribute('open');
+      }
+    }
+
+    // ===============================
+    // DATE FILTERING
+    // ===============================
+    function toggleCustomDateFields() {
+      const dateFilter = document.getElementById('dateFilter');
+      const fromDateGroup = document.getElementById('fromDateGroup');
+      const toDateGroup = document.getElementById('toDateGroup');
+
+      if (dateFilter.value === 'custom') {
+        fromDateGroup.style.display = 'block';
+        toDateGroup.style.display = 'block';
+      } else {
+        fromDateGroup.style.display = 'none';
+        toDateGroup.style.display = 'none';
+      }
+    }
+
+    document.getElementById('dateFilter').addEventListener('change', toggleCustomDateFields);
+
+    function getDateRange(filterType) {
+      const now = new Date();
+      let startDate, endDate;
+
+      switch(filterType) {
+        case 'this-month':
+          startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+          endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+          break;
+        case 'last-month':
+          startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+          endDate = new Date(now.getFullYear(), now.getMonth(), 0);
+          break;
+        case 'custom':
+          const fromDate = document.getElementById('fromDate').value;
+          const toDate = document.getElementById('toDate').value;
+          if (fromDate && toDate) {
+            startDate = new Date(fromDate);
+            endDate = new Date(toDate);
+          }
+          break;
+        default:
+          return null; // All time
+      }
+
+      return { startDate, endDate };
+    }
+
+    function isDateInRange(date, range) {
+      if (!range) return true; // All time
+      const checkDate = new Date(date);
+      const startDate = new Date(range.startDate);
+      const endDate = new Date(range.endDate);
+      // Set end date to end of day
+      endDate.setHours(23, 59, 59, 999);
+      return checkDate >= startDate && checkDate <= endDate;
+    }
+
+    // ===============================
+    // DATA MANAGEMENT (server-backed)
+    // ===============================
+    async function loadTransactions() {
+      try {
+        const dateRange = getDateRange(document.getElementById('dateFilter').value) || {};
+        const params = new URLSearchParams();
+        if (dateRange.startDate) params.append('start_date', new Date(dateRange.startDate).toISOString());
+        if (dateRange.endDate) params.append('end_date', new Date(dateRange.endDate).toISOString());
+
+        console.log('Loading transactions with date range:', dateRange);
+
+        const res = await fetch(`/api/transactions?${params.toString()}`, { credentials: 'include' });
+        if (!res.ok) throw new Error('API error');
+        const data = await res.json();
+        
+        console.log('Received transactions from API:', data.transactions.length);
+        console.log('Sample transactions:', data.transactions.slice(0, 3));
+        
+        allTransactions = Array.isArray(data.transactions) ? data.transactions : [];
+        filteredTransactions = allTransactions.slice();
+        
+        console.log('Before rendering - allTransactions:', allTransactions.length, 'filteredTransactions:', filteredTransactions.length);
+        
+        renderTransactions();
+        await fetchAndUpdateStats();
+      } catch (err) {
+        console.error('Failed to load from API', err);
+        allTransactions = [];
+        filteredTransactions = [];
+        renderTransactions();
+        updateStats();
+      }
+    }
+
+    async function fetchAndUpdateStats(){
+      try{
+        const dateRange = getDateRange(document.getElementById('dateFilter').value) || {};
+        const params = new URLSearchParams();
+        if (dateRange.startDate) params.append('start_date', new Date(dateRange.startDate).toISOString());
+        if (dateRange.endDate) params.append('end_date', new Date(dateRange.endDate).toISOString());
+        const res = await fetch(`/api/transactions/stats?${params.toString()}`, { credentials: 'include' });
+        if (!res.ok) throw new Error('Stats API error');
+        const s = await res.json();
+        document.getElementById('total-orders').textContent = s.total_orders || 0;
+        document.getElementById('total-revenue').textContent = `₹${(s.total_revenue||0).toFixed(2)}`;
+        document.getElementById('pending-orders').textContent = s.pending_orders || 0;
+        document.getElementById('attended-orders-stat').textContent = s.attended_orders || 0;
+      }catch(e){
+        console.warn('Failed to fetch stats', e);
+      }
+    }
+
+    function saveTransactions() {
+      localStorage.setItem('transactions', JSON.stringify(allTransactions));
+    }
+
+    async function markAsAttended(orderId) {
+      try {
+        const res = await fetch(`/api/transactions/${encodeURIComponent(orderId)}/attend`, {
+          method: 'PUT',
+          credentials: 'include'
+        });
+
+        if (!res.ok) throw new Error('Failed to mark as attended');
+        await loadTransactions();
+        updateStats();
+      } catch (err) {
+        console.error('Error marking as attended', err);
+        alert('Failed to mark order as attended');
+      }
+    }
+
+    async function deleteTransaction(orderId) {
+      // Confirm before deleting
+      if (!confirm(`Are you sure you want to delete order ${orderId}? This action cannot be undone.`)) {
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/transactions/${encodeURIComponent(orderId)}`, {
+          method: 'DELETE',
+          credentials: 'include'
+        });
+
+        if (!res.ok) {
+          const errorData = await res.json();
+          throw new Error(errorData.error || 'Failed to delete transaction');
+        }
+
+        await loadTransactions();
+        updateStats();
+        alert('Transaction deleted successfully!');
+      } catch (err) {
+        console.error('Error deleting transaction', err);
+        alert('Failed to delete transaction: ' + err.message);
+      }
+    }
+
+    async function addManualTransaction() {
+      const modal = document.getElementById('add-transaction-modal');
+      const inputs = modal.querySelectorAll('input, textarea, select');
+      const data = {};
+
+      inputs.forEach(input => {
+        if (input.name) data[input.name] = input.value;
+      });
+
+      if (!data.orderId || !data.date || !data.customerName || !data.items || !data.total) {
+        alert('Please fill in all required fields.');
+        return;
+      }
+
+      // Validate total is a valid number
+      const totalAmount = parseFloat(data.total);
+      if (isNaN(totalAmount) || totalAmount <= 0) {
+        alert('Please enter a valid total amount.');
+        return;
+      }
+
+      // Disable button to prevent double submission
+      const submitBtn = modal.querySelector('.btn-primary');
+      const originalBtnText = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = 'Adding...';
+
+      try {
+        const currentTime = new Date().toTimeString().split(' ')[0];
+        const fullDateTime = data.date + 'T' + currentTime;
+        
+        const payload = {
+          id: data.orderId.trim(),
+          customerName: data.customerName.trim(),
+          customerEmail: data.customerEmail ? data.customerEmail.trim() : '',
+          phone: data.phone ? data.phone.trim() : '',
+          address: data.address ? data.address.trim() : '',
+          items: data.items.trim(),
+          weightClass: data.weightClass || '',
+          total: totalAmount,
+          date: fullDateTime,
+          paymentMethod: data.paymentMethod || 'Cash',
+          notes: data.notes ? data.notes.trim() : ''
+        };
+
+        console.log('🕐 TIMESTAMP DEBUG:');
+        console.log('  Selected date:', data.date);
+        console.log('  Current time:', currentTime);
+        console.log('  Full datetime:', fullDateTime);
+        console.log('  Complete payload:', payload);
+
+        const res = await fetch('/api/transactions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          credentials: 'include'
+        });
+
+        if (!res.ok) {
+          const errorData = await res.text();
+          console.error('Server error:', errorData);
+          throw new Error(`Failed to create transaction: ${res.status}`);
+        }
+
+        await loadTransactions();
+        closeModal('add-transaction-modal');
+
+        // Clear form
+        inputs.forEach(input => {
+          if (input.type === 'date') {
+            input.value = new Date().toISOString().split('T')[0];
+          } else {
+            input.value = '';
+          }
+        });
+
+        alert('Transaction added successfully!');
+
+      } catch (err) {
+        console.error('Failed to add transaction', err);
+        alert('Failed to add transaction: ' + err.message);
+      } finally {
+        // Re-enable button
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnText;
+      }
+    }
+
+    // ===============================
+    // CSV DOWNLOAD
+    // ===============================
+    function downloadCSV() {
+      if (!filteredTransactions || filteredTransactions.length === 0) {
+        alert("No transactions to download.");
+        return;
+      }
+
+      // Define CSV headers
+      const headers = [
+        "Order ID",
+        "Customer Name",
+        "Customer Email",
+        "Phone Number",
+        "Address",
+        "Items",
+        "Weight Class",
+        "Total Amount",
+        "Date",
+        "Attended Date",
+        "Status",
+        "Type"
+      ];
+
+      // Map transactions to CSV rows
+      const rows = filteredTransactions.map(t => {
+        // Ensure date is treated as UTC
+        let dateStr = t.date;
+        if (dateStr && !dateStr.endsWith('Z') && !dateStr.includes('+')) {
+          dateStr += 'Z';
+        }
+        
+        let attendedDateStr = t.attendedDate;
+        if (attendedDateStr && !attendedDateStr.endsWith('Z') && !attendedDateStr.includes('+')) {
+          attendedDateStr += 'Z';
+        }
+
+        return [
+          t.id,
+          t.customerName,
+          t.customerEmail || "",
+          t.phone || "",
+          t.address || "",
+          t.items || "",
+          t.weightClass || "",
+          t.total.toFixed(2),
+          new Date(dateStr).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+          attendedDateStr ? new Date(attendedDateStr).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : "",
+          t.status,
+          t.type === 'manual' ? 'Manual' : 'Online'
+        ];
+      });
+
+      // Combine headers and rows
+      const csvContent = [
+        headers.join(","),
+        ...rows.map(row => row.map(cell => {
+          // Escape quotes and wrap in quotes if necessary
+          const cellStr = String(cell);
+          if (cellStr.includes(",") || cellStr.includes('"') || cellStr.includes("\n")) {
+            return `"${cellStr.replace(/"/g, '""')}"`;
+          }
+          return cellStr;
+        }).join(","))
+      ].join("\n");
+
+      // Create download link
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `transactions_export_${new Date().toISOString().slice(0,10)}.csv`);
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // ===============================
+    // RENDERING
+    // ===============================
+    let lastUnattendedCount = 0; // Track previous unattended count
+    let isFirstRender = true; // Skip email on first page load
+
+    async function sendUnattendedNotification(unattendedOrders) {
+      try {
+        console.log('🚀 SENDING EMAIL NOTIFICATION...');
+        console.log('   Order count:', unattendedOrders.length);
+        console.log('   First order:', unattendedOrders[0]?.id);
+        
+        const response = await fetch('/api/transactions/send-unattended-notification', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            orders: unattendedOrders
+          })
+        });
+
+        const result = await response.json();
+        
+        if (result.success) {
+          console.log('✅ EMAIL SENT SUCCESSFULLY:', result.message);
+          // Show visual confirmation
+          alert(`📧 Email notification sent!\n${result.message}\n\nCheck acmestorefront@gmail.com`);
+          return true;
+        } else {
+          console.error('❌ Failed to send email notification:', result.message);
+          alert(`❌ Email failed: ${result.message}`);
+          return false;
+        }
+      } catch (error) {
+        console.error('❌ Error sending unattended notification:', error);
+        alert(`❌ Email error: ${error.message}`);
+        return false;
+      }
+    }
+
+    function renderTransactions() {
+      const unattendedTbody = document.getElementById('unattended-orders');
+      const attendedTbody = document.getElementById('attended-orders');
+
+      const unattended = filteredTransactions.filter(t => t.status === 'pending');
+      const attended = filteredTransactions.filter(t => t.status === 'attended');
+
+      console.log('═══════════════════════════════════════════════════════════');
+      console.log('🔍 RENDER TRANSACTIONS CALLED');
+      console.log('  Total filtered:', filteredTransactions.length);
+      console.log('  Unattended (pending):', unattended.length);
+      console.log('  Attended:', attended.length);
+      console.log('═══════════════════════════════════════════════════════════');
+
+      // Check if there are new unattended orders
+      console.log(`📊 EMAIL CHECK:`);
+      console.log(`   Current count: ${unattended.length}`);
+      console.log(`   Last count: ${lastUnattendedCount}`);
+      console.log(`   Is first render: ${isFirstRender}`);
+      console.log(`   Count changed: ${unattended.length !== lastUnattendedCount}`);
+      console.log(`   Will send email: ${unattended.length > 0 && unattended.length !== lastUnattendedCount && !isFirstRender}`);
+      
+      if (unattended.length > 0 && unattended.length !== lastUnattendedCount && !isFirstRender) {
+        console.log(`🔔🔔🔔 NEW UNATTENDED ORDERS DETECTED! 🔔🔔🔔`);
+        console.log(`   Count changed from ${lastUnattendedCount} → ${unattended.length}`);
+        console.log(`   Triggering email notification NOW...`);
+        
+        // Send email notification for unattended orders
+        sendUnattendedNotification(unattended).then(sent => {
+          if (sent) {
+            console.log('✅✅✅ EMAIL NOTIFICATION SENT SUCCESSFULLY ✅✅✅');
+          } else {
+            console.log('❌❌❌ EMAIL NOTIFICATION FAILED ❌❌❌');
+          }
+        });
+        
+        lastUnattendedCount = unattended.length;
+      } else if (unattended.length === 0) {
+        console.log(`ℹ️  No unattended orders - resetting counter`);
+        lastUnattendedCount = 0;
+      } else if (unattended.length > 0 && unattended.length === lastUnattendedCount && !isFirstRender) {
+        console.log(`ℹ️  No email sent - count unchanged at ${unattended.length}`);
+      } else if (isFirstRender) {
+        console.log(`ℹ️  First render - skipping email, setting lastCount to ${unattended.length}`);
+        lastUnattendedCount = unattended.length;
+      } else {
+        console.log(`ℹ️  Setting lastCount to ${unattended.length}`);
+        lastUnattendedCount = unattended.length;
+      }
+
+      // Mark first render as complete
+      isFirstRender = false;
+
+      // Render unattended orders
+      if (unattended.length === 0) {
+        unattendedTbody.innerHTML = '<tr><td colspan="10" class="empty-state">No unattended orders.</td></tr>';
+      } else {
+        unattendedTbody.innerHTML = unattended.map(t => `
+          <tr>
+            <td><strong>${t.id}</strong></td>
+            <td>${t.customerName}<br><small>${t.customerEmail || ''}</small></td>
+            <td><small>${t.phone || '—'}</small></td>
+            <td><small>${t.address || '—'}</small></td>
+            <td><small>${formatDate(t.date)}</small></td>
+            <td>${t.items || '—'}</td>
+            <td><span class="badge">${t.weightClass || '—'}</span></td>
+            <td><strong>₹${t.total.toFixed(2)}</strong></td>
+            <td><span class="status-badge ${t.type === 'manual' ? 'status-manual' : 'status-pending'}">${t.type === 'manual' ? 'Manual' : 'Pending'}</span></td>
+            <td style="display:flex;gap:0.5rem;flex-wrap:wrap">
+              <button class="btn btn-success btn-sm" onclick="markAsAttended('${t.id}')">✅ Attend</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteTransaction('${t.id}')">🗑️ Delete</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Render attended orders
+      if (attended.length === 0) {
+        attendedTbody.innerHTML = '<tr><td colspan="11" class="empty-state">No attended orders.</td></tr>';
+      } else {
+        console.log('Rendering attended orders HTML...');
+        const attendedHTML = attended.map(t => `
+          <tr>
+            <td><strong>${t.id}</strong></td>
+            <td>${t.customerName}<br><small>${t.customerEmail || ''}</small></td>
+            <td><small>${t.phone || '—'}</small></td>
+            <td><small>${t.address || '—'}</small></td>
+            <td><small>${formatDate(t.date)}</small></td>
+            <td>${t.items || '—'}</td>
+            <td><span class="badge">${t.weightClass || '—'}</span></td>
+            <td><strong>₹${t.total.toFixed(2)}</strong></td>
+            <td>${t.attendedDate ? formatDate(t.attendedDate) : '—'}</td>
+            <td><span class="status-badge ${t.type === 'manual' ? 'status-manual' : 'status-attended'}">${t.type === 'manual' ? 'Manual' : 'Attended'}</span></td>
+            <td>
+              <button class="btn btn-danger btn-sm" onclick="deleteTransaction('${t.id}')">🗑️ Delete</button>
+            </td>
+          </tr>
+        `).join('');
+        
+        console.log('Setting attendedTbody.innerHTML, length:', attendedHTML.length);
+        attendedTbody.innerHTML = attendedHTML;
+        
+        // Verify it was set
+        console.log('After setting innerHTML, attendedTbody.children.length:', attendedTbody.children.length);
+        console.log('attendedTbody element:', attendedTbody);
+        console.log('First 500 chars of innerHTML:', attendedTbody.innerHTML.substring(0, 500));
+      }
+
+      document.getElementById('attended-count').textContent = `${attended.length} orders`;
+    }
+
+    function updateStats() {
+      const dateRange = getDateRange(document.getElementById('dateFilter').value);
+      const periodTransactions = allTransactions.filter(t => isDateInRange(t.date, dateRange));
+
+      const totalOrders = periodTransactions.length;
+      const totalRevenue = periodTransactions.reduce((sum, t) => sum + t.total, 0);
+      const pendingOrders = periodTransactions.filter(t => t.status === 'pending').length;
+      const attendedOrders = periodTransactions.filter(t => t.status === 'attended').length;
+
+      document.getElementById('total-orders').textContent = totalOrders;
+      document.getElementById('total-revenue').textContent = `₹${totalRevenue.toFixed(2)}`;
+      document.getElementById('pending-orders').textContent = pendingOrders;
+      document.getElementById('attended-orders-stat').textContent = attendedOrders;
+    }
+
+    function formatDate(dateString) {
+      if (!dateString) return '—';
+      
+      // Parse the date string directly without timezone manipulation
+      // The backend sends dates in IST, so we parse them as local time
+      const date = new Date(dateString);
+      
+      // Check if date is valid
+      if (isNaN(date.getTime())) return '—';
+      
+      return date.toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    // ===============================
+    // INITIALIZATION
+    // ===============================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set default date to today for manual transactions
+      const dateInputs = document.querySelectorAll('input[type="date"]');
+      dateInputs.forEach(input => {
+        if (!input.value) {
+          input.value = new Date().toISOString().split('T')[0];
+        }
+      });
+
+      // Default filter: this month
+      const dateFilterEl = document.getElementById('dateFilter');
+      if (dateFilterEl) {
+        dateFilterEl.value = 'this-month';
+      }
+
+      toggleCustomDateFields();
+      loadTransactions();
+
+      // Auto-refresh every 15 seconds to check for new unattended orders
+      setInterval(() => {
+        loadTransactions();
+      }, 15000);
+
+      // Listen for real-time order updates from order-confirmation page
+      try {
+        const channel = new BroadcastChannel('store_orders');
+        channel.onmessage = (event) => {
+          if (event.data.type === 'order_confirmed') {
+            console.log('New order confirmed! Refreshing transactions...');
+            loadTransactions();
+            // Optional: You could add a sound or toast notification here
+          }
+        };
+      } catch (e) {
+        console.warn('BroadcastChannel not supported');
+      }
+    });
+  </script>
+</body>
+</html></content>
+<parameter name="filePath">/root/goods/transactions.html

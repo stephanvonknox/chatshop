@@ -17,14 +17,14 @@ from typing import Iterable
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES_DIR = REPO_ROOT / "templates"
-DEFAULT_TEMPLATE = "honey-store"
+DEFAULT_TEMPLATE = "storefront"
 
 
 def template_dir(template_name: str = DEFAULT_TEMPLATE) -> Path:
     """Resolve a template's source directory under templates/.
 
     Every generated app is a copy of one template's backend/frontend/assets.
-    Today only "honey-store" exists; adding a second template is "drop a
+    Today only "storefront" exists; adding a second template is "drop a
     folder in templates/ and pass its name here" -- no other code changes.
     """
     return TEMPLATES_DIR / template_name
@@ -239,7 +239,7 @@ _PHASE_A_STRIP_SENTINEL = "PYTHON_PHASE_A_RUNTIME_REFUSAL_BLOCK"
 def strip_phase_a_refusals(app_dir: Path) -> None:
     """Strip the Phase A template-boundary refusal from a cloned bundle.
 
-    The template at ``templates/honey-store/backend/`` carries
+    The template at ``templates/storefront/backend/`` carries
     ``sys.exit(2)`` guards in ``app.py``, ``run.py`` and ``wsgi.py``
     so anyone who tries to run it directly gets a pointer to the
     superapp. That guard makes sense for the template, but
@@ -410,7 +410,7 @@ def _replace_phase_a_refusals(text: str, filename: str) -> str:
 # theme-overrides.css *after* it so the cascade lets our overrides win.
 #
 # We only touch the bundle's *clone* of frontend/ -- the template at
-# templates/honey-store/frontend/ stays unchanged so existing dev
+# templates/storefront/frontend/ stays unchanged so existing dev
 # workflows that serve the template directly keep working.
 
 _THEME_OVERRIDES_LINK = (
@@ -897,7 +897,7 @@ def extract_theme_palette(text: str) -> "list[str] | None":
     bullets that don't name a recognizable color are silently skipped.
 
     Scope, as audited against every file in frontend/*.html (38 pages):
-    - Reaches the single canonical "honey" variable family in
+    - Reaches the single canonical "storefront" variable family in
       _THEME_VARIABLE_FAMILIES (~33 of 38 pages use at least one of its
       names, after migrating the 4 pages that previously used incompatible
       variable names onto it).
@@ -952,7 +952,7 @@ def extract_theme_palette_smart(text: str) -> "list[str] | None":
 # frontend/*.html previously had 5 distinct, incompatible CSS
 # custom-property families (this session's earlier audit); blogAdmin.html,
 # Product_Detail_Page.html, ProductsDetail.html, and policy.html have since
-# been migrated onto this one canonical "honey" set of names (values
+# been migrated onto this one canonical "storefront" set of names (values
 # preserved exactly -- same-name-different-value tokens are normal design-
 # system practice, and the point was giving the theming system one
 # consistent target, not forcing identical defaults everywhere). 5 pages
@@ -962,17 +962,17 @@ def extract_theme_palette_smart(text: str) -> "list[str] | None":
 # needing one entry now is a simplification, not a behavior change.
 # Keyed by template name (see DEFAULT_TEMPLATE/template_dir above), but still
 # a hardcoded Python constant rather than per-template data on disk -- fine
-# while "honey" is the only template, since there's nothing to switch on yet.
+# while "storefront" is the only template, since there's nothing to switch on yet.
 # When a 2nd template is added, this should move to
 # templates/<name>/theme_families.json and be loaded via template_dir(),
 # same as feature_catalog.json already is.
 _THEME_VARIABLE_FAMILIES: dict[str, dict[str, list[str]]] = {
-    "honey": {
-        "dark": ["--honey-dark", "--forest-green"],
-        "light": ["--cream", "--white"],
-        "accent_primary": ["--honey-gold"],
-        "accent_secondary": ["--honey-amber"],
-        "accent_tertiary": ["--forest-light", "--mountain-blue", "--brown"],
+    "storefront": {
+        "dark": ["--brand-dark", "--brand-dark-alt"],
+        "light": ["--brand-tint", "--white"],
+        "accent_primary": ["--brand-accent-1"],
+        "accent_secondary": ["--brand-accent-2"],
+        "accent_tertiary": ["--brand-accent-3", "--brand-accent-4", "--brand-accent-5"],
     },
 }
 
@@ -1130,7 +1130,7 @@ def render_env(app_name: str, slug: str) -> str:
             "PHONEPE_CLIENT_ID=",
             "PHONEPE_CLIENT_SECRET=",
             "PHONEPE_CLIENT_VERSION=",
-            "PHONEPE_WEBHOOK_USER=ecomomadmin",
+            "PHONEPE_WEBHOOK_USER=storefrontadmin",
             "PHONEPE_WEBHOOK_PASSWORD=",
             "EMAIL_SENDER=",
             "EMAIL_RECIPIENT=",
@@ -1480,7 +1480,7 @@ def create_app(
         overrides = build_theme_overrides(palette)
         # The bundle's ``app.py`` has ``static_folder=None`` and serves
         # ``/static/...`` from ``frontend/static/`` via a custom route
-        # (see ``serve_static_files`` in templates/honey-store/backend/app.py).
+        # (see ``serve_static_files`` in templates/storefront/backend/app.py).
         # Every HTML page in the cloned ``frontend/`` already requests
         # ``/static/css/integration-styles.css`` via a relative <link>.
         # The theme overrides have to land at the same prefix --
@@ -1534,7 +1534,7 @@ def create_app_workspace(
     no Dockerfile/compose/nginx artifacts, unlike create_app_bundle().
 
     template_name selects which templates/<name>/ this app is cloned from;
-    defaults to the only template that exists today (honey-store)."""
+    defaults to the only template that exists today (storefront)."""
     catalog = load_catalog(template_dir(template_name) / "feature_catalog.json")
     slug = slugify(app_name)
     resolved = resolve_features(catalog, selected_features)

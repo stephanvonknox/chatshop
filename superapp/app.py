@@ -690,7 +690,7 @@ PAGE = """
           <form id="generate-form" method="post" action="{{ url_for('create_app_with_styles') }}" enctype="multipart/form-data">
             <div class="field">
               <label for="app_name">App name <span>required</span></label>
-              <input id="app_name" name="app_name" type="text" placeholder="Client Honey Store" required>
+              <input id="app_name" name="app_name" type="text" placeholder="Client Storefront" required>
             </div>
             <div class="field" style="margin-top:18px">
               <label>Design brief <span>.md, required</span></label>

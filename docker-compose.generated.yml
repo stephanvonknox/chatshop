@@ -11,7 +11,7 @@
 # Generated app services are added on demand by running something like:
 #
 #   docker compose -f docker-compose.generated.yml up -d \
-#     --scale app-my-honeystore=1
+#     --scale app-my-storefront=1
 #
 # …or by editing this file to add a service per generated app. The
 # workflow documented in docs/ARCHITECTURE.md is "generate a bundle via

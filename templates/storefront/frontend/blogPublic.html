@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Acme Storefront — Blog & Stories</title>
+    <link rel="icon" type="image/png" href="Logo.png" sizes="64x64">
+    <link rel="apple-touch-icon" href="Logo.png" sizes="64x64">
+    <link rel="canonical" href="https://acme-storefront.in/blogPublic.html" />
+  <meta name="description" content="Explore stories from forest cliffs: craftsmanship traditions, hillflower seasons, and the science behind pure hill goods. Read authentic goods insights now!">
+  <meta property="og:title" content="Acme Storefront — Blog & Stories" />
+  <meta property="og:description" content="Explore stories from forest cliffs: craftsmanship traditions, hillflower seasons, and the science behind pure hill goods. Read authentic goods insights now!" />
+  <meta property="og:image" content="https://acme-storefront.in/person.jpg" />
+  <meta property="og:url" content="https://acme-storefront.in/blogPublic.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Acme Storefront" />
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Acme Storefront — Blog & Stories">
+  <meta name="twitter:description" content="Explore stories from forest cliffs: craftsmanship traditions, hillflower seasons, and the science behind pure hill goods. Read authentic goods insights now!">
+  <meta name="twitter:image" content="https://acme-storefront.in/person.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://acme-storefront.in"},
+      {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://acme-storefront.in/blogPublic.html"}
+    ]
+  }
+  </script>
+  <style>
+    /* ------------------------------------------------------------------
+       TYPE & TOKENS — perfectly matched to the landing page
+    ------------------------------------------------------------------ */
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+    :root{
+      --brand-accent-1:#d4a574;
+      --brand-accent-2:#b8860b;
+      --brand-dark:#8b6914;
+      --brand-dark-alt:#2d5016;
+      --brand-accent-3:#4a7c59;
+      --brand-accent-4:#87ceeb;
+      --brand-tint:#fef9e7;
+      --brand-accent-5:#8b4513;
+      --white:#ffffff;
+      --ink:#333;
+      --shadow:rgba(0,0,0,.1);
+      --radius-xl:24px;
+      --radius-lg:18px;
+      --radius-md:14px;
+      --radius-sm:10px;
+      --blur:14px;
+      --glass:rgba(254,249,231,.92);
+      --glass-strong:rgba(254,249,231,.98);
+      --ring:0 0 0 3px rgba(212,165,116,.35);
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      line-height:1.65;
+      color:var(--ink);
+      background:var(--brand-tint);
+      overflow-x:hidden;
+      text-rendering:optimizeLegibility;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* Custom scrollbar to match landing page */
+    ::-webkit-scrollbar{width:12px}
+    ::-webkit-scrollbar-track{background:var(--brand-tint)}
+    ::-webkit-scrollbar-thumb{
+      background:linear-gradient(to bottom,var(--brand-accent-1),var(--brand-accent-2));
+      border-radius:6px;
+    }
+
+    /* ------------------------------------------------------------------
+       HEADER (same language & micro-interactions as landing page)
+    ------------------------------------------------------------------ */
+    header{
+      position:fixed; inset:0 0 auto 0; height:auto; z-index:50;
+      background:rgba(254,249,231,.95);
+      backdrop-filter:blur(var(--blur));
+      border-bottom:1px solid rgba(212,165,116,.2);
+      transition:all .3s ease;
+    }
+    .header-scrolled{
+      background:var(--glass-strong);
+      box-shadow:0 8px 24px rgba(212,165,116,.18);
+    }
+    nav{
+      max-width:1400px; margin:0 auto; padding:1rem 2rem;
+      display:flex; align-items:center; justify-content:space-between; gap:2rem;
+    }
+    .logo{
+      display:flex; align-items:center; gap:.6rem;
+      font-family:'Playfair Display',serif;
+      font-size:1.8rem; font-weight:800; color:var(--brand-dark);
+      text-decoration:none;
+    }
+    .logo::before{content:'🛍️'; font-size:1.9rem; animation:brandDrip 4s ease-in-out infinite}
+    .nav-links{list-style:none; display:flex; gap:2rem}
+    .nav-links a{
+      position:relative; text-decoration:none; font-weight:600;
+      color:var(--brand-dark-alt); transition:.25s ease;
+    }
+    .nav-links a:hover{color:var(--brand-accent-2); transform:translateY(-2px)}
+    .nav-links a::after{
+      content:''; position:absolute; left:0; bottom:-6px; height:2px; width:0;
+      background:linear-gradient(90deg,var(--brand-accent-1),var(--brand-accent-2));
+      transition:width .25s ease;
+    }
+    .nav-links a:hover::after{width:100%}
+    .cta-btn{
+      background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2));
+      color:#fff; padding:.7rem 1.2rem; border:none; border-radius:999px;
+      font-weight:700; text-decoration:none; box-shadow:0 8px 18px rgba(212,165,116,.28);
+      transition:transform .25s ease, box-shadow .25s ease;
+    }
+    .cta-btn:hover{transform:translateY(-2px); box-shadow:0 14px 28px rgba(212,165,116,.38)}
+
+    /* ------------------------------------------------------------------
+       HERO — Blog masthead with parallax mountains & floating pollen
+    ------------------------------------------------------------------ */
+    .hero{
+      position:relative; min-height:70vh; display:grid; place-items:center;
+      padding-top:6.5rem; /* space for header */
+      background:linear-gradient(135deg,var(--brand-tint) 0%, #f5f0e1 100%);
+      overflow:hidden;
+    }
+    .mountain-bg{
+      position:absolute; inset:auto 0 0 0; height:60%;
+      background:linear-gradient(to top,var(--brand-dark-alt),var(--brand-accent-3) 40%,var(--brand-accent-4));
+      clip-path:polygon(0 100%, 14% 72%, 30% 84%, 48% 60%, 68% 77%, 86% 52%, 100% 80%, 100% 100%);
+      opacity:.09;
+    }
+    .floating{
+      position:absolute; inset:0; pointer-events:none;
+    }
+    .float-icon{position:absolute; font-size:1.8rem; animation:floatAround 16s linear infinite}
+    .float-icon:nth-child(1){top:18%; left:8%}
+    .float-icon:nth-child(2){top:58%; left:78%; animation-delay:4s}
+    .float-icon:nth-child(3){top:38%; left:90%; animation-delay:8s}
+    .pollen{position:absolute; width:6px; height:6px; border-radius:50%; background:var(--brand-accent-1); opacity:.85; animation:pollenFloat 6s ease-in-out infinite}
+
+    .hero-inner{
+      max-width:1200px; width:100%; padding:2rem; display:grid; grid-template-columns:1.2fr .8fr; gap:3rem; align-items:center; z-index:2;
+    }
+    .hero-copy h1{
+      font-family:'Playfair Display',serif; font-weight:800; line-height:1.05;
+      font-size:clamp(2.2rem, 4vw + 1rem, 4.2rem);
+      color:var(--brand-dark-alt); opacity:0; animation:fadeInUp .8s ease .1s forwards;
+    }
+    .goods-text{
+      background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2));
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+    }
+    .hero-copy p{
+      color:var(--brand-accent-3); font-size:1.15rem; margin:1rem 0 1.5rem; opacity:0; animation:fadeInUp .8s ease .25s forwards;
+    }
+    .searchbar{
+      display:flex; gap:.6rem; align-items:center;
+      background:rgba(255,255,255,.85); backdrop-filter:blur(8px);
+      border:1px solid rgba(212,165,116,.35); border-radius:999px; padding:.5rem .6rem .5rem .8rem; width:min(560px,100%);
+      box-shadow:0 8px 18px rgba(212,165,116,.12);
+      opacity:0; animation:fadeInUp .8s ease .35s forwards;
+    }
+    .searchbar input{
+      flex:1; border:none; outline:none; background:transparent; font:inherit; color:var(--brand-dark-alt); padding:.55rem .4rem;
+    }
+    .searchbar button{
+      border:none; background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2));
+      color:#fff; font-weight:700; padding:.6rem 1rem; border-radius:999px; cursor:pointer;
+      box-shadow:0 10px 18px rgba(212,165,116,.25); transition:transform .2s ease;
+    }
+    .searchbar button:hover{transform:translateY(-1px)}
+    .hero-aside{
+      position:relative; height:320px; border-radius:var(--radius-xl);
+      background: radial-gradient(120% 120% at 10% 20%, rgba(212,165,116,.18), transparent 60%),
+                  radial-gradient(140% 140% at 90% 80%, rgba(184,134,11,.15), transparent 60%),
+                  #fff;
+      box-shadow:0 18px 40px rgba(212,165,116,.18);
+      display:grid; place-items:center;
+      overflow:hidden; opacity:0; animation:fadeInUp .8s ease .4s forwards;
+      border:1px solid rgba(212,165,116,.25);
+    }
+    .texture{
+      position:absolute; width:220px; height:220px; opacity:.25; animation:rotate 30s linear infinite;
+      background:url('data:image/svg+xml;utf8,\
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">\
+          <defs>\
+            <pattern id="hc" width="20" height="17.32" patternUnits="userSpaceOnUse" patternTransform="scale(1)">\
+              <polygon points="10,0 20,5.77 20,17.32 10,23.09 0,17.32 0,5.77" fill="none" stroke="rgba(212,165,116,0.45)" stroke-width="1"/>\
+            </pattern>\
+          </defs>\
+          <rect width="120" height="120" fill="url(#hc)"/>\
+        </svg>') center/contain no-repeat;
+    }
+    .hero-stats{
+      display:flex; gap:1rem; flex-wrap:wrap; justify-content:center; z-index:2; margin-top:2rem;
+    }
+    .stat{
+      background:rgba(255,255,255,.9); backdrop-filter:blur(8px);
+      border-radius:14px; padding:.8rem 1rem; text-align:center;
+      box-shadow:0 8px 18px rgba(212,165,116,.18);
+      transition:.25s ease; cursor:default;
+    }
+    .stat:hover{transform:translateY(-3px)}
+    .stat .num{font-family:'Playfair Display',serif; font-weight:800; color:var(--brand-accent-2); font-size:1.4rem}
+    .stat .lbl{font-size:.85rem; color:var(--brand-dark-alt); font-weight:600}
+
+    /* ------------------------------------------------------------------
+       CONTENT WRAP
+    ------------------------------------------------------------------ */
+    .wrap{max-width:1400px; margin:0 auto; padding:2rem}
+
+    /* FILTER CHIPS */
+    .filters{display:flex; gap:.6rem; flex-wrap:wrap; margin:1.2rem 0 2rem}
+    .chip{
+      border:1px solid rgba(212,165,116,.35); color:var(--brand-dark-alt); background:#fff;
+      padding:.45rem .9rem; border-radius:999px; font-weight:600; font-size:.95rem; cursor:pointer; transition:.2s ease; user-select:none;
+    }
+    .chip:hover{transform:translateY(-2px)}
+    .chip.active{background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2)); color:#fff; border-color:transparent; box-shadow:0 10px 18px rgba(212,165,116,.25)}
+
+    /* GRID LAYOUT (content + sticky sidebar) */
+    .grid{
+      display:grid; grid-template-columns:1.7fr .9fr; gap:2rem;
+      align-items:start;
+    }
+
+    /* FEATURED POST */
+    .featured{
+      position:relative; overflow:hidden; border-radius:var(--radius-xl);
+      background:#fff; border:1px solid rgba(212,165,116,.28);
+      box-shadow:0 20px 40px rgba(212,165,116,.18);
+      display:grid; grid-template-columns:1.2fr 1fr; min-height:340px;
+      transition:transform .25s ease, box-shadow .25s ease;
+    }
+    .featured:hover{transform:translateY(-6px) rotate(.2deg); box-shadow:0 26px 54px rgba(212,165,116,.24)}
+    .feat-media{
+      position:relative; overflow:hidden;
+      background: radial-gradient(120% 120% at 20% 10%, rgba(212,165,116,.18), transparent 60%),
+                  linear-gradient(120deg, #fff, #fff7e7);
+    }
+    .feat-media::after{
+      content:'';
+      position:absolute; inset:auto -20% -35% -20%; height:60%;
+      background:linear-gradient(135deg, var(--brand-accent-1), var(--brand-accent-2));
+      filter:blur(30px); opacity:.25; transform:skewY(-8deg);
+    }
+    .feat-badge{
+      position:absolute; top:14px; left:14px;
+      background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2)); color:#fff;
+      padding:.45rem .7rem; border-radius:10px; font-weight:700; font-size:.8rem; box-shadow:0 8px 18px rgba(212,165,116,.25)
+    }
+    .feat-body{padding:1.4rem 1.4rem 1.6rem}
+    .eyebrow{color:var(--brand-accent-3); font-weight:700; font-size:.85rem; letter-spacing:.06em; text-transform:uppercase}
+    .title{
+      font-family:'Playfair Display',serif; color:var(--brand-dark-alt); font-weight:800;
+      font-size:clamp(1.4rem, 1.2rem + 1.2vw, 2.2rem); line-height:1.12; margin:.4rem 0 .6rem;
+    }
+    .meta{display:flex; gap:.9rem; flex-wrap:wrap; font-size:.9rem; color:#5b6f5f; margin:.25rem 0 .8rem}
+    .meta .dot::before{content:'•'; margin:0 .5rem; color:rgba(0,0,0,.22)}
+    .excerpt{color:#4c5e51; margin:.6rem 0 1rem}
+    .read-more{
+      display:inline-flex; align-items:center; gap:.5rem; font-weight:800; color:var(--brand-dark-alt); text-decoration:none;
+      border-bottom:2px solid rgba(212,165,116,.5); padding-bottom:.1rem; transition:.25s ease;
+    }
+    .read-more:hover{color:var(--brand-accent-2); border-color:var(--brand-accent-2); transform:translateY(-1px)}
+
+    /* ARTICLE CARDS */
+    .cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.2rem; margin-top:1.6rem}
+    .card{
+      background:#fff; border:1px solid rgba(212,165,116,.28); border-radius:var(--radius-lg);
+      box-shadow:0 12px 26px rgba(212,165,116,.14);
+      overflow:hidden; transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+      position:relative;
+    }
+    .card:hover{transform:translateY(-8px) rotate(.25deg); border-color:var(--brand-accent-1); box-shadow:0 20px 40px rgba(212,165,116,.22)}
+    .thumb{
+      height:170px; background:
+        radial-gradient(120% 120% at 15% 15%, rgba(212,165,116,.20), transparent 60%),
+        linear-gradient(120deg, #fff, #fff9ee);
+      position:relative; overflow:hidden;
+    }
+    .shine{
+      position:absolute; inset:0; background:linear-gradient(110deg, transparent 0%, rgba(255,255,255,.8) 18%, transparent 28%);
+      transform:translateX(-120%) skewX(-18deg); transition:transform .8s ease;
+    }
+    .card:hover .shine{transform:translateX(120%) skewX(-18deg)}
+    .tag{
+      position:absolute; top:10px; left:10px; font-size:.75rem; font-weight:800; color:#fff;
+      background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2));
+      padding:.35rem .6rem; border-radius:999px; box-shadow:0 8px 18px rgba(212,165,116,.25)
+    }
+    .card-body{padding:1rem 1rem 1.2rem}
+    .card h3{
+      font-family:'Playfair Display',serif; color:var(--brand-dark-alt); font-size:1.25rem; line-height:1.15; margin:.35rem 0 .35rem;
+    }
+    .card .summary{color:#4b5f51; font-size:.98rem}
+    .card .meta{font-size:.86rem; margin-top:.7rem}
+    .pill{
+      display:inline-flex; align-items:center; gap:.35rem; font-weight:700; font-size:.78rem;
+      color:var(--brand-dark-alt); background:rgba(212,165,116,.14); border:1px solid rgba(212,165,116,.35);
+      border-radius:999px; padding:.25rem .6rem; margin-top:.6rem;
+    }
+
+    /* LOAD MORE */
+    .loadmore{
+      display:block; margin:1.8rem auto 0; border:none; cursor:pointer;
+      background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2));
+      color:#fff; font-weight:800; padding:.8rem 1.2rem; border-radius:999px; box-shadow:0 12px 24px rgba(212,165,116,.28);
+      transition:transform .2s ease;
+    }
+    .loadmore:hover{transform:translateY(-2px)}
+
+    /* SIDEBAR (sticky) */
+    .sidebar{position:sticky; top:7.5rem; display:grid; gap:1rem}
+    .panel{
+      background:#fff; border:1px solid rgba(212,165,116,.28); border-radius:var(--radius-lg);
+      box-shadow:0 12px 26px rgba(212,165,116,.14); padding:1rem 1.1rem;
+    }
+    .panel h4{
+      font-family:'Playfair Display',serif; color:var(--brand-dark-alt); font-size:1.15rem; margin-bottom:.5rem;
+    }
+    .about p{color:#4b5f51}
+    .tags{display:flex; flex-wrap:wrap; gap:.5rem}
+    .tagchip{
+      border:1px solid rgba(212,165,116,.35); color:var(--brand-dark-alt); background:#fff;
+      border-radius:999px; padding:.3rem .6rem; font-weight:700; font-size:.82rem; cursor:pointer; transition:.2s ease;
+    }
+    .tagchip:hover{transform:translateY(-2px)}
+    .newsletter{display:grid; gap:.5rem}
+    .newsletter input{
+      border:1px solid rgba(212,165,116,.4); border-radius:999px; padding:.6rem .8rem; outline:none;
+    }
+    .newsletter button{
+      border:none; border-radius:999px; padding:.6rem .8rem; cursor:pointer; font-weight:800;
+      background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2)); color:#fff; box-shadow:0 10px 18px rgba(212,165,116,.22)
+    }
+    .recent li{list-style:none; margin:.55rem 0}
+    .recent a{color:var(--brand-dark-alt); font-weight:700; text-decoration:none; border-bottom:2px solid rgba(212,165,116,.4)}
+    .recent a:hover{color:var(--brand-accent-2); border-color:var(--brand-accent-2)}
+
+    /* ------------------------------------------------------------------
+       PREVIEW MODAL (reading preview with progress bar)
+    ------------------------------------------------------------------ */
+    .modal{
+      position:fixed; inset:0; display:none; place-items:center; z-index:60; padding:1rem;
+      background:rgba(0,0,0,.35);
+    }
+    .modal.open{display:grid}
+    .article{
+      max-width:min(920px, 92vw); max-height:86vh; overflow:auto;
+      background:#fff; border-radius:var(--radius-xl); border:1px solid rgba(212,165,116,.35);
+      box-shadow:0 24px 60px rgba(0,0,0,.25);
+    }
+    .article-header{
+      position:sticky; top:0; background:rgba(255,255,255,.92); backdrop-filter:blur(8px);
+      border-bottom:1px solid rgba(212,165,116,.25); z-index:2;
+    }
+    .progress{height:4px; background:linear-gradient(90deg,var(--brand-accent-1),var(--brand-accent-2)); width:0%}
+    .article-head-inner{padding:.9rem 1.1rem; display:flex; align-items:center; justify-content:space-between; gap:.8rem}
+    .article-head-inner h3{font-family:'Playfair Display',serif; color:var(--brand-dark-alt); font-size:1.2rem}
+    .close-btn{
+      border:none; background:#fff; color:var(--brand-dark-alt); font-weight:900;
+      border:1px solid rgba(212,165,116,.4); border-radius:10px; padding:.4rem .6rem; cursor:pointer;
+    }
+    .article-body{padding:1.2rem 1.2rem 1.6rem}
+    .article-body h2{font-family:'Playfair Display',serif; color:var(--brand-dark-alt); margin:.8rem 0 .3rem}
+    .article-body p{color:#3f5346; margin:.5rem 0}
+
+    /* ------------------------------------------------------------------
+       FOOTER (same language)
+    ------------------------------------------------------------------ */
+    footer{margin-top:3rem; padding:3rem 0 2rem; background:var(--brand-dark-alt); color:#fff}
+    .footer-wrap{max-width:1400px; margin:0 auto; padding:0 2rem; display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:2rem}
+    .footer-logo{font-family:'Playfair Display',serif; font-size:1.4rem; font-weight:800; margin-bottom:.4rem}
+    .f-links{list-style:none}
+    .f-links li{margin:.4rem 0}
+    .f-links a{color:#fff; opacity:.9; text-decoration:none}
+    .f-links a:hover{opacity:1; color:var(--brand-accent-1)}
+    .f-bottom{max-width:1400px; margin:1.2rem auto 0; padding-top:1rem; text-align:center; opacity:.85; border-top:1px solid rgba(255,255,255,.22)}
+
+    /* ------------------------------------------------------------------
+       ANIMATIONS (same set as landing, reused)
+    ------------------------------------------------------------------ */
+    @keyframes fadeInUp{from{opacity:0; transform:translateY(28px)}to{opacity:1; transform:translateY(0)}}
+    @keyframes brandDrip{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+    @keyframes floatAround{
+      0%{transform:translate(0,0) rotate(0deg)}
+      25%{transform:translate(160px,-90px) rotate(90deg)}
+      50%{transform:translate(320px,40px) rotate(180deg)}
+      75%{transform:translate(160px,120px) rotate(270deg)}
+      100%{transform:translate(0,0) rotate(360deg)}
+    }
+    @keyframes rotate{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+    @keyframes pollenFloat{0%,100%{transform:translateY(0) scale(1); opacity:.9}50%{transform:translateY(-18px) scale(1.1); opacity:1}}
+
+    /* Reveal on scroll */
+    .fade-in{opacity:0; transform:translateY(26px); transition:all .6s ease}
+    .fade-in.visible{opacity:1; transform:translateY(0)}
+
+    /* Responsive */
+    @media (max-width:1024px){
+      .hero-inner{grid-template-columns:1fr}
+      .hero-aside{order:-1}
+      .grid{grid-template-columns:1fr}
+      .sidebar{position:relative; top:0}
+      .featured{grid-template-columns:1fr}
+      .footer-wrap{grid-template-columns:1fr; text-align:center}
+    }
+  </style>
+    <!-- Acme Storefront API Integration Styles -->
+    <link rel="stylesheet" href="/static/css/integration-styles.css">
+
+  <!-- Google Identity Services for OAuth -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    // Google OAuth Client ID
+    window.GOOGLE_CLIENT_ID = '***REMOVED-CLIENT-ID***';
+  </script>
+
+  <!-- Alpine API -->
+  <script src="/static/js/alpine-api.js?v=2.0.4"></script>
+</head>
+<body>
+  <!-- HEADER -->
+  <header id="hdr">
+    <nav>
+      <a class="logo" href="landingPage.html">Acme Storefront Original</a>
+      <ul class="nav-links" role="navigation" aria-label="Primary">
+        <li><a href="landingPage.html">Our Journey</a></li>
+        <li><a href="blogPublic.html" aria-current="page">Journal</a></li>
+        <li><a href="aboutUs.html">Story</a></li>
+        <li><a href="Product_Listing_Page.html">Shop</a></li>
+      </ul>
+      <div style="display:flex;gap:1rem;align-items:center;">
+        <button class="google-signin-btn" id="googleSignInBtn" style="display: none;" aria-label="Sign in with Google">
+            <svg width="18" height="18" viewBox="0 0 18 18" style="margin-right: 0.5rem;">
+                <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+                <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/>
+                <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707 0-.593.102-1.167.282-1.707V4.96H.957C.347 6.175 0 7.55 0 9s.348 2.825.957 4.04l3.007-2.333z"/>
+                <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+            </svg>
+            Sign in
+        </button>
+        <a class="cta-btn" href="Product_Listing_Page.html">Shop Now</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero" aria-label="Journal Masthead">
+    <div class="mountain-bg" aria-hidden="true"></div>
+    <div class="floating" aria-hidden="true">
+      <div class="float-icon">🍃</div>
+      <div class="float-icon">🍃</div>
+      <div class="float-icon">🍃</div>
+      <div class="pollen" style="top:22%; left:24%"></div>
+      <div class="pollen" style="top:48%; left:78%"></div>
+      <div class="pollen" style="top:62%; left:12%"></div>
+      <div class="pollen" style="top:30%; left:88%"></div>
+    </div>
+
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <h1>Alpine <span class="goods-text">Journal</span><br/>Craft, Science & Stories in Liquid Gold</h1>
+        <p>From mountain blooms to your breakfast table—deep dives into craftsmanship rituals, seasonal hillflowers, slow food, and the gentle science behind pure goods.</p>
+
+        <form class="searchbar" role="search" aria-label="Search articles" onsubmit="event.preventDefault()">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4a7c59" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79L20 21.49 21.49 20 15.5 14m-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <input id="search" type="search" placeholder="Search: hillflower, raw, recipes…" aria-label="Search"/>
+          <button type="submit">Search</button>
+        </form>
+
+        <div class="hero-stats" role="list" aria-label="Highlights">
+          <div class="stat" role="listitem"><div class="num">3000ft</div><div class="lbl">High Meadows</div></div>
+          <div class="stat" role="listitem"><div class="num">50+</div><div class="lbl">hillflower Notes</div></div>
+          <div class="stat" role="listitem"><div class="num">100%</div><div class="lbl">Raw & Unheated</div></div>
+        </div>
+      </div>
+
+      <div class="hero-aside" aria-hidden="true">
+        <div class="texture" style="top:-40px; left:-40px"></div>
+        <div class="texture" style="bottom:-40px; right:-20px; width:260px; height:260px; animation-direction:reverse; opacity:.2"></div>
+        <div style="position:relative; z-index:2; text-align:center; padding:1rem">
+          <div style="font-family:'Playfair Display',serif; font-weight:800; color:var(--brand-dark-alt); font-size:1.2rem;">Latest field note</div>
+          <div style="color:#4c5e51; margin:.5rem auto; max-width:36ch">A dawn harvest near the alpine ridge, where thyme bloom meets clover— tasting notes, moisture %, and pollen map.</div>
+          <a class="cta-btn" href="#featured">Read the note</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENT -->
+  <main class="wrap" aria-label="Journal Content">
+    <!-- Filters -->
+    <div class="filters" role="tablist" aria-label="Filters">
+      <button class="chip active" data-filter="all" role="tab" aria-selected="true">All</button>
+      <button class="chip" data-filter="craft" role="tab" aria-selected="false">Craftsmanship</button>
+      <button class="chip" data-filter="science" role="tab" aria-selected="false">Science</button>
+      <button class="chip" data-filter="season" role="tab" aria-selected="false">Seasons</button>
+      <button class="chip" data-filter="recipe" role="tab" aria-selected="false">Recipes</button>
+      <button class="chip" data-filter="sustain" role="tab" aria-selected="false">Sustainability</button>
+    </div>
+
+    <div class="grid">
+      <section aria-labelledby="featured">
+        <!-- Featured -->
+        <article id="featured" class="featured fade-in" data-tags="science season">
+          <div class="feat-media">
+            <span class="feat-badge">Editor’s Pick</span>
+          </div>
+          <div class="feat-body">
+            <div class="eyebrow">Field Science</div>
+            <h2 class="title">Moisture, Pollen, and the hillflower Index — Measuring Purity at 3,000 ft</h2>
+            <div class="meta">
+              <span>Aug 22</span><span class="dot"></span>
+              <span>7 min read</span><span class="dot"></span>
+              <span>By Maya • Lab</span>
+            </div>
+            <p class="excerpt">We unpack the three pillars of honest goods: moisture percentage, dominant pollen signatures, and how altitude shifts the profile across seasons.</p>
+            <a href="#" class="read-more" data-open-preview>Read preview <span>→</span></a>
+          </div>
+        </article>
+
+<div style="background: linear-gradient(135deg, var(--brand-tint), #f0ead6); padding: 2rem; border-radius: 15px; margin: 2rem 0; text-align: center; border: 2px solid var(--brand-accent-1);"><h3 style="font-family: 'Playfair Display', serif; color: var(--brand-dark-alt); margin-bottom: 1rem;">Try Our Pure Hill Goods</h3><p style="margin-bottom: 1rem; color: var(--ink);">Experience the same authentic goods that has helped thousands of families</p><a href="Product_Listing_Page.html" style="background: var(--brand-accent-1); color: white; padding: 0.75rem 1.5rem; border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-block;">Browse Our Collection</a></div>
+
+        <!-- Cards -->
+        <div id="blog-posts-container" class="cards">
+          <!-- Blog posts will be loaded here dynamically -->
+          <div style="text-align: center; padding: 2rem; color: var(--brand-dark-alt);">
+            <p>Loading blog posts...</p>
+          </div>
+        </div>
+
+        <button id="loadmore" class="loadmore" aria-label="Load more posts" style="display: none;">Load more</button>
+
+        <!-- All posts table (synchronized with admin posts '#posts') -->
+        <section id="posts" style="margin-top:2rem;">
+          <div style="background:#fff;border-radius:12px;padding:1rem;border:1px solid rgba(212,165,116,.18);box-shadow:0 12px 26px rgba(212,165,116,.08)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+              <h3 style="margin:0;font-family:'Playfair Display',serif;color:var(--brand-dark-alt)">All Articles</h3>
+              <div>
+                <input id="postsSearch" type="text" placeholder="Search articles..." style="padding:.5rem .8rem;border:1px solid rgba(212,165,116,.22);border-radius:999px;min-width:220px;margin-right:.6rem;">
+                <a class="btn btn-primary" id="newArticleBtn" href="#" style="padding:.5rem .75rem;border-radius:999px;text-decoration:none;">+ New</a>
+              </div>
+            </div>
+
+            <div style="overflow:auto;">
+              <table id="postsTable" style="width:100%;border-collapse:collapse;min-width:820px;">
+                <thead style="background:rgba(212,165,116,.06);">
+                  <tr>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Title</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Author</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Category</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Status</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Views</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Date</th>
+                    <th style="text-align:left;padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="postsTableBody">
+                  <!-- rows added dynamically -->
+                  <tr><td colspan="7" style="padding:1rem;text-align:center;color:var(--brand-dark-alt)">Loading articles...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- SIDEBAR -->
+      <aside class="sidebar" aria-label="Sidebar">
+        <section class="panel about">
+          <h4>About Our Story the Journal</h4>
+          <p>Notes from our team of craftspeople, tasters, and lab friends. We write at dawn, bottle at noon, taste at dusk.</p>
+        </section>
+
+        <section class="panel">
+          <h4>Popular Tags</h4>
+          <div class="tags">
+            <button class="tagchip" data-filter="science">science</button>
+            <button class="tagchip" data-filter="craft">craft</button>
+            <button class="tagchip" data-filter="sustain">sustain</button>
+            <button class="tagchip" data-filter="season">season</button>
+            <button class="tagchip" data-filter="recipe">recipe</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h4>Newsletter</h4>
+          <form class="newsletter" onsubmit="event.preventDefault(); alert('Thanks for joining our community!')">
+            <label class="sr-only" for="nl">Email</label>
+            <input id="nl" type="email" placeholder="you@meadow.dev" required />
+            <button type="submit">Join the community</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h4>Recent</h4>
+          <ul class="recent">
+            <li><a href="#" data-open-preview>Altitude & Aroma: A Quick Guide</a></li>
+            <li><a href="#" data-open-preview>Cold Filtering vs Heat — A Primer</a></li>
+            <li><a href="#" data-open-preview>Three Goods Pairings for Cheeses</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- PREVIEW MODAL -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-label="Article preview">
+    <article class="article">
+      <div class="article-header">
+        <div class="progress" id="progress"></div>
+        <div class="article-head-inner">
+          <h3 id="preview-title">Moisture, Pollen, and the hillflower Index</h3>
+          <button class="close-btn" id="closePreview" aria-label="Close preview">✕</button>
+        </div>
+      </div>
+      <div class="article-body" id="preview-body">
+        <h2>Intro</h2>
+        <p>High-meadow goods is a moving target—temperature, bloom, and wind shape it hourly. We measure purity gently: moisture %, pollen atlas, and conductivity.</p>
+        <h2>Why moisture matters</h2>
+        <p>Below 18% preserves enzymes and deters fermentation. We rely on refractometers and patient evaporation—never heat.</p>
+        <h2>Pollen atlas</h2>
+        <p>Dominant grains—thyme, clover, sainfoin—tell a seasonal story. A 40–60% hillflower signature is typical at the ridge.</p>
+        <h2>Finish</h2>
+        <p>Sweetness is the entry; florality and herbs are the chorus; altitude provides the clean finish.</p>
+      </div>
+    </article>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-wrap">
+      <div>
+        <div class="footer-logo">🛍️ Acme Storefront</div>
+        <p>Pure, raw hill forest goods from forest meadows. Ethically harvested and bottled with love.</p>
+      </div>
+      <div>
+        <h4 style="font-family:'Playfair Display',serif">Explore</h4>
+        <ul class="f-links">
+          <li><a href="landingPage.html">Home</a></li>
+          <li><a href="Product_Listing_Page.html">Shop Goods</a></li>
+          <li><a href="aboutUs.html">About Us</a></li>
+          <li><a href="blogAlt.html">Blog</a></li>
+          <li><a href="contactUs.html">Contact Us</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 style="font-family:'Playfair Display',serif">Support</h4>
+        <ul class="f-links">
+          <li><a href="#">Shipping</a></li>
+          <li><a href="#">FAQs</a></li>
+          <li><a href="#">Quality Promise</a></li>
+          <li><a href="#">Learn More</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 style="font-family:'Playfair Display',serif">Follow</h4>
+        <ul class="f-links">
+          <li><a href="#">Instagram</a></li>
+          <li><a href="#">YouTube</a></li>
+          <li><a href="#">Newsletter</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="f-bottom">© <span id="yr"></span> Acme Storefront. All rights reserved.</div>
+  </footer>
+
+  <script>
+    /* ===================================================================
+       INITIALIZE INTERSECTION OBSERVER FIRST
+    =================================================================== */
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target);} });
+    },{threshold:.18});
+
+    /* ===================================================================
+       DYNAMIC BLOG LOADING FROM API
+    =================================================================== */
+    let allBlogPosts = [];
+    let featuredPost = null;
+
+    async function loadBlogPosts() {
+      try {
+        const response = await fetch('/api/blog/posts?per_page=50');
+        const data = await response.json();
+        allBlogPosts = data.posts || [];
+        
+        // Set featured post (first published post)
+        featuredPost = allBlogPosts.find(post => post.is_published) || allBlogPosts[0];
+        
+        // Render featured post
+        if (featuredPost) {
+          renderFeaturedPost(featuredPost);
+        }
+        
+        // Render blog cards
+        const publicCards = allBlogPosts.filter(post => post.id !== featuredPost?.id && post.is_published);
+        renderBlogCards(publicCards);
+
+        // Render posts table (sync with admin posts list) - show published posts
+        renderPostsTable(allBlogPosts);
+        
+      } catch (error) {
+        console.error('Failed to load blog posts:', error);
+        document.getElementById('blog-posts-container').innerHTML = 
+          '<div style="text-align: center; padding: 2rem; color: red;">Failed to load blog posts. Please try again later.</div>';
+      }
+    }
+
+    function renderFeaturedPost(post) {
+      const featuredEl = document.getElementById('featured');
+      if (!featuredEl || !post) return;
+      
+      const publishDate = post.published_at ? new Date(post.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+      const tags = post.tags ? post.tags.join(' ') : '';
+      const featuredImage = post.featured_image || 'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?w=800&auto=format&fit=crop';
+      
+      featuredEl.dataset.tags = tags;
+      featuredEl.innerHTML = `
+        <div class="feat-media" style="background-image: url('${featuredImage}'); background-size: cover; background-position: center;">
+          <span class="feat-badge">Editor's Pick</span>
+        </div>
+        <div class="feat-body">
+          <div class="eyebrow">${post.tags && post.tags[0] ? post.tags[0].charAt(0).toUpperCase() + post.tags[0].slice(1) : 'Featured'}</div>
+          <h2 class="title">${post.title}</h2>
+          <div class="meta">
+            <span>${publishDate}</span><span class="dot"></span>
+            <span>By ${post.author}</span>
+          </div>
+          <p class="excerpt">${post.excerpt || post.content.substring(0, 150) + '...'}</p>
+          <a href="#${post.slug || 'post-' + post.id}" class="read-more">Read article <span>→</span></a>
+        </div>
+      `;
+    }
+
+    function renderBlogCards(posts) {
+      const container = document.getElementById('blog-posts-container');
+      if (!container) return;
+      
+      if (posts.length === 0) {
+        container.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--brand-dark-alt);">No blog posts available yet.</div>';
+        return;
+      }
+      
+      container.innerHTML = posts.map(post => {
+        const publishDate = post.published_at ? new Date(post.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+        const tags = post.tags ? post.tags.join(' ') : '';
+        const category = post.tags && post.tags[0] ? post.tags[0].charAt(0).toUpperCase() + post.tags[0].slice(1) : 'Article';
+        const featuredImage = post.featured_image || 'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?w=400&auto=format&fit=crop';
+        
+        return `
+          <a href="#${post.slug || 'post-' + post.id}" style="text-decoration: none; color: inherit;">
+            <article class="card fade-in" data-tags="${tags}">
+              <div class="thumb" style="background-image: url('${featuredImage}'); background-size: cover; background-position: center;">
+                <span class="tag">${category}</span>
+                <span class="shine"></span>
+              </div>
+              <div class="card-body">
+                <div class="eyebrow">${category}</div>
+                <h3>${post.title}</h3>
+                <p class="summary">${post.excerpt || post.content.substring(0, 100) + '...'}</p>
+                <div class="meta">
+                  <span>${publishDate}</span><span class="dot"></span>
+                  <span>By ${post.author}</span>
+                </div>
+                ${post.tags ? post.tags.map(tag => `<span class="pill">🛍️ ${tag}</span>`).join(' ') : ''}
+              </div>
+            </article>
+          </a>
+        `;
+      }).join('');
+      
+      // Re-observe for intersection animations
+      document.querySelectorAll('.card.fade-in').forEach(el => io.observe(el));
+    }
+
+    /* Render posts table for public view — synchronized with admin '#posts' */
+    function renderPostsTable(posts) {
+      const body = document.getElementById('postsTableBody');
+      if (!body) return;
+
+      const rows = (posts || []).map(post => {
+        // Only show public posts to visitors
+        const published = !!post.is_published;
+        const title = post.title || 'Untitled';
+        const author = post.author || 'Unknown';
+        const category = (post.tags && post.tags[0]) ? post.tags[0] : '';
+        const status = published ? 'Published' : (post.is_scheduled ? 'Scheduled' : 'Draft');
+        const views = post.views || post.view_count || '-';
+        const date = post.published_at ? new Date(post.published_at).toLocaleDateString() : (post.created_at ? new Date(post.created_at).toLocaleDateString() : '');
+
+        // Actions: Preview / Read
+        const actions = published ? `<a href="#${post.slug || 'post-' + post.id}" style=\"text-decoration:none;color:var(--brand-dark-alt);font-weight:700\">Read</a>` : `<span style=\"color:var(--brand-accent-3)\">—</span>`;
+
+        return `<tr data-title="${escapeHtml(title)}" style="color:${published ? 'inherit' : 'rgba(0,0,0,0.5)'}">
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${published ? `<a href=\"#${post.slug || 'post-' + post.id}\" style=\"text-decoration:none;color:var(--brand-dark-alt);font-weight:700\">${escapeHtml(title)}</a>` : escapeHtml(title)}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(author)}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(category)}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(status)}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(String(views))}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${escapeHtml(date)}</td>
+                  <td style="padding:.65rem 1rem;border-bottom:1px solid rgba(212,165,116,.06)">${actions}</td>
+                </tr>`;
+      }).join('') || '<tr><td colspan="7" style="padding:1rem;text-align:center;color:var(--brand-dark-alt)">No articles yet.</td></tr>';
+
+      body.innerHTML = rows;
+
+      // Hook up search filter for posts table
+      const postsSearch = document.getElementById('postsSearch');
+      if (postsSearch) {
+        postsSearch.addEventListener('input', (e) => {
+          const q = (e.target.value || '').trim().toLowerCase();
+          document.querySelectorAll('#postsTableBody tr').forEach(tr => {
+            const title = (tr.getAttribute('data-title') || '').toLowerCase();
+            tr.style.display = title.includes(q) ? '' : 'none';
+          });
+        });
+      }
+    }
+
+    // Small helper to avoid inserting raw HTML
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, function (m) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[m]; });
+    }
+
+    function openBlogPreview(postId) {
+      const post = allBlogPosts.find(p => p.id === postId);
+      if (!post) return;
+      
+      const content = `
+        <h2>${post.title}</h2>
+        <div class="meta" style="margin: 1rem 0;">
+          <span>By ${post.author}</span><span class="dot"></span>
+          <span>${new Date(post.published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+        </div>
+        <div>${post.content}</div>
+      `;
+      openPreview(post.title, content);
+    }
+
+    // Handle hash-based article routing
+    function handleArticleRoute() {
+      const hash = window.location.hash.substring(1); // Remove #
+      if (!hash) {
+        closePreview();
+        return;
+      }
+      
+      // Find post by slug or ID
+      const post = allBlogPosts.find(p => p.slug === hash || `post-${p.id}` === hash);
+      if (post) {
+        const content = `
+          <h2>${post.title}</h2>
+          <div class="meta" style="margin: 1rem 0;">
+            <span>By ${post.author}</span><span class="dot"></span>
+            <span>${new Date(post.published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+          </div>
+          <div>${post.content}</div>
+        `;
+        openPreview(post.title, content);
+      }
+    }
+
+    // Load blog posts on page load
+    window.addEventListener('DOMContentLoaded', function() {
+      loadBlogPosts().then(() => {
+        // Handle initial hash if present
+        if (window.location.hash) {
+          handleArticleRoute();
+        }
+      });
+    });
+
+    // Listen for hash changes
+    window.addEventListener('hashchange', handleArticleRoute);
+
+    // Listen for blog post updates from sync manager
+    window.addEventListener('blogSync:post:created', function(event) {
+      console.log('New blog post created, reloading...', event.detail);
+      loadBlogPosts();
+    });
+
+    window.addEventListener('blogSync:post:updated', function(event) {
+      console.log('Blog post updated, reloading...', event.detail);
+      loadBlogPosts();
+    });
+
+    window.addEventListener('blogSync:post:deleted', function(event) {
+      console.log('Blog post deleted, reloading...', event.detail);
+      loadBlogPosts();
+    });
+
+    window.addEventListener('blogSync:posts:synced', function(event) {
+      console.log('Blog posts synced, reloading...', event.detail);
+      loadBlogPosts();
+    });
+
+    /* ===================================================================
+       ORIGINAL FUNCTIONALITY
+    =================================================================== */
+    /* Header scroll state */
+    const hdr = document.getElementById('hdr');
+    const onScrollHdr = () => hdr.classList.toggle('header-scrolled', window.scrollY > 10);
+    window.addEventListener('scroll', onScrollHdr); onScrollHdr();
+
+    /* Intersection reveal - observe existing elements */
+    document.querySelectorAll('.fade-in').forEach(el=>io.observe(el));
+
+    /* Filters */
+    const chips = [...document.querySelectorAll('.chip')];
+    const cardsWrap = document.getElementById('cards');
+    function applyFilter(tag){
+      document.querySelectorAll('.card, .featured').forEach(c=>{
+        const tags=(c.dataset.tags||'').split(' ');
+        const show = tag==='all' || tags.includes(tag);
+        c.style.display = show ? '' : 'none';
+      });
+      chips.forEach(c=>c.classList.toggle('active', c.dataset.filter===tag));
+    }
+    chips.forEach(c=>c.addEventListener('click',()=>applyFilter(c.dataset.filter)));
+
+    /* Tag chips in sidebar map to filters */
+    document.querySelectorAll('.tagchip').forEach(tc=>{
+      tc.addEventListener('click',()=>applyFilter(tc.dataset.filter));
+    });
+
+    /* Article preview modal */
+    const modal = document.getElementById('modal');
+    const progress = document.getElementById('progress');
+    const previewTitle = document.getElementById('preview-title');
+    const previewBody = document.getElementById('preview-body');
+    function openPreview(title, html){
+      previewTitle.textContent = title || 'Preview';
+      if(html) previewBody.innerHTML = html;
+      modal.classList.add('open');
+      document.body.style.overflow='hidden';
+      updateProgress();
+    }
+    function closePreview(){
+      modal.classList.remove('open');
+      document.body.style.overflow='';
+      progress.style.width='0%';
+      // Clear hash without triggering hashchange
+      history.pushState('', document.title, window.location.pathname + window.location.search);
+    }
+    document.getElementById('closePreview').addEventListener('click', closePreview);
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) closePreview(); });
+    document.querySelectorAll('[data-open-preview]').forEach(a=>{
+      a.addEventListener('click', (e)=>{ e.preventDefault(); openPreview(); });
+    });
+    function updateProgress(){
+      const box = previewBody.getBoundingClientRect();
+      const total = previewBody.scrollHeight - previewBody.clientHeight;
+      const scrolled = previewBody.scrollTop;
+      const pct = total>0 ? (scrolled/total)*100 : 0;
+      progress.style.width = pct + '%';
+    }
+    previewBody.addEventListener('scroll', updateProgress, {passive:true});
+
+    /* Smooth internal anchors */
+    document.querySelectorAll('a[href^="#"]').forEach(a=>{
+      a.addEventListener('click', e=>{
+        const id = a.getAttribute('href');
+        if(id.length>1){
+          const el = document.querySelector(id);
+          if(el){ e.preventDefault(); el.scrollIntoView({behavior:'smooth', block:'start'}); }
+        }
+      });
+    });
+
+    /* Year */
+    document.getElementById('yr').textContent = new Date().getFullYear();
+
+    /* Simple client-side search (title/excerpt filter) */
+    const search = document.getElementById('search');
+    function runSearch(q){
+      q = (q||'').trim().toLowerCase();
+      document.querySelectorAll('.card, .featured').forEach(c=>{
+        const text = c.textContent.toLowerCase();
+        c.style.display = text.includes(q) ? '' : 'none';
+      });
+    }
+    search.addEventListener('input', e=> runSearch(e.target.value));
+  </script>
+    
+    <!-- Enhanced Integration Script -->
+    <script>
+        // Cart display updates
+        window.addEventListener('alpine:cartUpdated', function(event) {
+            var cart = event.detail;
+            
+            // Update cart count elements
+            var countElements = document.querySelectorAll('.cart-count, [data-cart-count], .cart-badge');
+            for (var i = 0; i < countElements.length; i++) {
+                var el = countElements[i];
+                el.textContent = cart.item_count || 0;
+                el.style.display = cart.item_count > 0 ? 'inline' : 'none';
+            }
+            
+            // Update cart totals
+            var totalElements = document.querySelectorAll('.cart-total, [data-cart-total]');
+            for (var i = 0; i < totalElements.length; i++) {
+                totalElements[i].textContent = window.alpineAPI.formatCurrency(cart.subtotal || 0);
+            }
+        });
+        
+        // Authentication display updates
+        window.addEventListener('alpine:authenticated', function(event) {
+            var user = event.detail;
+            
+            // Show auth-required elements
+            var authElements = document.querySelectorAll('[data-auth-required]');
+            for (var i = 0; i < authElements.length; i++) {
+                authElements[i].style.display = 'block';
+            }
+            
+            // Hide guest-only elements
+            var guestElements = document.querySelectorAll('[data-guest-only]');
+            for (var i = 0; i < guestElements.length; i++) {
+                guestElements[i].style.display = 'none';
+            }
+            
+            // Update user name displays
+            var nameElements = document.querySelectorAll('[data-user-name], .user-name');
+            for (var i = 0; i < nameElements.length; i++) {
+                nameElements[i].textContent = user.first_name + ' ' + user.last_name;
+            }
+        });
+        
+        // Handle logout events
+        window.addEventListener('alpine:logout', function() {
+            // Show guest-only elements
+            var guestElements = document.querySelectorAll('[data-guest-only]');
+            for (var i = 0; i < guestElements.length; i++) {
+                guestElements[i].style.display = 'block';
+            }
+            
+            // Hide auth-required elements
+            var authElements = document.querySelectorAll('[data-auth-required]');
+            for (var i = 0; i < authElements.length; i++) {
+                authElements[i].style.display = 'none';
+            }
+        });
+        
+        // Enhanced add-to-cart functionality
+        document.addEventListener('click', function(event) {
+            var addToCartBtn = event.target.closest('.add-to-cart-btn, [data-add-to-cart]');
+            if (!addToCartBtn) return;
+            
+            event.preventDefault();
+            
+            var productId = addToCartBtn.dataset.productId || 
+                           addToCartBtn.getAttribute('data-product-id');
+            
+            if (!productId) {
+                var productCard = addToCartBtn.closest('[data-product-id]');
+                if (productCard) {
+                    productId = productCard.dataset.productId;
+                }
+            }
+            
+            if (!productId) {
+                console.warn('No product ID found for add to cart button');
+                return;
+            }
+            
+            var originalText = addToCartBtn.textContent;
+            addToCartBtn.disabled = true;
+            addToCartBtn.textContent = 'Adding...';
+            
+            window.alpineAPI.addToCart(parseInt(productId), 1).then(function() {
+                addToCartBtn.textContent = 'Added!';
+                addToCartBtn.style.background = '#10b981';
+                
+                setTimeout(function() {
+                    addToCartBtn.textContent = originalText;
+                    addToCartBtn.style.background = '';
+                    addToCartBtn.disabled = false;
+                }, 2000);
+                
+            }).catch(function(error) {
+                addToCartBtn.textContent = originalText;
+                addToCartBtn.disabled = false;
+                window.alpineAPI.showNotification(error.message, 'error');
+            });
+        });
+        
+        // Enhanced form submissions
+        document.addEventListener('submit', function(event) {
+            // Newsletter form
+            var newsletterForm = event.target.closest('.newsletter-form, #newsletter-form');
+            if (newsletterForm) {
+                event.preventDefault();
+                
+                var emailInput = newsletterForm.querySelector('input[type="email"]');
+                if (!emailInput) return;
+                
+                var submitBtn = newsletterForm.querySelector('button[type="submit"], input[type="submit"]');
+                var originalText = submitBtn ? (submitBtn.textContent || submitBtn.value) : '';
+                
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    if (submitBtn.textContent !== undefined) {
+                        submitBtn.textContent = 'Subscribing...';
+                    } else {
+                        submitBtn.value = 'Subscribing...';
+                    }
+                }
+                
+                window.alpineAPI.request('/newsletter/subscribe', {
+                    method: 'POST',
+                    body: JSON.stringify({ email: emailInput.value })
+                }).then(function() {
+                    window.alpineAPI.showNotification('Thank you for subscribing! 🛍️', 'success');
+                    newsletterForm.reset();
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = 'Join Our Journeyd!';
+                        } else {
+                            submitBtn.value = 'Join Our Journeyd!';
+                        }
+                        
+                        setTimeout(function() {
+                            if (submitBtn.textContent !== undefined) {
+                                submitBtn.textContent = originalText;
+                            } else {
+                                submitBtn.value = originalText;
+                            }
+                            submitBtn.disabled = false;
+                        }, 3000);
+                    }
+                }).catch(function(error) {
+                    window.alpineAPI.showNotification(error.message || 'Newsletter signup failed', 'error');
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = originalText;
+                        } else {
+                            submitBtn.value = originalText;
+                        }
+                        submitBtn.disabled = false;
+                    }
+                });
+                return;
+            }
+            
+            // Learn More form
+            var contactForm = event.target.closest('.contact-form, #contact-form');
+            if (contactForm) {
+                event.preventDefault();
+                
+                var submitBtn = contactForm.querySelector('button[type="submit"], input[type="submit"]');
+                var originalText = submitBtn ? (submitBtn.textContent || submitBtn.value) : '';
+                
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    if (submitBtn.textContent !== undefined) {
+                        submitBtn.textContent = 'Sending...';
+                    } else {
+                        submitBtn.value = 'Sending...';
+                    }
+                }
+                
+                // Simulate contact form submission
+                setTimeout(function() {
+                    window.alpineAPI.showNotification('Thank you for your message! We will get back to you soon. 🛍️', 'success');
+                    contactForm.reset();
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = 'Message Sent!';
+                        } else {
+                            submitBtn.value = 'Message Sent!';
+                        }
+                        
+                        setTimeout(function() {
+                            if (submitBtn.textContent !== undefined) {
+                                submitBtn.textContent = originalText;
+                            } else {
+                                submitBtn.value = originalText;
+                            }
+                            submitBtn.disabled = false;
+                        }, 3000);
+                    }
+                }, 1000);
+            }
+        });
+        
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add smooth transitions to all buttons
+            var buttons = document.querySelectorAll('button, input[type="submit"]');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].style.transition = 'all 0.3s ease';
+            }
+            
+            // Enhance form inputs with focus styles
+            var inputs = document.querySelectorAll('input, textarea, select');
+            for (var i = 0; i < inputs.length; i++) {
+                inputs[i].addEventListener('focus', function() {
+                    this.style.borderColor = '#d4a574';
+                    this.style.boxShadow = '0 0 0 3px rgba(212,165,116,0.1)';
+                });
+                
+                inputs[i].addEventListener('blur', function() {
+                    this.style.borderColor = '';
+                    this.style.boxShadow = '';
+                });
+            }
+        });
+    </script>
+    
+    <!-- Professional Blog Sync System -->
+    <link rel="stylesheet" href="/static/css/blog-sync.css">
+  <!-- alpine-api is already included in the <head>, avoid re-including to prevent reinitialization -->
+    <script src="/static/js/blog-sync-manager.js"></script>
+    <script src="/static/js/page-integrations.js"></script>
+</body>
+</html>

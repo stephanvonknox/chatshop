@@ -70,7 +70,7 @@ def test_theme_variable_families_never_declare_a_denylisted_variable():
 
 def test_build_theme_overrides_handles_single_color_palette():
     overrides = build_theme_overrides(["#336699"])
-    assert overrides["--honey-dark"] == "#336699"
+    assert overrides["--brand-dark"] == "#336699"
     assert not any(_is_denylisted_var(name) for name in overrides)
 
 
@@ -79,5 +79,5 @@ def test_build_theme_overrides_accent_is_distinct_for_two_colors():
     # fall back to reusing the darkest color as the accent too, making the
     # "dark" and "accent" tokens indistinguishable in the rendered theme.
     overrides = build_theme_overrides(["#000000", "#ffffff"])
-    assert overrides["--honey-gold"] not in ("#000000", overrides["--honey-dark"])
-    assert overrides["--honey-gold"] == "#7f7f7f"  # midpoint of black and white
+    assert overrides["--brand-accent-1"] not in ("#000000", overrides["--brand-dark"])
+    assert overrides["--brand-accent-1"] == "#7f7f7f"  # midpoint of black and white

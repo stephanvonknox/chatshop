@@ -1,4 +1,4 @@
-# Ecomom Honey Backend — API Reference
+# Acme Storefront Backend — API Reference
 
 Full inventory of every live route registered by `backend/app.py`, generated from
 `flask routes` cross-referenced against each feature's `adapters/http.py`. This is
@@ -289,8 +289,8 @@ by filename from `frontend/` (html) or the project root (everything else);
 anything else, or any unmatched `/api/...` path, gets a `403` from this same
 catch-all, not a `404`), `/landingPage.html`, `/aboutUs.html`,
 `/contactUs.html`, `/transactions.html`, `/Product_Listing_Page.html`,
-`/Product_Detail_Page.html`, `/cart.html`, `/honeyCart.html`,
-`/honeyBlog.html`, `/frontend-integration.js`, `/Logo.png`,
+`/Product_Detail_Page.html`, `/cart.html`, `/cartAlt.html`,
+`/blogAlt.html`, `/frontend-integration.js`, `/Logo.png`,
 `/static/<path:filename>`. Admin pages (`admin.html`, `adminLogin.html`,
 `CustomersAdmin.html`, `blogAdmin.html`, `emailHistory.html`, etc.) are served
 by the same catch-all — there's no dedicated `/admin` route, you access them by

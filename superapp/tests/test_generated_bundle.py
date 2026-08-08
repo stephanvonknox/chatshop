@@ -1,6 +1,6 @@
-"""Phase D: parallel tests for a *generated* honey-store bundle.
+"""Phase D: parallel tests for a *generated* storefront bundle.
 
-The original 113 backend tests under templates/honey-store/backend/tests
+The original 113 backend tests under templates/storefront/backend/tests
 exercise the template's app.py directly (in-memory fixture). The
 locked spec says we should ADD a parallel suite under superapp/tests/
 that exercises a generated bundle to prove "the template, after
@@ -52,7 +52,7 @@ def bundle(tmp_path, monkeypatch):
     out = tmp_path / "out"
     styles_md = tmp_path / "styles.md"
     styles_md.write_text(
-        "# Honey Mountain\n\n"
+        "# Storefront Sample\n\n"
         "## Palette\n\n"
         "- matte black (~70%)\n"
         "- warm ivory paper\n"
@@ -62,7 +62,7 @@ def bundle(tmp_path, monkeypatch):
     )
 
     result = create_app(
-        app_name="Honey Mountain Bundle",
+        app_name="Storefront Bundle",
         selected_features=ESSENTIAL_FEATURES,
         styles_md_path=str(styles_md),
         output_root=out,

@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Us - Acme Storefront</title>
+    <link rel="canonical" href="https://acme-storefront.in/contactUs.html" />
+    <meta name="description" content="Get in touch with Acme Storefront for pure hill goods orders, farm visits, or queries. Connect with our goods experts and experience authentic forest goods. Contact us!">
+    <meta property="og:title" content="Contact Us - Acme Storefront" />
+    <meta property="og:description" content="Get in touch with Acme Storefront for pure hill goods orders, farm visits, or queries. Connect with our goods experts and experience authentic forest goods. Contact us!" />
+    <meta property="og:image" content="https://acme-storefront.in/person.jpg" />
+    <meta property="og:url" content="https://acme-storefront.in/contactUs.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Acme Storefront" />
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Contact Us - Acme Storefront">
+    <meta name="twitter:description" content="Get in touch with Acme Storefront for pure hill goods orders, farm visits, or queries. Connect with our goods experts and experience authentic forest goods. Contact us!">
+    <meta name="twitter:image" content="https://acme-storefront.in/person.jpg">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "Acme Storefront",
+      "url": "https://acme-storefront.in",
+      "logo": "https://acme-storefront.in/Logo.png",
+      "sameAs": []
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Acme Storefront",
+      "image": "https://acme-storefront.in/Logo.png",
+      "url": "https://acme-storefront.in",
+      "address": {
+        "@type": "PostalAddress",
+        "addressCountry": "IN"
+      }
+    }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --brand-accent-1: #d4a574;
+            --brand-accent-2: #b8860b;
+            --brand-dark: #8b6914;
+            --brand-dark-alt: #2d5016;
+            --brand-accent-3: #4a7c59;
+            --brand-accent-4: #87ceeb;
+            --brand-tint: #fef9e7;
+            --brand-accent-5: #8b4513;
+            --white: #ffffff;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            overflow-x: hidden;
+            background: var(--brand-tint);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 12px; }
+        ::-webkit-scrollbar-track { background: var(--brand-tint); }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(to bottom, var(--brand-accent-1), var(--brand-accent-2));
+            border-radius: 6px;
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(254, 249, 231, 0.95);
+            backdrop-filter: blur(15px);
+            z-index: 1000;
+            padding: 1rem 0;
+            border-bottom: 1px solid rgba(212, 165, 116, 0.2);
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--brand-dark-alt);
+            text-decoration: none;
+        }
+
+        .goods-text {
+            background: linear-gradient(135deg, var(--brand-accent-1), var(--brand-accent-2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--brand-dark-alt);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+        }
+
+        .nav-links a:hover {
+            background: rgba(212, 165, 116, 0.1);
+            color: var(--brand-accent-2);
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 80vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            background: linear-gradient(135deg, var(--brand-tint) 0%, rgba(212, 165, 116, 0.1) 100%);
+            overflow: hidden;
+        }
+
+        .floating-elements {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .texture-bg {
+            position: absolute;
+            width: 250px;
+            height: 250px;
+            background: url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="texture" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><polygon points="10,0 20,5.77 20,14.23 10,20 0,14.23 0,5.77" fill="none" stroke="rgba(212,165,116,0.3)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23texture)"/></svg>');
+            animation: rotate 30s linear infinite;
+            top: 20%;
+            right: 10%;
+            opacity: 0.4;
+        }
+
+        .mountain-bg {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60%;
+            background: linear-gradient(to top, var(--brand-dark-alt) 0%, var(--brand-accent-3) 40%, var(--brand-accent-4) 100%);
+            clip-path: polygon(0 100%, 15% 70%, 35% 85%, 50% 60%, 70% 75%, 85% 50%, 100% 80%, 100% 100%);
+            opacity: 0.1;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+            z-index: 2;
+            position: relative;
+        }
+
+        .hero-text h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 4rem;
+            font-weight: 800;
+            color: var(--brand-dark-alt);
+            margin-bottom: 1.5rem;
+            line-height: 1.1;
+            opacity: 0;
+            animation: fadeInUp 1s ease 0.2s forwards;
+        }
+
+        .hero-text p {
+            font-size: 1.2rem;
+            color: var(--brand-accent-3);
+            margin-bottom: 2rem;
+            opacity: 0;
+            animation: fadeInUp 1s ease 0.4s forwards;
+        }
+
+        .quick-contact {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            opacity: 0;
+            animation: fadeInUp 1s ease 0.6s forwards;
+        }
+
+        .quick-contact h3 {
+            font-family: 'Playfair Display', serif;
+            color: var(--brand-dark-alt);
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .contact-item:hover {
+            background: rgba(212, 165, 116, 0.1);
+        }
+
+        .contact-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--brand-accent-1), var(--brand-accent-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 6rem 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .section {
+            margin-bottom: 6rem;
+        }
+
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--brand-dark-alt);
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        /* Contact Grid */
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .contact-card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            border: 2px solid transparent;
+            transition: 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .contact-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(135deg, var(--brand-accent-1), var(--brand-accent-2));
+        }
+
+        .contact-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.12);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .card-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, var(--brand-accent-1), var(--brand-accent-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.8rem;
+        }
+
+        .card-header h3 {
+            font-family: 'Playfair Display', serif;
+            color: var(--brand-dark-alt);
+            font-size: 1.4rem;
+        }
+
+        .contact-details {
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding: 0.5rem 0;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: var(--brand-dark-alt);
+            min-width: 80px;
+        }
+
+        .detail-value {
+            color: var(--brand-accent-3);
+            flex: 1;
+        }
+
+        /* Contact Form */
+        .contact-form-card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            max-width: 700px;
+            margin: 3rem auto 0;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: var(--brand-dark-alt);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            border: 2px solid rgba(212, 165, 116, 0.3);
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            color: #333;
+            background: var(--brand-tint);
+            transition: 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--brand-accent-2);
+            background: #fff;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 140px;
+        }
+
+        .contact-submit-btn {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--brand-accent-1), var(--brand-accent-2));
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 1.05rem;
+            cursor: pointer;
+        }
+
+        .contact-submit-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* Hours Table */
+        .hours-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .hours-table th {
+            background: linear-gradient(135deg, var(--brand-accent-1), var(--brand-accent-2));
+            color: white;
+            padding: 1rem;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        .hours-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(212, 165, 116, 0.2);
+            background: white;
+        }
+
+        .hours-table tr:nth-child(even) td {
+            background: rgba(254, 249, 231, 0.5);
+        }
+
+        /* Map Section */
+        .map-container {
+            background: linear-gradient(135deg, var(--brand-dark-alt), var(--brand-accent-3));
+            border-radius: 20px;
+            padding: 3rem;
+            text-align: center;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .map-container::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+            background: url('data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="mountains" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><polygon points="10,5 5,15 15,15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23mountains)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .map-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .map-container h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        /* CTA Section */
+        .cta-section {
+            background: linear-gradient(135deg, var(--brand-accent-1), var(--brand-accent-2));
+            border-radius: 20px;
+            padding: 4rem 2rem;
+            text-align: center;
+            color: white;
+            margin-top: 4rem;
+        }
+
+        .cta-section h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+
+        .btn-white {
+            background: white;
+            color: var(--brand-dark-alt);
+        }
+
+        .btn-white:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+        }
+
+        .btn-outline:hover {
+            background: white;
+            color: var(--brand-accent-2);
+        }
+
+        /* Social Links */
+        .social-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .social-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border-radius: 12px;
+            background: rgba(212, 165, 116, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .social-item:hover {
+            background: rgba(212, 165, 116, 0.2);
+            transform: translateX(4px);
+        }
+
+        .social-icon {
+            font-size: 1.2rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-content {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            .hero-text h1 { font-size: 3rem; }
+            .contact-grid { grid-template-columns: 1fr; }
+            .nav-links { display: none; }
+            .btn-group { flex-direction: column; align-items: center; }
+        }
+    </style>
+    <!-- Acme Storefront API Integration Styles -->
+    <link rel="stylesheet" href="/static/css/integration-styles.css">
+</head>
+<body>
+    <header class="header">
+        <div class="nav-container">
+            <a href="landingPage.html" class="logo">Alpine <span class="goods-text">Gold</span></a>
+            <nav class="nav-links">
+                <a href="landingPage.html">Home</a>
+                <a href="aboutUs.html">About</a>
+                <a href="contactUs.html">Contact</a>
+                <a href="Product_Listing_Page.html">Products</a>
+            </nav>
+            <div style="display:flex;gap:1rem;align-items:center;">
+                <button class="google-signin-btn" id="googleSignInBtn" style="display: none;" aria-label="Sign in with Google">
+                    <svg width="18" height="18" viewBox="0 0 18 18" style="margin-right: 0.5rem;">
+                        <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+                        <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/>
+                        <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707 0-.593.102-1.167.282-1.707V4.96H.957C.347 6.175 0 7.55 0 9s.348 2.825.957 4.04l3.007-2.333z"/>
+                        <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+                    </svg>
+                    Sign in
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="floating-elements">
+            <div class="texture-bg"></div>
+            <div class="mountain-bg"></div>
+        </div>
+        <div class="hero-content">
+            <div class="hero-text">
+                <h1>Get in <span class="goods-text">Touch</span></h1>
+                <p>Find us at our locations below.</p>
+            </div>
+        </div>
+    </section>
+
+    <main class="main-content">
+        <div class="container">
+            <section class="section">
+                <h2 class="section-title">Our Locations</h2>
+                <div class="contact-grid">
+                    <div class="contact-card">
+                        <div class="card-header">
+                            <div class="card-icon">�</div>
+                            <h3>Corporate Address</h3>
+                        </div>
+                        <div class="contact-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Address:</span>
+                                <span class="detail-value">Anna Salai, Subbarayan Nagar,<br>Teynampet, Chennai,<br>Tamil Nadu 600018</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="contact-card">
+                        <div class="card-header">
+                            <div class="card-icon">🛍️</div>
+                            <h3>Recruitment Address</h3>
+                        </div>
+                        <div class="contact-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Address:</span>
+                                <span class="detail-value">Acme Storefront<br>Kechchagitty village, Kannerimukku,<br>Kotagiri<br>The Nilgiris-643217</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">Send Us a Message</h2>
+                <form id="contact-form" class="contact-form-card">
+                    <div class="form-group">
+                        <label for="contact-name">Name</label>
+                        <input type="text" id="contact-name" name="name" placeholder="Your name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contact-email">Email</label>
+                        <input type="email" id="contact-email" name="email" placeholder="your@email.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contact-subject">Subject</label>
+                        <input type="text" id="contact-subject" name="subject" placeholder="What is this about?">
+                    </div>
+                    <div class="form-group">
+                        <label for="contact-message">Message</label>
+                        <textarea id="contact-message" name="message" placeholder="How can we help you?" required></textarea>
+                    </div>
+                    <button type="submit" class="contact-submit-btn">Send Message</button>
+                </form>
+            </section>
+        </div>
+    </main>
+    <!-- Acme Storefront API Integration -->
+    <script src="/static/js/alpine-api.js?v=2.0.4"></script>
+    <script src="/static/js/page-integrations.js"></script>
+    
+    <!-- Enhanced Integration Script -->
+    <script>
+        // Cart display updates
+        window.addEventListener('alpine:cartUpdated', function(event) {
+            var cart = event.detail;
+            
+            // Update cart count elements
+            var countElements = document.querySelectorAll('.cart-count, [data-cart-count], .cart-badge');
+            for (var i = 0; i < countElements.length; i++) {
+                var el = countElements[i];
+                el.textContent = cart.item_count || 0;
+                el.style.display = cart.item_count > 0 ? 'inline' : 'none';
+            }
+            
+            // Update cart totals
+            var totalElements = document.querySelectorAll('.cart-total, [data-cart-total]');
+            for (var i = 0; i < totalElements.length; i++) {
+                totalElements[i].textContent = window.alpineAPI.formatCurrency(cart.subtotal || 0);
+            }
+        });
+        
+        // Authentication display updates
+        window.addEventListener('alpine:authenticated', function(event) {
+            var user = event.detail;
+            
+            // Show auth-required elements
+            var authElements = document.querySelectorAll('[data-auth-required]');
+            for (var i = 0; i < authElements.length; i++) {
+                authElements[i].style.display = 'block';
+            }
+            
+            // Hide guest-only elements
+            var guestElements = document.querySelectorAll('[data-guest-only]');
+            for (var i = 0; i < guestElements.length; i++) {
+                guestElements[i].style.display = 'none';
+            }
+            
+            // Update user name displays
+            var nameElements = document.querySelectorAll('[data-user-name], .user-name');
+            for (var i = 0; i < nameElements.length; i++) {
+                nameElements[i].textContent = user.first_name + ' ' + user.last_name;
+            }
+        });
+        
+        // Handle logout events
+        window.addEventListener('alpine:logout', function() {
+            // Show guest-only elements
+            var guestElements = document.querySelectorAll('[data-guest-only]');
+            for (var i = 0; i < guestElements.length; i++) {
+                guestElements[i].style.display = 'block';
+            }
+            
+            // Hide auth-required elements
+            var authElements = document.querySelectorAll('[data-auth-required]');
+            for (var i = 0; i < authElements.length; i++) {
+                authElements[i].style.display = 'none';
+            }
+        });
+        
+        // Enhanced add-to-cart functionality
+        document.addEventListener('click', function(event) {
+            var addToCartBtn = event.target.closest('.add-to-cart-btn, [data-add-to-cart]');
+            if (!addToCartBtn) return;
+            
+            event.preventDefault();
+            
+            var productId = addToCartBtn.dataset.productId || 
+                           addToCartBtn.getAttribute('data-product-id');
+            
+            if (!productId) {
+                var productCard = addToCartBtn.closest('[data-product-id]');
+                if (productCard) {
+                    productId = productCard.dataset.productId;
+                }
+            }
+            
+            if (!productId) {
+                console.warn('No product ID found for add to cart button');
+                return;
+            }
+            
+            var originalText = addToCartBtn.textContent;
+            addToCartBtn.disabled = true;
+            addToCartBtn.textContent = 'Adding...';
+            
+            window.alpineAPI.addToCart(parseInt(productId), 1).then(function() {
+                addToCartBtn.textContent = 'Added!';
+                addToCartBtn.style.background = '#10b981';
+                
+                setTimeout(function() {
+                    addToCartBtn.textContent = originalText;
+                    addToCartBtn.style.background = '';
+                    addToCartBtn.disabled = false;
+                }, 2000);
+                
+            }).catch(function(error) {
+                addToCartBtn.textContent = originalText;
+                addToCartBtn.disabled = false;
+                window.alpineAPI.showNotification(error.message, 'error');
+            });
+        });
+        
+        // Enhanced form submissions
+        document.addEventListener('submit', function(event) {
+            // Newsletter form
+            var newsletterForm = event.target.closest('.newsletter-form, #newsletter-form');
+            if (newsletterForm) {
+                event.preventDefault();
+                
+                var emailInput = newsletterForm.querySelector('input[type="email"]');
+                if (!emailInput) return;
+                
+                var submitBtn = newsletterForm.querySelector('button[type="submit"], input[type="submit"]');
+                var originalText = submitBtn ? (submitBtn.textContent || submitBtn.value) : '';
+                
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    if (submitBtn.textContent !== undefined) {
+                        submitBtn.textContent = 'Subscribing...';
+                    } else {
+                        submitBtn.value = 'Subscribing...';
+                    }
+                }
+                
+                window.alpineAPI.request('/newsletter/subscribe', {
+                    method: 'POST',
+                    body: JSON.stringify({ email: emailInput.value })
+                }).then(function() {
+                    window.alpineAPI.showNotification('Thank you for subscribing! 🛍️', 'success');
+                    newsletterForm.reset();
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = 'Subscribed!';
+                        } else {
+                            submitBtn.value = 'Subscribed!';
+                        }
+                        
+                        setTimeout(function() {
+                            if (submitBtn.textContent !== undefined) {
+                                submitBtn.textContent = originalText;
+                            } else {
+                                submitBtn.value = originalText;
+                            }
+                            submitBtn.disabled = false;
+                        }, 3000);
+                    }
+                }).catch(function(error) {
+                    window.alpineAPI.showNotification(error.message || 'Newsletter signup failed', 'error');
+                    
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = originalText;
+                        } else {
+                            submitBtn.value = originalText;
+                        }
+                        submitBtn.disabled = false;
+                    }
+                });
+                return;
+            }
+            
+            // Contact form
+            var contactForm = event.target.closest('.contact-form, #contact-form');
+            if (contactForm) {
+                event.preventDefault();
+
+                var submitBtn = contactForm.querySelector('button[type="submit"], input[type="submit"]');
+                var originalText = submitBtn ? (submitBtn.textContent || submitBtn.value) : '';
+
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    if (submitBtn.textContent !== undefined) {
+                        submitBtn.textContent = 'Sending...';
+                    } else {
+                        submitBtn.value = 'Sending...';
+                    }
+                }
+
+                var nameInput = contactForm.querySelector('[name="name"]');
+                var emailInput = contactForm.querySelector('[name="email"]');
+                var subjectInput = contactForm.querySelector('[name="subject"]');
+                var messageInput = contactForm.querySelector('[name="message"]');
+
+                window.alpineAPI.request('/contact', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        name: nameInput ? nameInput.value : '',
+                        email: emailInput ? emailInput.value : '',
+                        subject: subjectInput ? subjectInput.value : '',
+                        message: messageInput ? messageInput.value : ''
+                    })
+                }).then(function() {
+                    window.alpineAPI.showNotification('Thank you for your message! We will get back to you soon. 🛍️', 'success');
+                    contactForm.reset();
+
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = 'Message Sent!';
+                        } else {
+                            submitBtn.value = 'Message Sent!';
+                        }
+
+                        setTimeout(function() {
+                            if (submitBtn.textContent !== undefined) {
+                                submitBtn.textContent = originalText;
+                            } else {
+                                submitBtn.value = originalText;
+                            }
+                            submitBtn.disabled = false;
+                        }, 3000);
+                    }
+                }).catch(function(error) {
+                    window.alpineAPI.showNotification(error.message || 'Failed to send message. Please try again.', 'error');
+
+                    if (submitBtn) {
+                        if (submitBtn.textContent !== undefined) {
+                            submitBtn.textContent = originalText;
+                        } else {
+                            submitBtn.value = originalText;
+                        }
+                        submitBtn.disabled = false;
+                    }
+                });
+            }
+        });
+        
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add smooth transitions to all buttons
+            var buttons = document.querySelectorAll('button, input[type="submit"]');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].style.transition = 'all 0.3s ease';
+            }
+            
+            // Enhance form inputs with focus styles
+            var inputs = document.querySelectorAll('input, textarea, select');
+            for (var i = 0; i < inputs.length; i++) {
+                inputs[i].addEventListener('focus', function() {
+                    this.style.borderColor = '#d4a574';
+                    this.style.boxShadow = '0 0 0 3px rgba(212,165,116,0.1)';
+                });
+                
+                inputs[i].addEventListener('blur', function() {
+                    this.style.borderColor = '';
+                    this.style.boxShadow = '';
+                });
+            }
+        });
+    </script>
+</body>
+</html>

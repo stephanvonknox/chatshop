@@ -1,17 +1,17 @@
-# Ecomom Honey Backend - Complete Setup
+# Acme Storefront Backend - Complete Setup
 
 ## 🎉 Status: FULLY FUNCTIONAL
 
-Your Ecomom Honey e-commerce backend is now complete and operational!
+Your Acme Storefront e-commerce backend is now complete and operational!
 
 ## 📊 What's Working
 
 ### ✅ Core Features
 - **Health Check**: Server monitoring and status
-- **Product Catalog**: 5 sample honey products with full details
+- **Product Catalog**: 5 sample goods products with full details
 - **Shopping Cart**: Session-based cart with add/remove/update
 - **Categories**: Organized product categories
-- **Blog System**: 3 sample blog posts about beekeeping
+- **Blog System**: 3 sample blog posts about craftsmanship
 - **Search**: Full-text search across products and blog posts
 - **Order Processing**: Complete order creation workflow
 - **Promo Codes**: Discount code validation system
@@ -75,7 +75,7 @@ python3 demo.py
 ├── api_client.py         # JavaScript API integration
 ├── README.md             # Documentation
 ├── venv/                 # Virtual environment
-└── honey_ecommerce.db    # SQLite database with sample data
+└── storefront_ecommerce.db    # SQLite database with sample data
 ```
 
 ## 🔗 API Examples
@@ -94,28 +94,28 @@ curl -X POST http://localhost:5000/api/cart/add \
 
 ### Search
 ```bash
-curl "http://localhost:5000/api/search?q=honey"
+curl "http://localhost:5000/api/search?q=goods"
 ```
 
 ## 📝 Sample Data Included
 
 ### Products (5 items)
-- Wildflower Honey 500g - ₹29.99
+- Wildflower Goods 500g - ₹29.99
 - Alpine Squeeze 355ml - ₹24.99  
-- Clover Blossom Honey 750g - ₹34.99
-- Raw Honeycomb 400g - ₹39.99
-- Creamed Honey 500g - ₹32.99
+- Clover Blossom Goods 750g - ₹34.99
+- Artisan Ceramic Dish 400g - ₹39.99
+- Creamed Goods 500g - ₹32.99
 
 ### Categories
-- Wildflower Honey
-- Clover Honey
+- Wildflower Goods
+- Clover Goods
 - Raw Products
 - Specialty Items
 
 ### Blog Posts (3 articles)
-- "The Art of Beekeeping in Alpine Meadows"
-- "Understanding Honey Crystallization"
-- "Health Benefits of Raw Alpine Honey"
+- "The Art of Craftsmanship in Alpine Meadows"
+- "Understanding Goods Crystallization"
+- "Health Benefits of Raw Alpine Goods"
 
 ### Promo Codes
 - WELCOME10 (10% off)

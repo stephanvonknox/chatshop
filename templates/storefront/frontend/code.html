@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Acme Storefront — Promo Code Management</title>
+  <meta name="description" content="Manage promo codes and discounts for Acme Storefront products.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    // Check authentication before page loads
+    (function() {
+      const isLoggedIn = sessionStorage.getItem('admin_logged_in') === 'true';
+      if (!isLoggedIn) {
+        window.location.href = '/superadmin.html';
+      }
+    })();
+  </script>
+
+  <style>
+    /* ===============================
+       DESIGN TOKENS
+    ================================*/
+    :root{
+      --brand-accent-1:#d4a574;
+      --brand-accent-2:#b8860b;
+      --brand-dark:#8b6914;
+      --brand-dark-alt:#2d5016;
+      --brand-accent-3:#4a7c59;
+      --brand-tint:#fef9e7;
+      --white:#fff;
+      --shadow:rgba(0,0,0,.1);
+      --ink:#333;
+      --ink-2:#4a7c59;
+      --ring: 0 0 0 3px rgba(212,165,116,.35);
+      --radius: 18px;
+      --danger:#dc3545;
+      --success:#28a745;
+      --warning:#ffc107;
+      --gray:#6c757d;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--ink);
+      background:var(--brand-tint);
+      line-height:1.6;
+      overflow-x:hidden;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar{width:12px}
+    ::-webkit-scrollbar-track{background:var(--brand-tint)}
+    ::-webkit-scrollbar-thumb{
+      background:linear-gradient(to bottom,var(--brand-accent-1),var(--brand-accent-2));
+      border-radius:6px;
+    }
+
+    /* ===============================
+       HEADER
+    ================================*/
+    header{
+      position:sticky; top:0; z-index:50;
+      background:rgba(254,249,231,.92);
+      backdrop-filter:saturate(120%) blur(14px);
+      border-bottom:1px solid rgba(212,165,116,.20);
+    }
+    .nav{
+      max-width:1600px;margin:0 auto;padding:1rem 2rem;
+      display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    }
+    .logo{
+      display:flex;align-items:center;gap:.5rem;
+      font:700 1.6rem/1 "Playfair Display",serif;
+      color:var(--brand-dark); text-decoration:none;
+    }
+    .logo::before{content:"🛍️";font-size:1.8rem;animation:brandDrip 4s ease-in-out infinite}
+    .nav-right{display:flex;align-items:center;gap:1rem}
+    .admin-badge{
+      background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2));
+      color:#fff; padding:.4rem .8rem; border-radius:999px; font-weight:700; font-size:.85rem;
+    }
+    .btn{
+      border:0;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;
+      padding:.7rem 1.2rem;border-radius:999px;font-weight:700;
+      transition:transform .25s ease, box-shadow .25s ease, background .25s ease, color .25s ease;
+      white-space:nowrap;gap:.5rem;
+    }
+    .btn-sm{padding:.5rem .9rem;font-size:.9rem}
+    .btn-primary{
+      color:#fff;background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2));
+      box-shadow:0 4px 15px rgba(212,165,116,.28);
+    }
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(212,165,116,.38)}
+    .btn-ghost{
+      border:2px solid var(--brand-accent-1); color:var(--brand-dark-alt); background:transparent;
+    }
+    .btn-ghost:hover{background:var(--brand-accent-1);color:#fff}
+    .btn-danger{background:var(--danger);color:#fff}
+    .btn-danger:hover{background:#c82333;transform:translateY(-2px)}
+    .btn-success{background:var(--success);color:#fff}
+    .btn-success:hover{background:#218838;transform:translateY(-2px)}
+
+    /* ===============================
+       MAIN LAYOUT
+    ================================*/
+    .container{max-width:1400px;margin:0 auto;padding:2rem}
+    .page-header{
+      display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;
+      padding-bottom:1rem;border-bottom:2px solid rgba(212,165,116,.2);flex-wrap:wrap;gap:1rem;
+    }
+    .page-title{font:800 2.5rem/1.1 "Playfair Display",serif;color:var(--brand-dark-alt);margin:0}
+    .page-subtitle{color:var(--brand-accent-3);font-size:1.1rem;margin:.5rem 0 0}
+
+    .page-actions{display:flex;align-items:flex-end;gap:1rem;flex-wrap:wrap}
+    .gst-control{display:grid;gap:.35rem;min-width:220px}
+    .gst-control-row{display:flex;gap:.6rem;align-items:center}
+    .gst-control-row .form-input{min-width:160px}
+
+    .shipping-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem 1rem}
+    .shipping-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .6rem;border-radius:12px;border:1px solid rgba(212,165,116,.22);background:rgba(254,249,231,.55)}
+    .shipping-item input{width:18px;height:18px}
+    .shipping-section-title{font-weight:800;color:var(--brand-dark-alt);margin:0 0 .5rem}
+    .shipping-cost-table{width:100%;border-collapse:collapse}
+    .shipping-cost-table th{background:rgba(212,165,116,.08);padding:.85rem 1rem;text-align:left;font-weight:700;color:var(--brand-dark-alt);font-size:.9rem;border-bottom:1px solid rgba(212,165,116,.22)}
+    .shipping-cost-table td{padding:.75rem 1rem;border-bottom:1px solid rgba(212,165,116,.12)}
+    .shipping-cost-input{width:160px}
+    @media(max-width:768px){
+      .shipping-list{grid-template-columns:1fr}
+    }
+
+    /* ===============================
+       STATS CARDS
+    ================================*/
+    .stats-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;margin-bottom:2rem;
+    }
+    .stat-card{
+      background:#fff;border-radius:16px;padding:1.5rem;
+      box-shadow:0 8px 32px rgba(212,165,116,.12);border:1px solid rgba(212,165,116,.1);
+      transition:transform .25s ease, box-shadow .25s ease;
+    }
+    .stat-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(212,165,116,.18)}
+    .stat-header{display:flex;align-items:center;gap:1rem}
+    .stat-icon{font-size:2rem}
+    .stat-value{font-size:2rem;font-weight:800;color:var(--brand-dark-alt);margin:0}
+    .stat-label{color:var(--ink-2);font-weight:600;margin:.25rem 0 0;font-size:.9rem}
+
+    /* ===============================
+       TABLE CONTAINER
+    ================================*/
+    .table-container{
+      background:#fff; border-radius:var(--radius); border:1px solid rgba(212,165,116,.22);
+      box-shadow:0 10px 20px rgba(212,165,116,.15); overflow:hidden;margin-bottom:2rem;
+    }
+    .table-header{
+      padding:1.25rem 1.5rem; border-bottom:1px solid rgba(212,165,116,.22);
+      display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;
+    }
+    .table-title{font:700 1.25rem/1 "Playfair Display",serif;color:var(--brand-dark-alt)}
+    table{width:100%;border-collapse:collapse}
+    th{
+      background:rgba(212,165,116,.08); padding:1rem 1.25rem; text-align:left; font-weight:700;
+      color:var(--brand-dark-alt); font-size:.9rem; border-bottom:1px solid rgba(212,165,116,.22);
+    }
+    td{padding:1rem 1.25rem;border-bottom:1px solid rgba(212,165,116,.12)}
+    tr:hover{background:rgba(212,165,116,.05)}
+    .promo-code-cell{font-family:monospace;font-weight:700;font-size:1.1rem;color:var(--brand-dark)}
+    .status-badge{
+      padding:.35rem .7rem;border-radius:999px;font-size:.8rem;font-weight:600;
+    }
+    .status-active{background:rgba(40,167,69,.1);color:var(--success)}
+    .status-inactive{background:rgba(108,117,125,.1);color:#6c757d}
+    .status-expired{background:rgba(220,53,69,.1);color:var(--danger)}
+    .action-btns{display:flex;gap:.5rem}
+    .empty-state{text-align:center;padding:3rem 2rem;color:var(--brand-accent-3)}
+    .empty-icon{font-size:4rem;margin-bottom:1rem}
+
+    /* ===============================
+       MODAL STYLES
+    ================================*/
+    .modal{
+      position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.4);
+      backdrop-filter:blur(6px);z-index:100;padding:1.5rem;
+    }
+    .modal.active{display:grid}
+    .modal-content{
+      max-width:600px;width:100%;background:#fff;border-radius:22px;overflow:hidden;
+      box-shadow:0 30px 60px rgba(10,10,10,.25);border:1px solid rgba(212,165,116,.26);
+      animation:modalPop .25s ease both;max-height:90vh;overflow-y:auto;
+    }
+    .modal-header{
+      padding:1.5rem 2rem;border-bottom:1px solid rgba(212,165,116,.22);
+      display:flex;justify-content:space-between;align-items:center;
+    }
+    .modal-title{font:700 1.4rem/1 "Playfair Display",serif;color:var(--brand-dark-alt)}
+    .modal-close{
+      width:36px;height:36px;border:2px solid rgba(212,165,116,.5);border-radius:999px;
+      background:#fff;display:grid;place-items:center;cursor:pointer;transition:all .2s ease;font-size:1.2rem;
+    }
+    .modal-close:hover{background:linear-gradient(135deg,var(--brand-accent-1),var(--brand-accent-2));color:#fff;border-color:transparent}
+    .modal-body{padding:2rem}
+    .modal-footer{
+      padding:1.5rem 2rem;border-top:1px solid rgba(212,165,116,.22);
+      display:flex;justify-content:flex-end;gap:1rem;
+    }
+
+    /* ===============================
+       FORM STYLING
+    ================================*/
+    .form-grid{display:grid;gap:1.5rem}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+    .form-group{display:grid;gap:.5rem}
+    .form-label{font-weight:600;color:var(--brand-dark-alt)}
+    .form-input, .form-textarea, .form-select{
+      padding:.75rem 1rem;border:2px solid rgba(212,165,116,.35);border-radius:12px;
+      outline:none;transition:border .2s ease, box-shadow .2s ease;background:#fff;font-size:1rem;
+    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus{
+      border-color:var(--brand-accent-1);box-shadow:var(--ring);
+    }
+    .form-hint{font-size:.85rem;color:var(--brand-accent-3)}
+    .form-radio-group{display:flex;gap:1.5rem}
+    .form-radio{display:flex;align-items:center;gap:.5rem;cursor:pointer}
+    .form-radio input{cursor:pointer}
+
+    /* ===============================
+       NOTIFICATIONS
+    ================================*/
+    .notification{
+      position:fixed;top:100px;right:20px;padding:1rem 1.5rem;border-radius:12px;
+      color:#fff;font-weight:600;z-index:200;animation:slideIn .3s ease;
+      display:flex;align-items:center;gap:.75rem;max-width:400px;
+    }
+    .notification.success{background:var(--success)}
+    .notification.error{background:var(--danger)}
+    @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+    @keyframes slideOut{from{transform:translateX(0);opacity:1}to{transform:translateX(100%);opacity:0}}
+
+    /* ===============================
+       LOADING
+    ================================*/
+    .loading-spinner{
+      display:inline-block;width:20px;height:20px;
+      border:3px solid rgba(212,165,116,.3);border-radius:50%;
+      border-top-color:var(--brand-accent-1);animation:spin 1s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes brandDrip{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+    @keyframes modalPop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+
+    /* ===============================
+       RESPONSIVE
+    ================================*/
+    @media(max-width:768px){
+      .container{padding:1rem}
+      .page-header{flex-direction:column;text-align:center}
+      .stats-grid{grid-template-columns:1fr 1fr}
+      .form-row{grid-template-columns:1fr}
+      .table-container{overflow-x:auto}
+      table{min-width:700px}
+    }
+    @media(max-width:480px){
+      .stats-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <!-- ===============================
+       HEADER
+  ================================== -->
+  <header>
+    <div class="nav">
+      <a class="logo" href="/landingPage.html">Acme Storefront</a>
+      <div class="nav-right">
+        <span class="admin-badge">🎫 Promo Codes</span>
+        <a class="btn btn-ghost btn-sm" href="/admin.html">← Back to Admin</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===============================
+       MAIN CONTENT
+  ================================== -->
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Promo Code Management</h1>
+        <p class="page-subtitle">Create and manage discount codes for customers</p>
+      </div>
+      <div class="page-actions">
+        <div class="gst-control">
+          <label class="form-label" for="gstRateInput">GST</label>
+          <div class="gst-control-row">
+            <input type="text" id="gstRateInput" class="form-input" placeholder="e.g. 3">
+            <button class="btn btn-primary btn-sm" onclick="saveGstRate()">Save</button>
+          </div>
+          <div class="form-hint">Rate in % (prices are GST-inclusive; cart will show GST amount)</div>
+        </div>
+
+        <button class="btn btn-ghost btn-sm" onclick="openShippingModal()">shipping</button>
+
+        <button class="btn btn-primary" onclick="openCreateModal()">
+          <span>➕</span> Create Promo Code
+        </button>
+      </div>
+    </div>
+
+    <!-- STATS CARDS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-header">
+          <div class="stat-icon">🎫</div>
+          <div>
+            <div class="stat-value" id="totalCodes">0</div>
+            <div class="stat-label">Total Codes</div>
+          </div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-header">
+          <div class="stat-icon">✅</div>
+          <div>
+            <div class="stat-value" id="activeCodes">0</div>
+            <div class="stat-label">Active Codes</div>
+          </div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-header">
+          <div class="stat-icon">📊</div>
+          <div>
+            <div class="stat-value" id="totalUses">0</div>
+            <div class="stat-label">Total Uses</div>
+          </div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-header">
+          <div class="stat-icon">💰</div>
+          <div>
+            <div class="stat-value" id="totalDiscount">₹0</div>
+            <div class="stat-label">Discount Given</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROMO CODES TABLE -->
+    <div class="table-container">
+      <div class="table-header">
+        <h2 class="table-title">🎫 All Promo Codes</h2>
+      </div>
+      <div id="promoTableContainer">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Discount</th>
+              <th>Min Order</th>
+              <th>Usage</th>
+              <th>Expires</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="promoTableBody">
+            <tr>
+              <td colspan="7" style="text-align:center;padding:2rem">
+                <div class="loading-spinner"></div>
+                <p style="margin-top:1rem;color:var(--brand-accent-3)">Loading promo codes...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===============================
+       CREATE/EDIT MODAL
+  ================================== -->
+  <div class="modal" id="promoModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Create Promo Code</h2>
+        <div class="modal-close" onclick="closeModal()">×</div>
+      </div>
+
+      <form id="promoForm" class="modal-body">
+        <div class="form-grid">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="promoCode">Promo Code *</label>
+              <input type="text" id="promoCode" class="form-input" placeholder="SUMMER10" required style="text-transform:uppercase">
+              <div class="form-hint">Will be converted to uppercase</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="promoDescription">Description</label>
+              <input type="text" id="promoDescription" class="form-input" placeholder="Summer sale discount">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Discount Type *</label>
+            <div class="form-radio-group">
+              <label class="form-radio">
+                <input type="radio" name="discountType" value="percentage" checked>
+                <span>Percentage (%)</span>
+              </label>
+              <label class="form-radio">
+                <input type="radio" name="discountType" value="fixed">
+                <span>Fixed Amount (₹)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="discountValue">Discount Value *</label>
+              <input type="number" id="discountValue" class="form-input" placeholder="10" min="0" step="0.01" required>
+              <div class="form-hint" id="discountHelp">10 = 10% off</div>
+            </div>
+
+            <div class="form-group" id="discountCapGroup">
+              <label class="form-label" for="discountCap">Max Discount (₹)</label>
+              <input type="number" id="discountCap" class="form-input" placeholder="500" min="0" step="0.01">
+              <div class="form-hint">Cap for percentage discounts</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="minOrderAmount">Minimum Order (₹)</label>
+              <input type="number" id="minOrderAmount" class="form-input" placeholder="500" min="0" step="0.01">
+              <div class="form-hint">Min order to use code</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="usageLimit">Usage Limit</label>
+              <input type="number" id="usageLimit" class="form-input" placeholder="100" min="1">
+              <div class="form-hint">Max number of uses</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="validFrom">Valid From</label>
+              <input type="datetime-local" id="validFrom" class="form-input">
+              <div class="form-hint">Leave empty to start now</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="validUntil">Valid Until *</label>
+              <input type="datetime-local" id="validUntil" class="form-input" required>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" id="submitBtn" onclick="savePromo()">
+          <span id="submitIcon">💾</span>
+          <span id="submitText">Create Code</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===============================
+       SHIPPING MODAL
+  ================================== -->
+  <div class="modal" id="shippingModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title">Shipping</h2>
+        <div class="modal-close" onclick="closeShippingModal()">×</div>
+      </div>
+
+      <div class="modal-body">
+        <p class="page-subtitle" style="margin:0 0 1rem">Select Indian States / UTs available for shipping.</p>
+
+        <div class="shipping-section-title">States</div>
+        <div class="shipping-list" id="shippingStatesList"></div>
+
+        <div style="height:1rem"></div>
+        <div class="shipping-section-title">Union Territories</div>
+        <div class="shipping-list" id="shippingUtsList"></div>
+
+        <div style="height:1.25rem"></div>
+        <div class="shipping-section-title">Shipping Cost by Weight</div>
+        <p class="form-hint" style="margin:0 0 .75rem">Enter shipping cost for each weight slab (multiples of 250g).</p>
+        <div style="overflow:auto">
+          <table class="shipping-cost-table" aria-label="Shipping cost by weight">
+            <thead>
+              <tr>
+                <th style="width:40%">Weight</th>
+                <th>Shipping Cost (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="shippingCostTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeShippingModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="saveShippingRegions()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===============================
+       SCRIPTS
+  ================================== -->
+  <script>
+    // ===============================
+    // STATE
+    // ===============================
+    let promoCodes = [];
+    let currentPromo = null;
+
+    // ===============================
+    // INITIALIZATION
+    // ===============================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadPromoCodes();
+      setupEventListeners();
+      loadGstRate();
+      loadShippingSettingsFromBackend().finally(() => initShippingModal());
+    });
+
+    async function loadGstRate() {
+      const input = document.getElementById('gstRateInput');
+      if (!input) return;
+
+      try {
+        const response = await fetch('/api/gst', { credentials: 'include' });
+        if (!response.ok) return;
+        const data = await response.json();
+        const rate = typeof data.gst_rate === 'number' ? data.gst_rate : parseFloat(data.gst_rate);
+        input.value = Number.isFinite(rate) ? String(rate) : '';
+      } catch (e) {
+        console.warn('Failed to load GST rate', e);
+      }
+    }
+
+    async function saveGstRate() {
+      const input = document.getElementById('gstRateInput');
+      if (!input) return;
+
+      const raw = (input.value || '').trim();
+      const rate = raw === '' ? 0 : parseFloat(raw);
+
+      if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
+        showNotification('GST must be a number between 0 and 100', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/admin/gst', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ gst_rate: rate })
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) {
+          showNotification('GST updated successfully!', 'success');
+          input.value = String(data.gst_rate ?? rate);
+        } else {
+          showNotification(data.error || 'Failed to update GST', 'error');
+        }
+      } catch (e) {
+        console.error('Failed to update GST', e);
+        showNotification('Failed to update GST', 'error');
+      }
+    }
+
+    function setupEventListeners() {
+      // Discount type change
+      document.querySelectorAll('input[name="discountType"]').forEach(radio => {
+        radio.addEventListener('change', updateDiscountTypeDisplay);
+      });
+
+      // Close modal on outside click
+      document.getElementById('promoModal').addEventListener('click', (e) => {
+        if (e.target.id === 'promoModal') closeModal();
+      });
+
+      // Enter key on form
+      document.getElementById('promoForm').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          savePromo();
+        }
+      });
+
+      // Close shipping modal on outside click
+      document.getElementById('shippingModal').addEventListener('click', (e) => {
+        if (e.target.id === 'shippingModal') closeShippingModal();
+      });
+    }
+
+    // ===============================
+    // SHIPPING SETTINGS
+    // - Backend persisted (site-wide) via /api/shipping-settings
+    // - localStorage used as fallback cache
+    // ===============================
+    const SHIPPING_STORAGE_KEY = 'shipping_regions_v1';
+    const SHIPPING_COSTS_STORAGE_KEY = 'shipping_costs_v1';
+
+    let shippingSettingsCache = { regions: [], costs: {} };
+
+    const INDIA_STATES = [
+      'Andhra Pradesh',
+      'Arunachal Pradesh',
+      'Assam',
+      'Bihar',
+      'Chhattisgarh',
+      'Goa',
+      'Gujarat',
+      'Haryana',
+      'Himachal Pradesh',
+      'Jharkhand',
+      'Karnataka',
+      'Kerala',
+      'Madhya Pradesh',
+      'Maharashtra',
+      'Manipur',
+      'Meghalaya',
+      'Mizoram',
+      'Nagaland',
+      'Odisha',
+      'Punjab',
+      'Rajasthan',
+      'Sikkim',
+      'Tamil Nadu',
+      'Telangana',
+      'Tripura',
+      'Uttar Pradesh',
+      'Uttarakhand',
+      'West Bengal'
+    ];
+
+    const INDIA_UTS = [
+      'Andaman and Nicobar Islands',
+      'Chandigarh',
+      'Dadra and Nagar Haveli and Daman and Diu',
+      'Delhi',
+      'Jammu and Kashmir',
+      'Ladakh',
+      'Lakshadweep',
+      'Puducherry'
+    ];
+
+    const SHIPPING_WEIGHT_STEPS_G = Array.from({ length: 20 }, (_, i) => (i + 1) * 250); // 250g..5000g
+
+    function getStoredShippingRegions() {
+      try {
+        const raw = localStorage.getItem(SHIPPING_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function getStoredShippingCosts() {
+      try {
+        const raw = localStorage.getItem(SHIPPING_COSTS_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function setStoredShippingCosts(costs) {
+      try {
+        localStorage.setItem(SHIPPING_COSTS_STORAGE_KEY, JSON.stringify(costs));
+      } catch (e) {
+        console.warn('Failed to persist shipping costs', e);
+      }
+    }
+
+    function setStoredShippingRegions(regions) {
+      try {
+        localStorage.setItem(SHIPPING_STORAGE_KEY, JSON.stringify(regions));
+      } catch (e) {
+        console.warn('Failed to persist shipping regions', e);
+      }
+    }
+
+    async function loadShippingSettingsFromBackend() {
+      try {
+        const resp = await fetch('/api/shipping-settings', { credentials: 'include' });
+        if (!resp.ok) {
+          shippingSettingsCache = {
+            regions: getStoredShippingRegions(),
+            costs: getStoredShippingCosts()
+          };
+          return shippingSettingsCache;
+        }
+        const data = await resp.json();
+        const regions = Array.isArray(data.regions) ? data.regions.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()) : [];
+        const costs = (data.costs && typeof data.costs === 'object') ? data.costs : {};
+
+        shippingSettingsCache = { regions, costs };
+
+        // Cache locally for resilience
+        setStoredShippingRegions(regions);
+        setStoredShippingCosts(costs);
+
+        return shippingSettingsCache;
+      } catch (e) {
+        console.warn('Failed to load shipping settings from backend', e);
+        shippingSettingsCache = {
+          regions: getStoredShippingRegions(),
+          costs: getStoredShippingCosts()
+        };
+        return shippingSettingsCache;
+      }
+    }
+
+    function initShippingModal() {
+      const statesContainer = document.getElementById('shippingStatesList');
+      const utsContainer = document.getElementById('shippingUtsList');
+      const costsTbody = document.getElementById('shippingCostTableBody');
+      if (!statesContainer || !utsContainer || !costsTbody) return;
+
+      const effectiveRegions = (shippingSettingsCache.regions && shippingSettingsCache.regions.length)
+        ? shippingSettingsCache.regions
+        : getStoredShippingRegions();
+
+      const stored = new Set(effectiveRegions);
+
+      statesContainer.innerHTML = INDIA_STATES.map((name) => {
+        const id = `ship_${name.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}`;
+        const checked = stored.has(name) ? 'checked' : '';
+        return `
+          <label class="shipping-item" for="${id}">
+            <input type="checkbox" id="${id}" data-region="${name}" ${checked}>
+            <span>${name}</span>
+          </label>
+        `;
+      }).join('');
+
+      utsContainer.innerHTML = INDIA_UTS.map((name) => {
+        const id = `ship_${name.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}`;
+        const checked = stored.has(name) ? 'checked' : '';
+        return `
+          <label class="shipping-item" for="${id}">
+            <input type="checkbox" id="${id}" data-region="${name}" ${checked}>
+            <span>${name}</span>
+          </label>
+        `;
+      }).join('');
+
+      const storedCosts = (shippingSettingsCache.costs && typeof shippingSettingsCache.costs === 'object')
+        ? shippingSettingsCache.costs
+        : getStoredShippingCosts();
+      costsTbody.innerHTML = SHIPPING_WEIGHT_STEPS_G.map((g) => {
+        const key = String(g);
+        const val = storedCosts[key];
+        const display = (val === 0 || val === '0' || val) ? String(val) : '';
+        return `
+          <tr>
+            <td>${g} g</td>
+            <td>
+              <input type="number" class="form-input shipping-cost-input" min="0" step="0.01" data-weight-g="${g}" placeholder="0" value="${display}">
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function openShippingModal() {
+      await loadShippingSettingsFromBackend();
+      initShippingModal();
+      document.getElementById('shippingModal').classList.add('active');
+    }
+
+    function closeShippingModal() {
+      document.getElementById('shippingModal').classList.remove('active');
+    }
+
+    async function saveShippingRegions() {
+      const modal = document.getElementById('shippingModal');
+      const checked = Array.from(modal.querySelectorAll('input[type="checkbox"][data-region]:checked'))
+        .map((el) => el.getAttribute('data-region'))
+        .filter(Boolean);
+
+      const costs = {};
+      Array.from(modal.querySelectorAll('input[data-weight-g]')).forEach((el) => {
+        const g = el.getAttribute('data-weight-g');
+        const raw = (el.value || '').trim();
+        if (!g) return;
+        if (raw === '') {
+          return;
+        }
+        const num = parseFloat(raw);
+        if (Number.isFinite(num) && num >= 0) {
+          costs[String(g)] = num;
+        }
+      });
+
+      // Always cache locally
+      setStoredShippingRegions(checked);
+      setStoredShippingCosts(costs);
+
+      // Persist site-wide
+      try {
+        const resp = await fetch('/api/admin/shipping-settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ regions: checked, costs })
+        });
+
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok) {
+          shippingSettingsCache = {
+            regions: Array.isArray(data.regions) ? data.regions : checked,
+            costs: (data.costs && typeof data.costs === 'object') ? data.costs : costs
+          };
+          showNotification('Shipping settings saved!', 'success');
+          closeShippingModal();
+          return;
+        }
+
+        showNotification(data.error || 'Failed to save shipping settings', 'error');
+      } catch (e) {
+        console.error('Failed to save shipping settings', e);
+        showNotification('Failed to save shipping settings', 'error');
+      }
+    }
+
+    function updateDiscountTypeDisplay() {
+      const discountType = document.querySelector('input[name="discountType"]:checked').value;
+      const discountCapGroup = document.getElementById('discountCapGroup');
+      const discountHelp = document.getElementById('discountHelp');
+
+      if (discountType === 'percentage') {
+        discountCapGroup.style.display = 'block';
+        discountHelp.textContent = '10 = 10% off';
+      } else {
+        discountCapGroup.style.display = 'none';
+        discountHelp.textContent = '100 = ₹100 off';
+      }
+    }
+
+    // ===============================
+    // API FUNCTIONS
+    // ===============================
+    async function loadPromoCodes() {
+      try {
+        const [codesResponse, statsResponse] = await Promise.all([
+          fetch('/api/admin/promo-codes', { credentials: 'include' }),
+          fetch('/api/admin/promo-codes/stats', { credentials: 'include' })
+        ]);
+
+        if (!codesResponse.ok) {
+          if (codesResponse.status === 401 || codesResponse.status === 403) {
+            showNotification('Session expired. Redirecting to login...', 'error');
+            setTimeout(() => window.location.href = '/superadmin.html', 1500);
+            return;
+          }
+          throw new Error('Failed to load promo codes');
+        }
+
+        const codesData = await codesResponse.json();
+        const statsData = await statsResponse.json();
+
+        promoCodes = codesData.promo_codes || [];
+        renderStats(statsData.stats || {});
+        renderPromoTable();
+
+      } catch (error) {
+        console.error('Load error:', error);
+        showNotification('Failed to load promo codes', 'error');
+      }
+    }
+
+    async function savePromo() {
+      const submitBtn = document.getElementById('submitBtn');
+      const submitText = document.getElementById('submitText');
+      const submitIcon = document.getElementById('submitIcon');
+
+      // Validate form
+      const code = document.getElementById('promoCode').value.trim().toUpperCase();
+      const validUntil = document.getElementById('validUntil').value;
+      const discountValue = parseFloat(document.getElementById('discountValue').value);
+
+      if (!code || !validUntil || isNaN(discountValue) || discountValue <= 0) {
+        showNotification('Please fill in all required fields', 'error');
+        return;
+      }
+
+      const formData = {
+        code: code,
+        description: document.getElementById('promoDescription').value.trim(),
+        discount_type: document.querySelector('input[name="discountType"]:checked').value,
+        discount_value: discountValue,
+        discount_cap: parseFloat(document.getElementById('discountCap').value) || null,
+        minimum_order_amount: parseFloat(document.getElementById('minOrderAmount').value) || null,
+        usage_limit: parseInt(document.getElementById('usageLimit').value) || null,
+        valid_from: document.getElementById('validFrom').value || null,
+        valid_until: validUntil,
+        is_active: true
+      };
+
+      const isEdit = !!currentPromo;
+
+      try {
+        submitBtn.disabled = true;
+        submitText.textContent = isEdit ? 'Updating...' : 'Creating...';
+        submitIcon.textContent = '⏳';
+
+        const url = isEdit
+          ? `/api/admin/promo-codes/${currentPromo.id}`
+          : '/api/admin/promo-codes';
+
+        const response = await fetch(url, {
+          method: isEdit ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(formData)
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          showNotification(`Promo code ${isEdit ? 'updated' : 'created'} successfully!`, 'success');
+          closeModal();
+          loadPromoCodes();
+        } else {
+          showNotification(data.error || 'Failed to save promo code', 'error');
+        }
+
+      } catch (error) {
+        console.error('Save error:', error);
+        showNotification('Failed to save promo code', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitText.textContent = isEdit ? 'Update Code' : 'Create Code';
+        submitIcon.textContent = '💾';
+      }
+    }
+
+    async function togglePromo(promoId) {
+      const promo = promoCodes.find(p => p.id === promoId);
+      if (!promo) return;
+
+      const newStatus = !promo.is_active;
+      const action = newStatus ? 'enable' : 'disable';
+
+      if (!confirm(`${action.charAt(0).toUpperCase() + action.slice(1)} promo code "${promo.code}"?`)) return;
+
+      try {
+        const response = await fetch(`/api/admin/promo-codes/${promoId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ ...promo, is_active: newStatus })
+        });
+
+        if (response.ok) {
+          showNotification(`Promo code ${action}d!`, 'success');
+          loadPromoCodes();
+        } else {
+          const data = await response.json();
+          showNotification(data.error || `Failed to ${action}`, 'error');
+        }
+      } catch (error) {
+        showNotification(`Failed to ${action}`, 'error');
+      }
+    }
+
+    async function deletePromo(promoId) {
+      const promo = promoCodes.find(p => p.id === promoId);
+      if (!promo) return;
+
+      if (!confirm(`Permanently delete "${promo.code}"? This cannot be undone.`)) return;
+
+      try {
+        const response = await fetch(`/api/admin/promo-codes/${promoId}`, {
+          method: 'DELETE',
+          credentials: 'include'
+        });
+
+        if (response.ok) {
+          showNotification('Promo code deleted!', 'success');
+          loadPromoCodes();
+        } else {
+          const data = await response.json();
+          showNotification(data.error || 'Failed to delete', 'error');
+        }
+      } catch (error) {
+        showNotification('Failed to delete', 'error');
+      }
+    }
+
+    // ===============================
+    // RENDER FUNCTIONS
+    // ===============================
+    function renderStats(stats) {
+      document.getElementById('totalCodes').textContent = stats.total_codes || 0;
+      document.getElementById('activeCodes').textContent = stats.active_codes || 0;
+      document.getElementById('totalUses').textContent = stats.total_uses || 0;
+      document.getElementById('totalDiscount').textContent = `₹${(stats.total_discount || 0).toFixed(0)}`;
+    }
+
+    function renderPromoTable() {
+      const tbody = document.getElementById('promoTableBody');
+
+      if (promoCodes.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <div class="empty-icon">🎫</div>
+                <h3>No promo codes yet</h3>
+                <p>Create your first discount code to get started</p>
+              </div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = promoCodes.map(promo => {
+        const status = getPromoStatus(promo);
+        const discountText = promo.discount_type === 'percentage'
+          ? `${promo.discount_value}%`
+          : `₹${promo.discount_value}`;
+        const minOrder = promo.minimum_order_amount ? `₹${promo.minimum_order_amount}` : '-';
+        const usage = promo.usage_limit 
+          ? `${promo.used_count || 0}/${promo.usage_limit}`
+          : `${promo.used_count || 0}`;
+        const expires = promo.valid_until 
+          ? new Date(promo.valid_until).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })
+          : '-';
+
+        return `
+          <tr>
+            <td class="promo-code-cell">${promo.code}</td>
+            <td>${discountText}${promo.discount_cap ? ` (max ₹${promo.discount_cap})` : ''}</td>
+            <td>${minOrder}</td>
+            <td>${usage}</td>
+            <td>${expires}</td>
+            <td><span class="status-badge status-${status.class}">${status.text}</span></td>
+            <td>
+              <div class="action-btns">
+                <button class="btn btn-ghost btn-sm" onclick="editPromo(${promo.id})" title="Edit">✏️</button>
+                <button class="btn ${promo.is_active ? 'btn-danger' : 'btn-success'} btn-sm" onclick="togglePromo(${promo.id})" title="${promo.is_active ? 'Disable' : 'Enable'}">
+                  ${promo.is_active ? '🚫' : '✅'}
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="deletePromo(${promo.id})" title="Delete">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function getPromoStatus(promo) {
+      const now = new Date();
+      const validUntil = promo.valid_until ? new Date(promo.valid_until) : null;
+
+      if (!promo.is_active) {
+        return { text: 'Inactive', class: 'inactive' };
+      }
+      if (validUntil && now > validUntil) {
+        return { text: 'Expired', class: 'expired' };
+      }
+      if (promo.usage_limit && promo.used_count >= promo.usage_limit) {
+        return { text: 'Used Up', class: 'inactive' };
+      }
+      return { text: 'Active', class: 'active' };
+    }
+
+    // ===============================
+    // MODAL FUNCTIONS
+    // ===============================
+    function openCreateModal() {
+      document.getElementById('modalTitle').textContent = 'Create Promo Code';
+      document.getElementById('submitText').textContent = 'Create Code';
+      document.getElementById('promoForm').reset();
+      currentPromo = null;
+      updateDiscountTypeDisplay();
+      
+      // Set default expiry to 30 days from now
+      const defaultExpiry = new Date();
+      defaultExpiry.setDate(defaultExpiry.getDate() + 30);
+      document.getElementById('validUntil').value = defaultExpiry.toISOString().slice(0, 16);
+      
+      document.getElementById('promoModal').classList.add('active');
+    }
+
+    function editPromo(promoId) {
+      const promo = promoCodes.find(p => p.id === promoId);
+      if (!promo) return;
+
+      currentPromo = promo;
+      document.getElementById('modalTitle').textContent = 'Edit Promo Code';
+      document.getElementById('submitText').textContent = 'Update Code';
+
+      document.getElementById('promoCode').value = promo.code;
+      document.getElementById('promoDescription').value = promo.description || '';
+      document.querySelector(`input[name="discountType"][value="${promo.discount_type}"]`).checked = true;
+      document.getElementById('discountValue').value = promo.discount_value;
+      document.getElementById('discountCap').value = promo.discount_cap || '';
+      document.getElementById('minOrderAmount').value = promo.minimum_order_amount || '';
+      document.getElementById('usageLimit').value = promo.usage_limit || '';
+
+      if (promo.valid_from) {
+        document.getElementById('validFrom').value = new Date(promo.valid_from).toISOString().slice(0, 16);
+      }
+      if (promo.valid_until) {
+        document.getElementById('validUntil').value = new Date(promo.valid_until).toISOString().slice(0, 16);
+      }
+
+      updateDiscountTypeDisplay();
+      document.getElementById('promoModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('promoModal').classList.remove('active');
+      currentPromo = null;
+    }
+
+    // ===============================
+    // NOTIFICATION
+    // ===============================
+    function showNotification(message, type = 'success') {
+      // Remove existing notifications
+      document.querySelectorAll('.notification').forEach(n => n.remove());
+
+      const notification = document.createElement('div');
+      notification.className = `notification ${type}`;
+      notification.innerHTML = `
+        <span>${type === 'success' ? '✓' : '⚠'}</span>
+        <span>${message}</span>
+      `;
+      document.body.appendChild(notification);
+
+      setTimeout(() => {
+        notification.style.animation = 'slideOut .3s ease forwards';
+        setTimeout(() => notification.remove(), 300);
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

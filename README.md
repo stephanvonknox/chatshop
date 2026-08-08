@@ -3,8 +3,8 @@
 `superapp/` is a local platform: give it a feature checklist or a `.md` design
 brief (optionally theme-interpreted via Groq) and it spins up a fully working,
 independently running, live-themeable copy of an e-commerce app under its own
-`/<name>/` subpath. `templates/honey-store/` is the first template it clones
-from — a complete honey e-commerce site (Flask backend + HTML/CSS/JS
+`/<name>/` subpath. `templates/storefront/` is the first template it clones
+from — a complete goods e-commerce site (Flask backend + HTML/CSS/JS
 frontend) that doubles as both a real product on its own and the seed every
 generated app starts from.
 
@@ -34,7 +34,7 @@ chatshop/                          ← monorepo root
 │   └── tests/                     # Platform's own tests
 │
 ├── templates/                     ← Registry of buildable app templates
-│   └── honey-store/                # First template (also a real, complete app)
+│   └── storefront/                # First template (also a real, complete app)
 │       ├── backend/                # Python/Flask API server
 │       │   ├── app.py              # App wiring: config, blueprint registration
 │       │   ├── features/           # Business logic, one folder per feature
@@ -58,7 +58,7 @@ chatshop/                          ← monorepo root
 │   └── server.js, *.js …
 │
 ├── services/                      ← Standalone microservices
-│   ├── honey/                     # Honey service (Python)
+│   ├── goods/                     # Goods service (Python)
 │   └── reel-creators/             # Reel creators service
 │
 ├── infra/                         ← All infrastructure configuration
@@ -69,8 +69,8 @@ chatshop/                          ← monorepo root
 ├── docs/                          ← Documentation
 │   └── archive/                   # Backup/archived files
 │
-├── docker-compose.yml             ← Docker orchestration (honey-store template)
-├── pytest.ini                     ← Test paths across superapp/ and templates/honey-store/
+├── docker-compose.yml             ← Docker orchestration (storefront template)
+├── pytest.ini                     ← Test paths across superapp/ and templates/storefront/
 ├── .gitignore
 ├── robots.txt / sitemap.xml
 └── README.md
@@ -90,7 +90,7 @@ chmod +x infra/scripts/setup.sh
 
 ```bash
 # 1. Create and activate virtual environment
-cd templates/honey-store/backend
+cd templates/storefront/backend
 python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 
@@ -116,7 +116,7 @@ python -m superapp.app
 
 The factory UI starts at `http://127.0.0.1:5055` — pick features (or drop a
 `.md` design brief), generate, and it launches a live copy of
-`templates/honey-store/` under its own `/<slug>/` subpath.
+`templates/storefront/` under its own `/<slug>/` subpath.
 
 ### Option 3: Frontend Integration
 
@@ -124,15 +124,15 @@ The factory UI starts at `http://127.0.0.1:5055` — pick features (or drop a
 2. Include the frontend integration script:
 
 ```html
-<script src="templates/honey-store/frontend/static/js/frontend-integration.js"></script>
+<script src="templates/storefront/frontend/static/js/frontend-integration.js"></script>
 ```
 
 3. The frontend will automatically connect to the backend API
 
-## 🍯 Features
+## 🛍️ Features
 
 ### E-commerce Core
-- ✅ **Product Catalog** - Honey varieties with detailed descriptions
+- ✅ **Product Catalog** - Goods varieties with detailed descriptions
 - ✅ **Shopping Cart** - Add, update, remove items with session persistence
 - ✅ **Order Processing** - Complete checkout workflow
 - ✅ **Inventory Management** - Stock tracking and availability
@@ -140,15 +140,15 @@ The factory UI starts at `http://127.0.0.1:5055` — pick features (or drop a
 - ✅ **Tax & Shipping** - Automatic calculation with free shipping over $75
 
 ### Content Management
-- ✅ **Blog System** - Educational content about honey and beekeeping
+- ✅ **Blog System** - Educational content about goods and craftsmanship
 - ✅ **Product Reviews** - Customer ratings and comments
 - ✅ **Search** - Global search across products and blog posts
 - ✅ **Categories** - Product organization (Wildflower, Single Blossom, Raw)
 
 ### Frontend Design
 - ✅ **Responsive Design** - Works on all devices
-- ✅ **Interactive Elements** - Animated honey jars, floating bees
-- ✅ **Modern UI** - Beautiful mountain honey theme
+- ✅ **Interactive Elements** - Animated goods jars, floating sparkles
+- ✅ **Modern UI** - Beautiful mountain goods theme
 - ✅ **Performance** - Optimized animations and interactions
 
 ### Backend API
@@ -163,16 +163,16 @@ The factory UI starts at `http://127.0.0.1:5055` — pick features (or drop a
 The system includes realistic sample data:
 
 ### Products
-- **Wildflower Honey (500g)** - $64.99 - Premium alpine honey
+- **Wildflower Goods (500g)** - $64.99 - Premium alpine goods
 - **Alpine Squeeze (12oz)** - $24.99 - Convenient squeeze bottle
-- **Clover Blossom Honey (16oz)** - $34.99 - Mild, sweet honey
-- **Lavender Honey (8oz)** - $42.99 - Gourmet floral honey
-- **Raw Honeycomb (12oz)** - $89.99 - Pure honeycomb with beeswax
+- **Clover Blossom Goods (16oz)** - $34.99 - Mild, sweet goods
+- **Lavender Goods (8oz)** - $42.99 - Gourmet floral goods
+- **Artisan Ceramic Dish (12oz)** - $89.99 - Hand-thrown ceramic dish with matte glaze
 
 ### Blog Posts
-- "The Art of Beekeeping in Alpine Meadows"
-- "Understanding Honey Crystallization" 
-- "Seasonal Floral Notes in Mountain Honey"
+- "The Art of Craftsmanship in Alpine Meadows"
+- "Understanding Goods Crystallization" 
+- "Seasonal Floral Notes in Mountain Goods"
 
 ### Promo Codes
 - **WELCOME10** - 10% off first order (min $25)
@@ -275,7 +275,7 @@ const order = await api.createOrder({
 ### Run Backend Tests
 
 ```bash
-cd templates/honey-store/backend
+cd templates/storefront/backend
 python -m pytest test_api.py -v
 ```
 
@@ -283,7 +283,7 @@ python -m pytest test_api.py -v
 
 ```bash
 pip install pytest-cov
-python -m pytest -q --cov=templates/honey-store/backend --cov-report=html
+python -m pytest -q --cov=templates/storefront/backend --cov-report=html
 ```
 
 ### Manual Testing
@@ -303,7 +303,7 @@ curl http://localhost:5000/api/cart
 # Flask Configuration
 FLASK_ENV=development
 SECRET_KEY=***REDACTED***
-DATABASE_URL=sqlite:///ecomom_honey.db
+DATABASE_URL=sqlite:///acme_storefront.db
 
 # Server Configuration  
 PORT=5000
@@ -330,10 +330,10 @@ For production deployment:
 FROM python:3.9-slim
 
 WORKDIR /app
-COPY templates/honey-store/backend/requirements.txt .
+COPY templates/storefront/backend/requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY templates/honey-store/backend/ .
+COPY templates/storefront/backend/ .
 EXPOSE 5000
 
 CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
@@ -374,13 +374,13 @@ CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
 ### Adding New Features
 
 1. **Backend**: business logic lives under
-   `templates/honey-store/backend/features/<name>/{domains,usecases,adapters}/`,
+   `templates/storefront/backend/features/<name>/{domains,usecases,adapters}/`,
    not in `app.py` — see
-   [`templates/honey-store/backend/README.md`](templates/honey-store/backend/README.md#adding-new-endpoints)
+   [`templates/storefront/backend/README.md`](templates/storefront/backend/README.md#adding-new-endpoints)
    for the layering rules and [`docs/API.md`](docs/API.md) for the current route inventory.
 2. **Database**: generate a migration with `flask db migrate` rather than `db.create_all()`.
-3. **Testing**: add tests under `templates/honey-store/tests/` or
-   `templates/honey-store/backend/tests/` (characterization tests first if
+3. **Testing**: add tests under `templates/storefront/tests/` or
+   `templates/storefront/backend/tests/` (characterization tests first if
    touching existing behavior); platform tests live under `superapp/tests/`.
 4. **Frontend**: update `frontend-integration.js`.
 5. **Documentation**: update `docs/API.md`.
@@ -413,12 +413,12 @@ flask db upgrade
 - Ensure `frontend-integration.js` is included in HTML
 
 **Database errors:**
-- Delete `ecomom_honey.db` to reset database
+- Delete `acme_storefront.db` to reset database
 - Run `python app.py` to recreate with sample data
 
 ### Getting Help
 
-1. Check the logs in `logs/ecomom_honey.log`
+1. Check the logs in `logs/acme_storefront.log`
 2. Run tests: `python -m pytest -q`
 3. Check browser console for frontend errors
 
@@ -438,4 +438,4 @@ flask db upgrade
 - [ ] Analytics and reporting
 - [ ] Mobile app integration
 
-This complete system provides a solid foundation for a honey e-commerce business with room for future growth and customization.
+This complete system provides a solid foundation for a goods e-commerce business with room for future growth and customization.

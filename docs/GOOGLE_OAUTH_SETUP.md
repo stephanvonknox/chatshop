@@ -9,7 +9,7 @@ URL: https://console.cloud.google.com/
 
 ### 1.2 Create New Project (FREE - No billing required)
 - Click "Select a Project" → "NEW PROJECT"
-- **Project Name:** `Alpine-Honey-OAuth`
+- **Project Name:** `Alpine-Storefront-OAuth`
 - **Location:** No organization
 - Click **CREATE**
 - ✅ This is FREE - no credit card needed for OAuth only
@@ -26,7 +26,7 @@ URL: https://console.cloud.google.com/
 
 **App Information:**
 ```
-App name: Ecomom Honey
+App name: Acme Storefront
 User support email: [your-email]
 App logo: [optional - skip for now]
 ```
@@ -73,7 +73,7 @@ Click **SAVE AND CONTINUE**
 **Configuration:**
 ```
 Application type: Web application
-Name: Alpine Honey Web App
+Name: Alpine Storefront Web App
 ```
 
 **Authorized JavaScript origins:**

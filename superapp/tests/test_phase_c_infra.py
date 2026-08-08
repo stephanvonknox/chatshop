@@ -77,7 +77,7 @@ def test_compose_has_healthcheck_on_superapp():
 def test_nginx_conf_references_superapp_upstream():
     text = _read(NGINX_CONF)
     # api/ and / proxies must point at the superapp (port 5055), NOT
-    # the legacy :5000 from when honey-store/backend ran standalone.
+    # the legacy :5000 from when storefront/backend ran standalone.
     assert "http://app:5055" in text, (
         "nginx.conf must reverse-proxy / and /api/ to app:5055 "
         "(the superapp), not :5000"
@@ -122,7 +122,7 @@ def test_pipeline_consistency():
     """
     from superapp.app_factory import slugify
 
-    samples = ["Honey Mountain", "honeystore", "Test 123!", "café-and-things"]
+    samples = ["Storefront Sample", "storefront", "Test 123!", "café-and-things"]
     for s in samples:
         slug = slugify(s)
         assert re.fullmatch(r"[a-z0-9][a-z0-9-]{0,30}[a-z0-9]", slug), (

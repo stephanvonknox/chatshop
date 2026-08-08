@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login - Acme Storefront</title>
+  <link rel="icon" type="image/png" href="Logo.png">
+  <style>
+    :root {
+      --amber-500: #f59e0b;
+      --amber-600: #d97706;
+      --slate-50: #f8fafc;
+      --slate-900: #0f172a;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: linear-gradient(135deg, var(--amber-500), var(--amber-600));
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .login-container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      padding: 3rem;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .logo::before {
+      content: "🛍️";
+      font-size: 4rem;
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      text-align: center;
+      color: var(--slate-900);
+      font-size: 1.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    p {
+      text-align: center;
+      color: #64748b;
+      margin-bottom: 2rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+      color: var(--slate-900);
+    }
+
+    input {
+      width: 100%;
+      padding: 0.875rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--amber-500);
+    }
+
+    button {
+      width: 100%;
+      padding: 1rem;
+      background: linear-gradient(135deg, var(--amber-500), var(--amber-600));
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .alert {
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      display: none;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .alert-error {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    .alert-success {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .loading {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #ffffff;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .back-link {
+      text-align: center;
+      margin-top: 1.5rem;
+    }
+
+    .back-link a {
+      color: var(--amber-600);
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="logo"></div>
+    <h1>Admin Login</h1>
+    <p>Access the products administration panel</p>
+
+    <div class="alert alert-error" id="errorAlert"></div>
+    <div class="alert alert-success" id="successAlert"></div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input 
+          type="email" 
+          id="email" 
+          name="email" 
+          placeholder="admin@acme-storefront.in" 
+          required
+          autocomplete="email"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input 
+          type="password" 
+          id="password" 
+          name="password" 
+          placeholder="Enter your password" 
+          required
+          autocomplete="current-password"
+        >
+      </div>
+
+      <button type="submit" id="loginBtn">
+        <span id="btnText">Sign In</span>
+        <span id="btnLoading" style="display: none;" class="loading"></span>
+      </button>
+    </form>
+
+    <div class="back-link">
+      <a href="/">← Back to Home</a>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const loginBtn = document.getElementById('loginBtn');
+    const btnText = document.getElementById('btnText');
+    const btnLoading = document.getElementById('btnLoading');
+    const errorAlert = document.getElementById('errorAlert');
+    const successAlert = document.getElementById('successAlert');
+
+    // Check if already logged in
+    checkAuth();
+
+    async function checkAuth() {
+      try {
+        const response = await fetch('/api/admin/promo-codes/stats', {
+          credentials: 'include',
+          method: 'HEAD'
+        });
+        
+        if (response.ok) {
+          // Already logged in
+          console.log('✅ Already authenticated, redirecting...');
+          window.location.href = '/admin.html';
+        } else if (response.status === 401 || response.status === 403) {
+          console.log('Authentication required, staying on login page');
+        } else {
+          console.error('Auth check failed with status:', response.status);
+        }
+      } catch (error) {
+        console.log('Auth check error:', error);
+      }
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+
+      if (!email || !password) {
+        showError('Please enter both email and password');
+        return;
+      }
+
+      hideAlerts();
+      setLoading(true);
+
+      try {
+        console.log('📤 Attempting login...');
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include',
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+        console.log('📡 Response:', data);
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Login failed');
+        }
+
+        console.log('✅ Login successful!');
+
+        // Store auth data for alpine-api.js compatibility
+        if (data.token) {
+            localStorage.setItem('alpine_auth_token', data.token);
+        }
+        if (data.user) {
+            localStorage.setItem('alpine_user', JSON.stringify(data.user));
+        }
+        
+        // Support legacy admin dashboard check
+        sessionStorage.setItem('admin_logged_in', 'true');
+
+        showSuccess('Login successful! Redirecting...');
+
+        // Prefer returning to an action-specific URL (publish flow), then fall back to admin
+        setTimeout(() => {
+          try {
+            let returnUrl = localStorage.getItem('alpine_return_for_publish') || '/admin.html';
+            try { localStorage.removeItem('alpine_return_for_publish'); } catch(e){}
+
+            // Validate same-origin and .html to avoid open redirects
+            try {
+              const u = new URL(returnUrl, window.location.origin);
+              if (!(u.origin === window.location.origin && u.pathname.endsWith('.html'))) {
+                returnUrl = '/admin.html';
+              }
+            } catch (e) {
+              returnUrl = '/admin.html';
+            }
+
+            window.location.href = returnUrl;
+          } catch (e) {
+            window.location.href = '/admin.html';
+          }
+        }, 1000);
+
+      } catch (error) {
+        console.error('❌ Login error:', error);
+        showError(error.message || 'Login failed. Please try again.');
+        setLoading(false);
+      }
+    });
+
+    function setLoading(loading) {
+      loginBtn.disabled = loading;
+      btnText.style.display = loading ? 'none' : 'inline';
+      btnLoading.style.display = loading ? 'inline-block' : 'none';
+    }
+
+    function showError(message) {
+      errorAlert.textContent = message;
+      errorAlert.classList.add('show');
+    }
+
+    function showSuccess(message) {
+      successAlert.textContent = message;
+      successAlert.classList.add('show');
+    }
+
+    function hideAlerts() {
+      errorAlert.classList.remove('show');
+      successAlert.classList.remove('show');
+    }
+
+    // Test credentials hint (remove in production)
+    console.log('💡 Need test credentials? Check your backend user table or create an admin user.');
+  </script>
+</body>
+</html>

@@ -81,7 +81,7 @@ def test_generate_with_both_checklist_and_styles_creates_workspace(client):
     """
     test_client, out = client
     styles = (
-        b"# Honey Mountain\n\n"
+        b"# Storefront Sample\n\n"
         b"## Palette\n\n"
         b"- matte black (~70%)\n"
         b"- warm ivory paper\n"
@@ -89,7 +89,7 @@ def test_generate_with_both_checklist_and_styles_creates_workspace(client):
         b"- deep crimson seals\n"
     )
     data = {
-        "app_name": "Honey Mountain UI",
+        "app_name": "Storefront UI",
         "features": ["core_storefront"],
         "styles_md": (io.BytesIO(styles), "styles.md"),
     }

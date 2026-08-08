@@ -139,7 +139,7 @@ def test_inject_theme_overrides_link_touches_every_html(tmp_path):
 # ---- integration: create_app writes to the right path ---------------------
 
 
-TEST_STYLES_MD = """# Honey Mountain
+TEST_STYLES_MD = """# Storefront Sample
 
 ## Palette
 

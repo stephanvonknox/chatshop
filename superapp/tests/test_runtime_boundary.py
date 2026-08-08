@@ -1,6 +1,6 @@
 """Runtime-boundary guard (Phase A).
 
-These tests pin the contract that the honey-store template is *not*
+These tests pin the contract that the storefront template is *not*
 meant to be runnable on its own. The supported entry point is
 ``python -m superapp.app``; anything that tries to boot the template
 directly should fail loudly with a pointer to superapp.
@@ -23,7 +23,7 @@ import pytest
 # Resolve the template directory once at module load. The path is
 # stable across the workspace: superapp/ is a sibling of templates/.
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE_BACKEND = REPO_ROOT / "templates" / "honey-store" / "backend"
+TEMPLATE_BACKEND = REPO_ROOT / "templates" / "storefront" / "backend"
 
 
 # A small Python interpreter helper so this test stays platform-neutral.

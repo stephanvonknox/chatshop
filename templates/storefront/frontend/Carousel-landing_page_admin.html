@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Acme Storefront Admin - Carousel Manager</title>
+    <meta name="description" content="Admin panel to manage carousel images for the homepage">
+    <style>
+        /* Reuse your exact design tokens */
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --brand-accent-1: #d4a574;
+            --brand-accent-2: #b8860b;
+            --brand-dark: #8b6914;
+            --brand-dark-alt: #2d5016;
+            --brand-accent-3: #4a7c59;
+            --brand-accent-4: #87ceeb;
+            --brand-tint: #fef9e7;
+            --brand-accent-5: #8b4513;
+            --white: #ffffff;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: var(--brand-tint);
+            padding: 2rem;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.8rem;
+            color: var(--brand-dark-alt);
+            margin-bottom: 0.5rem;
+        }
+        .subtitle {
+            color: var(--brand-accent-3);
+            font-size: 1.1rem;
+        }
+        .admin-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 2.5rem;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(212,165,116,0.2);
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--brand-dark-alt);
+        }
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        .file-input-label {
+            display: block;
+            width: 100%;
+            padding: 0.8rem 1.2rem;
+            background: var(--brand-tint);
+            border: 2px dashed var(--brand-accent-1);
+            border-radius: 50px;
+            text-align: center;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            color: var(--brand-accent-3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .file-input-label:hover {
+            background: rgba(212,165,116,0.1);
+            border-color: var(--brand-accent-2);
+        }
+        .file-input-label.uploading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .btn {
+            background: linear-gradient(135deg, var(--brand-accent-1), var(--brand-accent-2));
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(212,165,116,0.4);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #e57373, #d32f2f);
+            padding: 0.5rem 1.2rem;
+            font-size: 0.9rem;
+        }
+        .btn-danger:hover:not(:disabled) {
+            box-shadow: 0 8px 20px rgba(229, 115, 115, 0.4);
+        }
+        .image-list {
+            margin-top: 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+        .image-card {
+            background: var(--brand-tint);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .image-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(212,165,116,0.25);
+        }
+        .image-card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            display: block;
+        }
+        .image-actions {
+            padding: 0.75rem;
+            text-align: center;
+        }
+        .status {
+            text-align: center;
+            margin-top: 1rem;
+            color: var(--brand-dark-alt);
+            font-weight: 500;
+            min-height: 1.5rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+        }
+        .status.success {
+            background: rgba(40, 167, 69, 0.1);
+            color: var(--brand-dark-alt);
+        }
+        .status.error {
+            background: rgba(220, 53, 69, 0.1);
+            color: #c82333;
+        }
+        .status.loading {
+            background: rgba(212, 165, 116, 0.1);
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 1.5rem;
+            color: var(--brand-dark-alt);
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+        .back-link:hover {
+            color: var(--brand-accent-2);
+        }
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--brand-accent-3);
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <header>
+            <h1>Carousel Image Manager</h1>
+            <p class="subtitle">Upload and manage images featured in the homepage carousel</p>
+        </header>
+
+        <div class="form-group">
+            <label for="imageUpload">Choose Image (JPG/PNG/GIF)</label>
+            <div class="file-input-wrapper">
+                <input type="file" id="imageUpload" accept="image/jpeg,image/png,image/jpg,image/gif,image/webp">
+                <div class="file-input-label" id="fileInputLabel">📁 Click to select an image from your device</div>
+            </div>
+        </div>
+        <div class="status" id="status"></div>
+
+        <div class="image-list" id="imageList">
+            <!-- Images will appear here -->
+        </div>
+
+        <a href="admin.html" class="back-link">← Back to Admin Dashboard</a>
+    </div>
+
+    <script>
+        const imageListEl = document.getElementById('imageList');
+        const fileInput = document.getElementById('imageUpload');
+        const statusEl = document.getElementById('status');
+        const fileInputLabel = document.getElementById('fileInputLabel');
+        
+        let images = [];
+
+        // Load images on page load
+        async function loadImages() {
+            try {
+                showStatus('Loading carousel images...', 'loading');
+                const response = await fetch('/api/carousel');
+                if (!response.ok) throw new Error(`API error: ${response.status}`);
+                
+                const data = await response.json();
+                images = data.images || [];
+                renderImages();
+                showStatus('✅ Carousel images loaded!', 'success');
+            } catch (error) {
+                console.error('Failed to load carousel images:', error);
+                showStatus('⚠️ Failed to load images. Please refresh the page.', 'error');
+            }
+        }
+
+        function showStatus(msg, type = 'success') {
+            statusEl.textContent = msg;
+            statusEl.className = `status ${type}`;
+            if (type !== 'loading') {
+                setTimeout(() => {
+                    statusEl.textContent = '';
+                    statusEl.className = 'status';
+                }, 4000);
+            }
+        }
+
+        function renderImages() {
+            imageListEl.innerHTML = '';
+            
+            if (images.length === 0) {
+                imageListEl.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">No carousel images yet. Upload your first image to get started!</div>';
+                return;
+            }
+            
+            images.forEach((image) => {
+                const card = document.createElement('div');
+                card.className = 'image-card';
+                card.innerHTML = `
+                    <img src="${image.image_url}" alt="${image.alt_text || 'Carousel image'}">
+                    <div class="image-actions">
+                        <button class="btn btn-danger" data-id="${image.id}">🗑️ Remove</button>
+                    </div>
+                `;
+                imageListEl.appendChild(card);
+            });
+
+            // Attach delete handlers
+            document.querySelectorAll('.btn-danger').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const imageId = parseInt(btn.dataset.id, 10);
+                    await deleteImage(imageId);
+                });
+            });
+        }
+
+        async function deleteImage(imageId) {
+            try {
+                const btn = document.querySelector(`[data-id="${imageId}"]`);
+                btn.disabled = true;
+                showStatus('Deleting image...', 'loading');
+                
+                const response = await fetch(`/api/carousel/${imageId}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) throw new Error(`Delete failed: ${response.status}`);
+                
+                // Remove from local array and re-render
+                images = images.filter(img => img.id !== imageId);
+                renderImages();
+                showStatus('✅ Image deleted successfully!', 'success');
+            } catch (error) {
+                console.error('Failed to delete image:', error);
+                showStatus('❌ Failed to delete image. Please try again.', 'error');
+                const btn = document.querySelector(`[data-id="${imageId}"]`);
+                btn.disabled = false;
+            }
+        }
+
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Validation
+            const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+            if (!allowedTypes.includes(file.type)) {
+                showStatus('⚠️ Please upload JPG, PNG, GIF, or WebP only', 'error');
+                return;
+            }
+
+            if (file.size > 5 * 1024 * 1024) { // 5MB limit
+                showStatus('⚠️ File too large (max 5MB)', 'error');
+                return;
+            }
+
+            // Upload the file
+            await uploadImage(file);
+            fileInput.value = ''; // reset input
+        });
+
+        async function uploadImage(file) {
+            try {
+                fileInputLabel.classList.add('uploading');
+                showStatus('Uploading image...', 'loading');
+                
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                const uploadResponse = await fetch('/api/carousel/upload', {
+                    method: 'POST',
+                    credentials: 'include',
+                    body: formData
+                });
+                
+                if (!uploadResponse.ok) throw new Error(`Upload failed: ${uploadResponse.status}`);
+                
+                const uploadData = await uploadResponse.json();
+                const imageUrl = uploadData.image_url;
+                
+                // Now add the image to carousel via POST /api/carousel
+                const addResponse = await fetch('/api/carousel', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image_url: imageUrl,
+                        alt_text: file.name
+                    })
+                });
+                
+                if (!addResponse.ok) throw new Error(`Failed to add carousel image: ${addResponse.status}`);
+                
+                const addData = await addResponse.json();
+                images.push(addData.image);
+                renderImages();
+                showStatus('✅ Image uploaded and added to carousel!', 'success');
+            } catch (error) {
+                console.error('Failed to upload image:', error);
+                showStatus('❌ Failed to upload image. Please try again.', 'error');
+            } finally {
+                fileInputLabel.classList.remove('uploading');
+            }
+        }
+
+        // Load images on page load
+        window.addEventListener('DOMContentLoaded', loadImages);
+    </script>
+</body>
+</html>

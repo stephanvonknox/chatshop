@@ -1,6 +1,6 @@
 """Phase A strip: clones must be runnable, the template must stay refused.
 
-Background: Phase A made ``templates/honey-store/backend/{app,run,wsgi}.py``
+Background: Phase A made ``templates/storefront/backend/{app,run,wsgi}.py``
 refuse direct invocation with ``sys.exit(2)``. ``copy_runtime_sources``
 clones those files verbatim into every generated bundle, which means
 the bundle's own entry points were also refusing -- so the superapp's

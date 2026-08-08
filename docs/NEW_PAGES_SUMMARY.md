@@ -1,4 +1,4 @@
-# Ecomom Honey - New Pages Added
+# Acme Storefront - New Pages Added
 
 ## 🎉 Successfully Added About Us & Contact Us Pages!
 
@@ -8,11 +8,11 @@
    - **URL**: http://localhost:5000/about
    - **Content**: Company story, mission, values, awards
    - **Features**: 
-     - 🍯 Company history since 1978
+     - 🛍️ Company history since 1978
      - 🏔️ Mountain heritage and Alpine location details
-     - 🌿 Sustainability and bee conservation mission
+     - 🌿 Sustainability and ethical sourcing mission
      - 🏆 Awards and certifications
-     - 🎨 Beautiful honey-themed styling
+     - 🎨 Beautiful goods-themed styling
 
 2. **Contact Us Page** - `/contact`
    - **URL**: http://localhost:5000/contact
@@ -33,10 +33,10 @@
 
 ### 🎨 Design Features
 
-- **Consistent Styling**: All pages match the honey/mountain theme
+- **Consistent Styling**: All pages match the goods/mountain theme
 - **Responsive Design**: Works on desktop and mobile
 - **Navigation**: Cross-links between all pages
-- **Professional Layout**: Clean, modern design with honey colors
+- **Professional Layout**: Clean, modern design with goods colors
 - **Interactive Elements**: Hover effects and styled buttons
 
 ### 🔗 Navigation Structure
@@ -59,11 +59,11 @@ Home (/)
 
 ### 🚀 Ready for Use
 
-Your Ecomom Honey website now has:
+Your Acme Storefront website now has:
 - ✅ Complete company information
 - ✅ Full contact details
 - ✅ Professional presentation
 - ✅ Working API backend
 - ✅ Beautiful, themed design
 
-Perfect for showcasing your honey business! 🍯
+Perfect for showcasing your goods business! 🛍️
